@@ -1,34 +1,20 @@
+import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
 
-import type { Metadata } from "next";
-import type { ReactNode } from "react";
-import { Inter } from "next/font/google";
+import '@fontsource-variable/inter';
+import './globals.css';
 
-import "./globals.css";
-import { Providers } from "./providers";
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
+import { Providers } from './providers';
 
 export const metadata: Metadata = {
-  title: "TAVORA",
-  description: "Sistema integral de gestión gastronómica.",
-  applicationName: "TAVORA",
+  title: 'TAVORA',
+  description: 'Sistema integral de gestión gastronómica.',
+  applicationName: 'TAVORA',
 };
 
-export default function Layout({
-  children,
-}: {
-  children: ReactNode;
-}) {
+export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html
-      lang="es-MX"
-      className={inter.variable}
-      suppressHydrationWarning
-    >
+    <html lang="es-MX" suppressHydrationWarning>
       <body className="min-h-screen font-sans antialiased">
         <Providers>{children}</Providers>
       </body>

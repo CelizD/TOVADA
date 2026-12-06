@@ -63,6 +63,9 @@ jobs:
       - name: ESLint validation
         run: pnpm exec eslint . --max-warnings 0
 
+      - name: Code formatting validation
+        run: pnpm format:check
+
       - name: Unit tests
         run: pnpm test
 
