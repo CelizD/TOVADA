@@ -130,6 +130,18 @@ jobs:
           printf '%s\n' "$GITHUB_SHA" > security-evidence/commit.txt
           (cd security-evidence && sha256sum *.json commit.txt > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
 
+      - name: Inventory dependencies and licenses
+        run: |
+          pnpm -r list --prod --depth Infinity --json > security-evidence/dependencies-production.json
+          pnpm -r licenses list --prod --json > security-evidence/licenses-production.json
+          for package in sharp typescript cn shadcn; do
+            pnpm -r why "$package"
+          done > security-evidence/dependency-reasons.txt
+          jq -e 'type == "array" and length > 0' security-evidence/dependencies-production.json
+          jq -e 'type == "object" and length > 0' security-evidence/licenses-production.json
+          jq -r '.packages[] | [.name, (.versionInfo // "UNKNOWN"), (.licenseDeclared // "NOASSERTION"), (.licenseConcluded // "NOASSERTION")] | @tsv' security-evidence/container.spdx.json > security-evidence/container-licenses.tsv
+          (cd security-evidence && sha256sum *.json *.tsv commit.txt dependency-reasons.txt > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
+
       - name: Upload security evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
