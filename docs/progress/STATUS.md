@@ -1,19 +1,11 @@
 # Estado vigente — 2026-12-06
 
 - Fase 00: diseño aprobado; auditoría exhaustiva pendiente.
-- Fase 01: candidato de cierre, validación y aprobación formal pendientes.
-- Fase 02: no autorizada.
+- Fase 01: candidato de cierre técnico; aprobación formal pendiente.
+- Fase 02: no iniciada.
 
-## Última validación confirmada
+Última ejecución íntegra verificada: [CI #34](https://github.com/CelizD/TOVADA/actions/runs/47710803051), commit `8fa36692f6cba65d6faca8ccd40363a857352674`.
 
-CI #25: https://github.com/CelizD/TOVADA/actions/runs/47705671954
+Todas las pruebas, auditorías, escáneres, validaciones del runtime, licencia Inter y generación de manifiesto aprobaron. El ZIP de evidencias se descargó y verificó independientemente (18/18 hashes).
 
-Commit validado: `6a9a1644e20876a38c2ecf19214cfab1f4796574`.
-
-- Instalación congelada, auditorías pnpm, pruebas, lint, formato y build aprobados.
-- Pruebas E2E y accesibilidad en standalone y Docker aprobadas.
-- Docker Scout y Trivy: cero vulnerabilidades detectadas en esa ejecución.
-- Aislamiento, límites de recursos, licencia Inter, SBOM y hashes de evidencias verificados por CI.
-- Evidencias: https://github.com/CelizD/TOVADA/actions/runs/47705671954/artifacts/16011142819
-
-La revisión de licencias restantes, procedencia firmada, manifiesto del repositorio, validación del candidato definitivo y autorización de PR/merge siguen pendientes. Cero hallazgos no constituye garantía de ausencia de vulnerabilidades. No se autoriza la fase 02.
+Consultar phase-01-closure-evidence.md para alcance, resultados y pendientes. Los documentos anteriores son históricos cuando contradicen este estado. No hay autorización de despliegue, PR, merge ni fase 02.
