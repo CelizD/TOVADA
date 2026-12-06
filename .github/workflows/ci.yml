@@ -191,6 +191,47 @@ jobs:
           jq -r '.packages[] | [.name, (.versionInfo // "UNKNOWN"), (.licenseDeclared // "NOASSERTION"), (.licenseConcluded // "NOASSERTION")] | @tsv' security-evidence/container.spdx.json > security-evidence/container-licenses.tsv
           (cd security-evidence && sha256sum *.json *.tsv commit.txt dependency-reasons.txt > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
 
+      - name: Inspect runtime dependency files and notices
+        run: |
+          docker compose exec -T web node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const names = new Set(["sharp","typescript","babel-packages","busboy","constants-browserify","ignore-loader","querystring-es3"]);
+            const result = [];
+            function walk(dir) {
+              for (const entry of fs.readdirSync(dir, {withFileTypes:true})) {
+                const p = path.join(dir,entry.name);
+                if (entry.isDirectory()) walk(p);
+                else if (entry.name === "package.json") {
+                  const pkg = JSON.parse(fs.readFileSync(p,"utf8"));
+                  if (names.has(pkg.name) || names.has(path.basename(dir))) {
+                    result.push({path:p,name:pkg.name,version:pkg.version,license:pkg.license,notices:fs.readdirSync(dir).filter(n=>/^(license|licence|copying|notice)/i.test(n))});
+                  }
+                }
+              }
+            }
+            walk("/app");
+            console.log(JSON.stringify(result,null,2));
+          ' > security-evidence/runtime-dependencies.json
+          jq -e 'type == "array"' security-evidence/runtime-dependencies.json
+          docker compose exec -T web node -e '
+            const {createRequire}=require("node:module");
+            const req=createRequire("/app/apps/web/server.js");
+            const assert=require("node:assert/strict");
+            const sharp=req("sharp");
+            sharp({create:{width:128,height:128,channels:3,background:"#ffffff"}}).resize(64,64).webp().toBuffer({resolveWithObject:true}).then(({data,info})=>{
+              assert.equal(info.width,64); assert.equal(info.height,64); assert.equal(info.format,"webp"); assert.ok(data.length>0);
+              console.log(JSON.stringify({format:info.format,width:info.width,height:info.height,bytes:data.length,versions:sharp.versions}));
+            }).catch(err=>{console.error(err);process.exit(1)});
+          ' > security-evidence/sharp-runtime.json
+
+      - name: Generate source integrity manifest
+        run: |
+          git ls-files -z | sort -z | while IFS= read -r -d '' file; do
+            if [ "$file" != SHA256SUMS.txt ]; then sha256sum -- "$file"; fi
+          done > security-evidence/source-SHA256SUMS.txt
+          sha256sum -c security-evidence/source-SHA256SUMS.txt
+
       - name: Verify evidence and source identity
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
