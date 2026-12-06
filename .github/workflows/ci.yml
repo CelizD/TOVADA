@@ -116,6 +116,18 @@ jobs:
           docker scout version
           docker scout cves --exit-code tavora-web:0.1.0
 
+      - name: Generate container SBOM
+        run: |
+          mkdir -p security-evidence
+          docker scout sbom --format spdx tavora-web:0.1.0 > security-evidence/container.spdx.json
+          docker image inspect tavora-web:0.1.0 > security-evidence/image.json
+          jq -e '.spdxVersion and (.packages | length > 0)' security-evidence/container.spdx.json
+          sha256sum security-evidence/*.json
+
       - name: Container cleanup
         if: always()
         run: docker compose down
+
+      - name: Remove Docker Hub credentials
+        if: always()
+        run: docker logout
