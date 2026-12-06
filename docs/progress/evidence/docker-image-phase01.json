@@ -1,0 +1,72 @@
+﻿[
+    {
+        "Id": "sha256:3e351fda7ceb2a7b8aaf7c06515a6a1e573482f7833b07f841c60540b4b318aa",
+        "RepoTags": [
+            "tavora-web:0.1.0"
+        ],
+        "RepoDigests": [
+            "tavora-web@sha256:3e351fda7ceb2a7b8aaf7c06515a6a1e573482f7833b07f841c60540b4b318aa"
+        ],
+        "Comment": "buildkit.dockerfile.v0",
+        "Created": "2026-12-06T16:07:48.125751189Z",
+        "Config": {
+            "User": "1000:1000",
+            "ExposedPorts": {
+                "3000/tcp": {}
+            },
+            "Env": [
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "NODE_ENV=production",
+                "NEXT_TELEMETRY_DISABLED=1",
+                "HOSTNAME=0.0.0.0",
+                "PORT=3000"
+            ],
+            "Cmd": [
+                "node",
+                "apps/web/server.js"
+            ],
+            "WorkingDir": "/app",
+            "Labels": {
+                "com.docker.compose.project": "tavora",
+                "com.docker.compose.service": "web",
+                "com.docker.compose.version": "5.0.0"
+            },
+            "ArgsEscaped": true,
+            "Healthcheck": {
+                "Test": [
+                    "CMD-SHELL",
+                    "node -e \"fetch('http://127.0.0.1:3000/api/v1/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))\""
+                ],
+                "Interval": 30000000000,
+                "Timeout": 5000000000,
+                "StartPeriod": 20000000000,
+                "Retries": 3
+            }
+        },
+        "Architecture": "amd64",
+        "Os": "linux",
+        "Size": 106179539,
+        "RootFS": {
+            "Type": "layers",
+            "Layers": [
+                "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698",
+                "sha256:bfe765c80ec9b2ceb954bac83baccff733899f233ecf1a5836b84626bf73d5c9",
+                "sha256:c1108988078fdceaacb72c7abcadb1a4761a16ce57532e442904e8401b79eccd",
+                "sha256:3600cfa38b53a0007df66be111a1287f0293c479953608ea3a1135acfbcd224f",
+                "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+                "sha256:0fa37a91d2baeede739fe15e83d19e02e987c2f61daabc72a1d4f76c0e82f071",
+                "sha256:aca6183cf54fa60dc419188ca472f82b222af04ca373946e90597b0ff3d8e72e",
+                "sha256:56f17ed4c8b9cf19ee3819107882fcdc0cd1c95799dd504d1e7ce1eabb6d4610",
+                "sha256:cd16a032a91a00b6f92c27324c5057e30027f5530355e2c08037406a4a44f5ff"
+            ]
+        },
+        "Metadata": {
+            "LastTagTime": "2026-12-06T16:07:50.998114183Z"
+        },
+        "Descriptor": {
+            "mediaType": "application/vnd.oci.image.index.v1+json",
+            "digest": "sha256:3e351fda7ceb2a7b8aaf7c06515a6a1e573482f7833b07f841c60540b4b318aa",
+            "size": 856
+        }
+    }
+]
