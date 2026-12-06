@@ -1,3 +1,13 @@
+# Fase 01 — candidato de cierre
+ADR 001–017 aprobados como base de diseño, sujetos a validaciones pendientes.
+- RD-01.01: monorepo y lockfile presentes.
+- RD-01.02: TypeScript, ESLint y build aprobados según evidencia previa del propietario.
+- RD-01.03: contratos y dinero exacto básicos; no persistencia transaccional ni motor financiero completo.
+- RD-01.04: shadcn, temas, health de proceso, CI y pruebas presentes. CI verde confirmado por el propietario antes de esta revisión.
+- Revisión actual: 13 pruebas Node y 7 proyectos TypeScript aprobados con compilador global. Revalidación completa pendiente.
+- Pendientes: accesibilidad manual, Docker actualizado, CI del PR, riesgos residuales y aprobación formal.
+
+## Historial anterior (no representa el estado actual)
 # Fase 01 — implementación parcial
 ADR 001–017 aprobados como base de diseño por el propietario. Auditoría exhaustiva fase 00 sigue pendiente.
 - RD-01.01: monorepo creado; lockfile no generado.
