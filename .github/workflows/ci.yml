@@ -218,10 +218,13 @@ jobs:
             const {createRequire}=require("node:module");
             const req=createRequire("/app/apps/web/server.js");
             const assert=require("node:assert/strict");
-            const sharp=req("sharp");
+            const nextPackage=req.resolve("next/package.json");
+            const nextRequire=createRequire(nextPackage);
+            const sharpPath=nextRequire.resolve("sharp");
+            const sharp=nextRequire("sharp");
             sharp({create:{width:128,height:128,channels:3,background:"#ffffff"}}).resize(64,64).webp().toBuffer({resolveWithObject:true}).then(({data,info})=>{
               assert.equal(info.width,64); assert.equal(info.height,64); assert.equal(info.format,"webp"); assert.ok(data.length>0);
-              console.log(JSON.stringify({format:info.format,width:info.width,height:info.height,bytes:data.length,versions:sharp.versions}));
+              console.log(JSON.stringify({format:info.format,width:info.width,height:info.height,bytes:data.length,sharpPath,nextPackage,versions:sharp.versions}));
             }).catch(err=>{console.error(err);process.exit(1)});
           ' > security-evidence/sharp-runtime.json
 
