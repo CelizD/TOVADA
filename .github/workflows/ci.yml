@@ -89,6 +89,27 @@ jobs:
           docker compose exec -T web node -e "if(process.getuid()!==1000 || process.getgid()!==1000)process.exit(1)"
           docker inspect "$(docker compose ps -q web)" --format '{{.HostConfig.ReadonlyRootfs}}' | grep -x true
 
+      - name: Verify runtime security controls
+        run: |
+          mkdir -p security-evidence
+          docker inspect "$(docker compose ps -q web)" --format '{{json .HostConfig}}' | jq -e 'select(.ReadonlyRootfs == true and (.CapDrop | index("ALL")) and (.SecurityOpt | index("no-new-privileges:true")) and .Memory == 536870912 and .NanoCpus == 1000000000 and .PidsLimit == 128)' > security-evidence/runtime-controls.json
+          docker compose exec -T web node -e '
+            const fs = require("node:fs");
+            const assert = require("node:assert/strict");
+            const status = fs.readFileSync("/proc/self/status", "utf8");
+            assert.match(status, /^CapEff:\s+0+$/m);
+            assert.match(status, /^NoNewPrivs:\s+1$/m);
+            assert.throws(() => fs.writeFileSync("/app/.security-probe", "probe"), { code: "EROFS" });
+            for (const dir of ["/tmp", "/app/apps/web/.next/cache"]) {
+              const path = dir + "/.security-probe";
+              fs.writeFileSync(path, "probe", { flag: "wx" });
+              fs.unlinkSync(path);
+            }
+            for (const path of ["/bin/sh", "/sbin/apk", "/usr/local/bin/npm", "/usr/local/bin/pnpm"]) assert.equal(fs.existsSync(path), false, path);
+            console.log("Runtime security controls verified");
+          '
+          docker compose exec -T web node -e 'console.log(JSON.stringify({node:process.version,openssl:process.versions.openssl,uid:process.getuid(),gid:process.getgid(),arch:process.arch,platform:process.platform}))' > security-evidence/runtime-versions.json
+
       - name: E2E and accessibility tests against Docker
         env:
           TAVORA_E2E_DOCKER: "1"
