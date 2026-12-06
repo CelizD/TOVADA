@@ -28,7 +28,8 @@ jobs:
       - name: Remove redundant direct dependency
         run: |
           test "$(pnpm --version)" = "10.11.0"
-          pnpm --filter @tavora/web remove cn --lockfile-only --ignore-scripts
+          node -e "const fs=require('node:fs'); const file='apps/web/package.json'; const p=JSON.parse(fs.readFileSync(file,'utf8')); if(!p.dependencies.cn) throw Error('Expected direct cn dependency'); delete p.dependencies.cn; fs.writeFileSync(file,JSON.stringify(p,null,2)+'\n')"
+          pnpm install --lockfile-only --no-frozen-lockfile --ignore-scripts
           pnpm install --frozen-lockfile
           node -e "const p=require('./apps/web/package.json'); if(p.dependencies.cn || p.devDependencies.cn) process.exit(1)"
           git diff --exit-code -- . ':!apps/web/package.json' ':!pnpm-lock.yaml'
