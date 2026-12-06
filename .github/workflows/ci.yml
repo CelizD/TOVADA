@@ -27,14 +27,15 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
           node-version: 22
+          package-manager-cache: false
 
       - name: Enable Corepack
         run: corepack enable
@@ -117,7 +118,7 @@ jobs:
 
       - name: Upload Docker E2E evidence
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
         with:
           name: docker-e2e-${{ github.run_id }}-${{ github.run_attempt }}
           path: test-results/docker-report.json
@@ -129,7 +130,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p security-evidence
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 image --scanners vuln --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --format json --exit-code 1 tavora-web:0.1.0 | tee security-evidence/trivy.json
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 image --scanners vuln --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --format json --exit-code 1 tavora-web:0.1.0 | tee security-evidence/trivy.json
 
       - name: Install Docker Scout CLI
         id: scout_install
@@ -137,6 +138,7 @@ jobs:
         run: |
           mkdir -p "$HOME/.docker/cli-plugins"
           curl --fail --silent --show-error --location --retry 3 https://github.com/docker/scout-cli/releases/download/v1.28.0/docker-scout_1.28.0_linux_amd64.tar.gz -o "$RUNNER_TEMP/docker-scout.tar.gz"
+          echo "47917e325d7dd29f33678c7be7fc07dcbc1f424799f5397ce2cb3274c0421a72  $RUNNER_TEMP/docker-scout.tar.gz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/docker-scout.tar.gz" -C "$RUNNER_TEMP" docker-scout
           install -m 0755 "$RUNNER_TEMP/docker-scout" "$HOME/.docker/cli-plugins/docker-scout"
           docker scout version
@@ -186,7 +188,7 @@ jobs:
 
       - name: Upload security evidence
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
         with:
           name: container-security-${{ github.run_id }}-${{ github.run_attempt }}
           path: security-evidence/
