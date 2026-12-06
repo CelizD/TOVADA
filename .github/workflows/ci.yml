@@ -111,6 +111,11 @@ jobs:
           '
           docker compose exec -T web node -e 'console.log(JSON.stringify({node:process.version,openssl:process.versions.openssl,uid:process.getuid(),gid:process.getgid(),arch:process.arch,platform:process.platform}))' > security-evidence/runtime-versions.json
 
+      - name: Verify distributed font license
+        run: |
+          curl --fail --silent --show-error http://127.0.0.1:3000/licenses/inter-OFL-1.1.txt > security-evidence/inter-OFL-1.1.txt
+          cmp apps/web/node_modules/@fontsource-variable/inter/LICENSE security-evidence/inter-OFL-1.1.txt
+
       - name: E2E and accessibility tests against Docker
         env:
           TAVORA_E2E_DOCKER: "1"
@@ -185,6 +190,17 @@ jobs:
           jq -e 'type == "object" and length > 0' security-evidence/licenses-production.json
           jq -r '.packages[] | [.name, (.versionInfo // "UNKNOWN"), (.licenseDeclared // "NOASSERTION"), (.licenseConcluded // "NOASSERTION")] | @tsv' security-evidence/container.spdx.json > security-evidence/container-licenses.tsv
           (cd security-evidence && sha256sum *.json *.tsv commit.txt dependency-reasons.txt > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
+
+      - name: Verify evidence and source identity
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(docker inspect "$(docker compose ps -q web)" --format '{{.Image}}')" = "$(docker image inspect tavora-web:0.1.0 --format '{{.Id}}')"
+          jq -e '[.Results[] | (.Vulnerabilities // [])[]] | length == 0' security-evidence/trivy.json
+          jq -e '[.runs[] | (.results // [])[]] | length == 0' security-evidence/scout.sarif.json
+          jq -n --arg commit "$GITHUB_SHA" --arg run "$GITHUB_RUN_ID" --arg image "$(docker image inspect tavora-web:0.1.0 --format '{{.Id}}')" --arg lock "$(sha256sum pnpm-lock.yaml | cut -d ' ' -f 1)" '{commit:$commit,run:$run,imageId:$image,lockfileSha256:$lock}' > security-evidence/build-identity.json
+          jq -r '.packages[] | select((.licenseDeclared // "NOASSERTION") == "NOASSERTION" or (.licenseDeclared // "") == "NONE") | [.name, (.versionInfo // "UNKNOWN")] | @tsv' security-evidence/container.spdx.json > security-evidence/license-review.tsv
+          cp test-results/docker-report.json security-evidence/docker-e2e.json
+          (cd security-evidence && find . -maxdepth 1 -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
 
       - name: Upload security evidence
         if: always()
