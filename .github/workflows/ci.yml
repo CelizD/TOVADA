@@ -77,3 +77,17 @@ jobs:
 
       - name: E2E and accessibility tests
         run: pnpm test:smoke
+
+      - name: Build hardened container
+        run: docker compose build web
+
+      - name: Validate hardened container
+        run: |
+          docker compose up -d --wait --wait-timeout 120
+          curl --fail --silent --show-error http://127.0.0.1:3000/api/v1/health
+          docker compose exec -T web node -e "if(process.getuid()!==1000 || process.getgid()!==1000)process.exit(1)"
+          docker inspect "$(docker compose ps -q web)" --format '{{.HostConfig.ReadonlyRootfs}}' | grep -x true
+
+      - name: Container cleanup
+        if: always()
+        run: docker compose down
