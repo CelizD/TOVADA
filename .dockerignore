@@ -44,3 +44,20 @@
 **/*.bak
 **/*.backup
 **/backups
+
+# Local credentials and audit artifacts
+**/.ssh
+**/.aws
+**/.gnupg
+**/.docker
+**/.netrc
+**/*.jks
+**/*.keystore
+**/.turbo
+**/.eslintcache
+**/.prettiercache
+**/security-evidence
+**/.validation
+**/backup
+**/*.patch
+**/*.diff
