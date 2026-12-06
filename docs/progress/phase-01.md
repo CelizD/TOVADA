@@ -1,3 +1,9 @@
+# Fase 01 — candidato de cierre documental
+
+RD-01.01–04: monorepo, lockfile, herramientas, contratos básicos, dinero exacto, UI y CI presentes. Validaciones locales del propietario comunicadas: instalación frozen, auditorías sin vulnerabilidades conocidas, TS 8/8, lint y formato correctos, Vitest 24/24, build y Playwright 17/17. Revisión independiente del ZIP: Node 13/13 y TS 7/7 sin dependencias externas. No hay persistencia ni módulos comerciales. Ver revisión final, seguridad, riesgos y acta pendiente.
+
+## Registro histórico (no vigente)
+
 # Fase 01 — candidato de cierre
 ADR 001–017 aprobados como base de diseño, sujetos a validaciones pendientes.
 - RD-01.01: monorepo y lockfile presentes.

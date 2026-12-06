@@ -1,3 +1,5 @@
+> Informe histórico de la auditoría anterior. Para estado vigente consultar phase-01-final-review.md y phase-01-risk-register.md.
+
 # Informe de pruebas — fase 01
 
 ## Ejecutado en esta auditoría

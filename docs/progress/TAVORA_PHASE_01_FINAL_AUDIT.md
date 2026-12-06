@@ -1,3 +1,5 @@
+> Informe histórico de la auditoría anterior. Para estado vigente consultar phase-01-final-review.md y phase-01-risk-register.md.
+
 # TAVORA — Auditoría de cierre, fase 01
 
 Estado: candidato, no cerrado. Fuente: TAVORA_FASE_01_AUDITORIA.zip, 110 archivos, ZIP íntegro. Revisión estática dirigida, no auditoría exhaustiva de todos los componentes ni pentest.

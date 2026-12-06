@@ -1,3 +1,5 @@
+> Informe histórico de la auditoría anterior. Para estado vigente consultar phase-01-final-review.md y phase-01-risk-register.md.
+
 # Registro de riesgos — fase 01
 
 | Riesgo | Prioridad | Tratamiento propuesto | Estado |
