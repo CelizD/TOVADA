@@ -92,6 +92,14 @@ jobs:
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 image --scanners vuln --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --exit-code 1 tavora-web:0.1.0
 
+      - name: Install Docker Scout CLI
+        run: |
+          mkdir -p "$HOME/.docker/cli-plugins"
+          curl --fail --silent --show-error --location --retry 3 https://github.com/docker/scout-cli/releases/download/v1.28.0/docker-scout_1.28.0_linux_amd64.tar.gz -o "$RUNNER_TEMP/docker-scout.tar.gz"
+          tar -xzf "$RUNNER_TEMP/docker-scout.tar.gz" -C "$RUNNER_TEMP" docker-scout
+          install -m 0755 "$RUNNER_TEMP/docker-scout" "$HOME/.docker/cli-plugins/docker-scout"
+          docker scout version
+
       - name: Scan container with Docker Scout
         run: |
           docker scout version
