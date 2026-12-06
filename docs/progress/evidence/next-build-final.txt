@@ -1,0 +1,30 @@
+
+> @tavora/web@0.1.0 build C:\Users\mxdcm\Documents\TAVORA\apps\web
+> next build
+
+   Ôû▓ Next.js 15.5.29
+
+   Creating an optimized production build ...
+ Ô£ô Compiled successfully in 2.2s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/5) ...
+   Generating static pages (1/5)
+   Generating static pages (2/5)
+   Generating static pages (3/5)
+ Ô£ô Generating static pages (5/5)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS
+Ôöî Ôùï /                                    39.5 kB         150 kB
+Ôö£ Ôùï /_not-found                            994 B         104 kB
+Ôöö ãÆ /api/v1/health                         123 B         103 kB
++ First Load JS shared by all             103 kB
+  Ôö£ chunks/665-1a6bc59e56beb7a6.js       46.3 kB
+  Ôö£ chunks/978c7386-e2b4bc2e160bc731.js  54.2 kB
+  Ôöö other shared chunks (total)          1.97 kB
+
+
+Ôùï  (Static)   prerendered as static content
+ãÆ  (Dynamic)  server-rendered on demand

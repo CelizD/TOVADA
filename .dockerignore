@@ -1,0 +1,46 @@
+
+# Dependencies
+**/node_modules
+**/.pnpm-store
+
+# Build artifacts
+**/.next
+**/dist
+**/out
+**/*.tsbuildinfo
+
+# Environment and credentials
+**/.env*
+**/.npmrc
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+
+# Version control
+.git
+.github
+
+# Testing
+**/test-results
+**/playwright-report
+**/coverage
+**/.cache
+
+# Editors and operating systems
+**/.vscode
+**/.idea
+**/.DS_Store
+**/Thumbs.db
+
+# Logs
+**/*.log
+
+# Deployment metadata
+**/.vercel
+
+# Archives and backups
+**/*.zip
+**/*.bak
+**/*.backup
+**/backups

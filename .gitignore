@@ -1,0 +1,48 @@
+
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+.next/
+dist/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment and credentials
+.env
+.env.*
+!.env.example
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Testing
+coverage/
+playwright-report/
+test-results/
+
+# Cache
+.cache/
+.turbo/
+.vercel/
+
+# Logs
+*.log
+
+# Editors
+.vscode/
+.idea/
+
+# Operating systems
+.DS_Store
+Thumbs.db
+
+# Backups
+*.zip
+*.bak
+backup/
+backups/

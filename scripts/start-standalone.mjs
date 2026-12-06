@@ -1,0 +1,14 @@
+import { cpSync, existsSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+const web = fileURLToPath(new URL('../apps/web/', import.meta.url));
+const target = join(web, '.next/standalone/apps/web');
+const entry = join(target, 'server.js');
+if (!existsSync(entry)) throw new Error('Run pnpm build first');
+cpSync(join(web, '.next/static'), join(target, '.next/static'), { recursive: true });
+if (existsSync(join(web, 'public'))) cpSync(join(web, 'public'), join(target, 'public'), { recursive: true });
+const child = spawn(process.execPath, [entry], { cwd: target, stdio: 'inherit', env: { ...process.env, HOSTNAME: '127.0.0.1', PORT: '3000' } });
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => child.kill(signal));
+child.on('error', () => { process.exitCode = 1; });
+child.on('exit', (code) => { process.exitCode = code ?? 1; });

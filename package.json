@@ -1,0 +1,37 @@
+{
+  "name": "tavora",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.11.0",
+  "engines": {
+    "node": ">=22 <23"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @tavora/web dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint .",
+    "test": "vitest run --config ./vitest.config.ts",
+    "test:smoke": "playwright test",
+    "format:check": "prettier --check apps packages tests",
+    "start": "node scripts/start-standalone.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@next/eslint-plugin-next": "15.5.29",
+    "@playwright/test": "1.55.1",
+    "@types/node": "22.15.30",
+    "eslint": "9.28.0",
+    "prettier": "3.5.3",
+    "typescript": "5.8.3",
+    "typescript-eslint": "8.33.0",
+    "vitest": "4.1.12"
+  },
+  "pnpm": {
+    "overrides": {
+      "next>postcss": "8.5.23",
+      "@tailwindcss/oxide>tar": "8.0.2",
+      "@typescript-eslint/typescript-estree>minimatch": "11.0.10"
+    }
+  }
+}

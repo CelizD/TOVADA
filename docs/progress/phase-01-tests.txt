@@ -1,0 +1,71 @@
+TAP version 13
+# Subtest: exact cents
+ok 1 - exact cents
+  ---
+  duration_ms: 1.393418
+  type: 'test'
+  ...
+# Subtest: negative cents
+ok 2 - negative cents
+  ---
+  duration_ms: 0.232525
+  type: 'test'
+  ...
+# Subtest: large amount
+ok 3 - large amount
+  ---
+  duration_ms: 0.112431
+  type: 'test'
+  ...
+# Subtest: currency mismatch
+ok 4 - currency mismatch
+  ---
+  duration_ms: 0.277823
+  type: 'test'
+  ...
+# Subtest: invalid currency
+ok 5 - invalid currency
+  ---
+  duration_ms: 0.16769
+  type: 'test'
+  ...
+# Subtest: invalid decimals
+ok 6 - invalid decimals
+  ---
+  duration_ms: 1.930417
+  type: 'test'
+  ...
+# Subtest: UUID
+ok 7 - UUID
+  ---
+  duration_ms: 0.457851
+  type: 'test'
+  ...
+# Subtest: version
+ok 8 - version
+  ---
+  duration_ms: 0.159897
+  type: 'test'
+  ...
+# Subtest: sum overflow
+ok 9 - sum overflow
+  ---
+  duration_ms: 0.320836
+  type: 'test'
+  ...
+# Subtest: negative zero canonical
+ok 10 - negative zero canonical
+  ---
+  duration_ms: 0.385235
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 107.725087
+7 projects typechecked

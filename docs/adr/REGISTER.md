@@ -1,0 +1,25 @@
+# Registro ADR v1.1 — aprobados como base de diseño
+
+| ADR | Propuesta | Alternativa / motivo | Responsable de aprobación | Límite |
+|---|---|---|---|---|
+| 001 | Monolito modular Next.js/React/TS estricto, pnpm workspace | Microservicios: mayor complejidad inicial | Propietario + técnico | 01 |
+| 002 | PostgreSQL/Supabase, ambientes aislados; versiones exactas tras verificar documentación | Self-hosted si residencia/costo exige | Técnico + propietario | 02 |
+| 003 | Piloto administrado, worker durable independiente; Docker portable | VPS híbrido si presupuesto/control prima | Propietario + operaciones | 02/24 |
+| 004 | MXN base por defecto, USD autorizado, es-MX/en-US, zona IANA por sucursal | Moneda única simplifica pero limita mercado | Producto + contador | 06 |
+| 005 | Decimal exacto, importes API string, cantidad 6, costo 8, importe interno 6, FX 10 decimales propuestos | No usar float; verificar máximos y redondeo fiscal | Técnico + contador | 06 |
+| 006 | Promedio ponderado para valoración, FEFO físico, snapshots inmutables | FIFO contable si revisión lo exige | Contador + producto | 06/10 |
+| 007 | Reserva al confirmar, consumo al preparar/cumplir, ingreso al cumplimiento, reversión explícita | No confundir captura con ingreso | Contador + producto | 06 |
+| 008 | REST /api/v1, OpenAPI 3.1, outbox durable, idempotencia transaccional | Realtime no sustituye persistencia | Técnico | 01 |
+| 009 | RLS y FK compuestas, autorización central, MFA propietarios propuesto, mínimo privilegio | No confiar solo en UI o JWT obsoleto | Seguridad | 02/03 |
+| 010 | Offline efectivo provisional, máximo 8h propuesto, apagado hasta cuotas y pruebas | Solo lectura si riesgo no aceptable | Producto + seguridad | 21 |
+| 011 | PSP/PAC agnósticos, sandbox, no almacenar PAN/CVV, no asumir tasa fronteriza | Selección tras contratos y normativa | Propietario + fiscal | 07/18 |
+| 012 | Piloto cafetería de mostrador, restaurante después; MVP con reportes, offline y seguridad certificados | Panadería requiere producción | Producto | 00 |
+| 013 | Vitest, Playwright, pgTAP, fast-check; cobertura ramas 80% general/90% crítica propuesta | Ajuste justificado sin reducir invariantes | Técnico + QA | 01 |
+| 014 | SLO 99.9%, RPO 15 min, RTO 4h como objetivos | Ajustar a presupuesto y evidencia | Operaciones | 24 |
+| 015 | Paleta original, Inter, WCAG 2.2 AA objetivo | Revisar contraste y usabilidad | Producto + diseño | 01 |
+| 016 | Retención por clase, backups cifrados, restauración ensayada | No fijar retención legal sin revisión | Legal + operaciones | 02/25 |
+| 017 | Precios 349/699/1299 MXN preliminares, sin activación automática | Validar costos y mercado | Propietario | 20 |
+
+
+
+Aprobación expresa del propietario en esta sesión: ADR-001 a ADR-017 como base de diseño, sujetas a validaciones pendientes. No equivale a certificación ni autorización de producción.

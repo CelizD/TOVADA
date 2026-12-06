@@ -1,0 +1,242 @@
+
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* TAVORA — Design tokens */
+
+:root {
+  color-scheme: light;
+
+  --background: #F7F6F2;
+  --foreground: #202923;
+
+  --card: #FFFFFF;
+  --card-foreground: #202923;
+
+  --popover: #FFFFFF;
+  --popover-foreground: #202923;
+
+  --primary: #23483B;
+  --primary-foreground: #FFFFFF;
+
+  --secondary: #E8EEE9;
+  --secondary-foreground: #23483B;
+
+  --muted: #EDF0EB;
+  --muted-foreground: #59665E;
+
+  --accent: #F2E3DA;
+  --accent-foreground: #783F25;
+  --brand-accent: #B66A45;
+
+  --destructive: #B42318;
+
+  --border: #CBD3CC;
+  --input: #84958A;
+  --ring: #23483B;
+
+  --surface: #FFFFFF;
+
+  --chart-1: #23483B;
+  --chart-2: #B66A45;
+  --chart-3: #608B76;
+  --chart-4: #C7A36A;
+  --chart-5: #627D98;
+
+  --radius: 0.625rem;
+
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #202923;
+  --sidebar-primary: #23483B;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #E8EEE9;
+  --sidebar-accent-foreground: #23483B;
+  --sidebar-border: #CBD3CC;
+  --sidebar-ring: #23483B;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --background: #151E19;
+  --foreground: #F7F6F2;
+
+  --card: #202923;
+  --card-foreground: #F7F6F2;
+
+  --popover: #202923;
+  --popover-foreground: #F7F6F2;
+
+  --primary: #A9D3BD;
+  --primary-foreground: #151E19;
+
+  --secondary: #2C3A31;
+  --secondary-foreground: #E7EFE9;
+
+  --muted: #29362E;
+  --muted-foreground: #B0BDB4;
+
+  --accent: #49362C;
+  --accent-foreground: #F2C8B3;
+  --brand-accent: #D99B7D;
+
+  --destructive: #F87171;
+
+  --border: #394A40;
+  --input: #687E70;
+  --ring: #A9D3BD;
+
+  --surface: #202923;
+
+  --chart-1: #A9D3BD;
+  --chart-2: #D99B7D;
+  --chart-3: #77A98F;
+  --chart-4: #E0BD83;
+  --chart-5: #91B3D0;
+
+  --sidebar: #202923;
+  --sidebar-foreground: #F7F6F2;
+  --sidebar-primary: #A9D3BD;
+  --sidebar-primary-foreground: #151E19;
+  --sidebar-accent: #2C3A31;
+  --sidebar-accent-foreground: #E7EFE9;
+  --sidebar-border: #394A40;
+  --sidebar-ring: #A9D3BD;
+}
+
+/* Tailwind CSS v4 */
+
+@theme inline {
+  --font-sans: var(--font-inter), Inter, system-ui, sans-serif;
+  --font-heading: var(--font-inter), Inter, system-ui, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-brand-accent: var(--brand-accent);
+
+  --color-destructive: var(--destructive);
+
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply font-sans;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    margin: 0;
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+}
+
+/* Página provisional de la fase 01 */
+
+
+@layer components {
+  .foundation-page {
+    max-width: 720px;
+    margin-inline: auto;
+    padding: clamp(24px, 6vw, 80px);
+  }
+
+  .foundation-page h1 {
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    line-height: 1.1;
+    font-weight: 700;
+  }
+
+  .foundation-page h2 {
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+
+  .foundation-page .eyebrow {
+    letter-spacing: 0.12em;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--primary);
+  }
+
+  .foundation-page > section {
+    margin-top: 2rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: clamp(12px, 4vw, 24px);
+    background: var(--surface);
+    overflow-wrap: anywhere;
+  }
+
+  .foundation-page a:not([data-slot]) {
+    color: var(--primary);
+    text-decoration: underline;
+  }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
