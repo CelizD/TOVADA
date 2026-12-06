@@ -1,20 +1,12 @@
+'use client';
 
-"use client";
+import { useState, type ReactNode } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ThemeProvider } from 'next-themes';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import { Toaster } from '@/components/ui/sonner';
 
-import { useState, type ReactNode } from "react";
-import {
-  QueryClient,
-  QueryClientProvider,
-} from "@tanstack/react-query";
-import { ThemeProvider } from "next-themes";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { Toaster } from "@/components/ui/sonner";
-
-export function Providers({
-  children,
-}: {
-  children: ReactNode;
-}) {
+export function Providers({ children }: { children: ReactNode }) {
   const [client] = useState(
     () =>
       new QueryClient({
@@ -27,12 +19,12 @@ export function Providers({
             retry: false,
           },
         },
-      })
+      }),
   );
 
   return (
     <ThemeProvider
-      attribute={["class", "data-theme"]}
+      attribute={['class', 'data-theme']}
       defaultTheme="light"
       enableSystem={false}
       storageKey="tavora-theme"

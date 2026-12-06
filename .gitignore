@@ -46,3 +46,16 @@ Thumbs.db
 *.bak
 backup/
 backups/
+
+# Local credentials and generated security evidence
+.ssh/
+.aws/
+.gnupg/
+.docker/
+.netrc
+*.jks
+*.keystore
+.eslintcache
+.prettiercache
+/security-evidence/
+/.validation/

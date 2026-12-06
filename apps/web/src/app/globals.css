@@ -1,117 +1,17 @@
-
-@import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+@import '@tavora/ui/tokens.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* TAVORA — Design tokens */
 
-:root {
-  color-scheme: light;
-
-  --background: #F7F6F2;
-  --foreground: #202923;
-
-  --card: #FFFFFF;
-  --card-foreground: #202923;
-
-  --popover: #FFFFFF;
-  --popover-foreground: #202923;
-
-  --primary: #23483B;
-  --primary-foreground: #FFFFFF;
-
-  --secondary: #E8EEE9;
-  --secondary-foreground: #23483B;
-
-  --muted: #EDF0EB;
-  --muted-foreground: #59665E;
-
-  --accent: #F2E3DA;
-  --accent-foreground: #783F25;
-  --brand-accent: #B66A45;
-
-  --destructive: #B42318;
-
-  --border: #CBD3CC;
-  --input: #84958A;
-  --ring: #23483B;
-
-  --surface: #FFFFFF;
-
-  --chart-1: #23483B;
-  --chart-2: #B66A45;
-  --chart-3: #608B76;
-  --chart-4: #C7A36A;
-  --chart-5: #627D98;
-
-  --radius: 0.625rem;
-
-  --sidebar: #FFFFFF;
-  --sidebar-foreground: #202923;
-  --sidebar-primary: #23483B;
-  --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #E8EEE9;
-  --sidebar-accent-foreground: #23483B;
-  --sidebar-border: #CBD3CC;
-  --sidebar-ring: #23483B;
-}
-
-.dark {
-  color-scheme: dark;
-
-  --background: #151E19;
-  --foreground: #F7F6F2;
-
-  --card: #202923;
-  --card-foreground: #F7F6F2;
-
-  --popover: #202923;
-  --popover-foreground: #F7F6F2;
-
-  --primary: #A9D3BD;
-  --primary-foreground: #151E19;
-
-  --secondary: #2C3A31;
-  --secondary-foreground: #E7EFE9;
-
-  --muted: #29362E;
-  --muted-foreground: #B0BDB4;
-
-  --accent: #49362C;
-  --accent-foreground: #F2C8B3;
-  --brand-accent: #D99B7D;
-
-  --destructive: #F87171;
-
-  --border: #394A40;
-  --input: #687E70;
-  --ring: #A9D3BD;
-
-  --surface: #202923;
-
-  --chart-1: #A9D3BD;
-  --chart-2: #D99B7D;
-  --chart-3: #77A98F;
-  --chart-4: #E0BD83;
-  --chart-5: #91B3D0;
-
-  --sidebar: #202923;
-  --sidebar-foreground: #F7F6F2;
-  --sidebar-primary: #A9D3BD;
-  --sidebar-primary-foreground: #151E19;
-  --sidebar-accent: #2C3A31;
-  --sidebar-accent-foreground: #E7EFE9;
-  --sidebar-border: #394A40;
-  --sidebar-ring: #A9D3BD;
-}
-
 /* Tailwind CSS v4 */
 
 @theme inline {
-  --font-sans: var(--font-inter), Inter, system-ui, sans-serif;
-  --font-heading: var(--font-inter), Inter, system-ui, sans-serif;
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-heading: 'Inter Variable', system-ui, sans-serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -189,7 +89,6 @@
 
 /* Página provisional de la fase 01 */
 
-
 @layer components {
   .foundation-page {
     max-width: 720px;
@@ -229,7 +128,6 @@
     text-decoration: underline;
   }
 }
-
 
 @media (prefers-reduced-motion: reduce) {
   *,

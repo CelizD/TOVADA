@@ -1,27 +1,26 @@
+'use client';
 
-"use client";
+import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Moon, Sun, RefreshCw } from 'lucide-react';
+import { useTheme } from 'next-themes';
+import { z } from 'zod';
 
-import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Moon, Sun, RefreshCw } from "lucide-react";
-import { useTheme } from "next-themes";
-import { z } from "zod";
-
-import { Button } from "@/components/ui/button";
+import { Button } from '@/components/ui/button';
 
 const healthSchema = z.object({
-  status: z.literal("ok"),
-  scope: z.literal("process"),
-  phase: z.literal("01"),
+  status: z.literal('ok'),
+  scope: z.literal('process'),
+  phase: z.literal('01'),
 });
 
 async function health() {
-  const response = await fetch("/api/v1/health", {
-    cache: "no-store",
+  const response = await fetch('/api/v1/health', {
+    cache: 'no-store',
   });
 
   if (!response.ok) {
-    throw new Error("Health unavailable");
+    throw new Error('Health unavailable');
   }
 
   return healthSchema.parse(await response.json());
@@ -35,19 +34,16 @@ export function EnvironmentPanel() {
     setReady(true);
   }, []);
 
-  const dark = ready && resolvedTheme === "dark";
+  const dark = ready && resolvedTheme === 'dark';
 
   const query = useQuery({
-    queryKey: ["process-health"],
+    queryKey: ['process-health'],
     queryFn: health,
     enabled: false,
   });
 
   return (
-    <section
-      aria-labelledby="status"
-      className="space-y-4"
-    >
+    <section aria-labelledby="status" className="space-y-4">
       <h2 id="status">Estado del entorno</h2>
 
       <p className="text-muted-foreground">
@@ -61,7 +57,7 @@ export function EnvironmentPanel() {
           size="lg"
           disabled={!ready}
           aria-pressed={dark}
-          onClick={() => setTheme(dark ? "light" : "dark")}
+          onClick={() => setTheme(dark ? 'light' : 'dark')}
           className="min-h-11 max-w-full"
         >
           {dark ? (
@@ -84,7 +80,7 @@ export function EnvironmentPanel() {
             aria-hidden="true"
             className={
               query.isFetching
-                ? "animate-spin motion-reduce:animate-none"
+                ? 'animate-spin motion-reduce:animate-none'
                 : undefined
             }
           />
@@ -98,12 +94,12 @@ export function EnvironmentPanel() {
         className="text-sm text-muted-foreground"
       >
         {query.isFetching
-          ? "Consultando…"
+          ? 'Consultando…'
           : query.isError
-            ? "No se pudo verificar el proceso."
+            ? 'No se pudo verificar el proceso.'
             : query.data
-              ? "Proceso web disponible. No verifica la base de datos."
-              : "Sin comprobación todavía."}
+              ? 'Proceso web disponible. No verifica la base de datos.'
+              : 'Sin comprobación todavía.'}
       </p>
     </section>
   );

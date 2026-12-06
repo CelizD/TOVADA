@@ -1,2 +1,7 @@
 import { fileURLToPath } from 'node:url';
-export default { output: 'standalone', outputFileTracingRoot: fileURLToPath(new URL('../..', import.meta.url)), transpilePackages: ['@tavora/ui', '@tavora/contracts'], poweredByHeader: false };
+export default {
+  output: 'standalone',
+  outputFileTracingRoot: fileURLToPath(new URL('../..', import.meta.url)),
+  transpilePackages: ['@tavora/ui', '@tavora/contracts'],
+  poweredByHeader: false,
+};
