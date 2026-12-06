@@ -90,7 +90,9 @@ jobs:
 
       - name: Scan container with Trivy
         run: |
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 image --scanners vuln --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --exit-code 1 tavora-web:0.1.0
+          set -o pipefail
+          mkdir -p security-evidence
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 image --scanners vuln --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --format json --exit-code 1 tavora-web:0.1.0 | tee security-evidence/trivy.json
 
       - name: Install Docker Scout CLI
         run: |
@@ -113,8 +115,9 @@ jobs:
 
       - name: Scan container with Docker Scout
         run: |
+          set -o pipefail
           docker scout version
-          docker scout cves --exit-code tavora-web:0.1.0
+          docker scout cves --exit-code --format sarif tavora-web:0.1.0 | tee security-evidence/scout.sarif.json
 
       - name: Generate container SBOM
         run: |
@@ -122,7 +125,19 @@ jobs:
           docker scout sbom --format spdx tavora-web:0.1.0 > security-evidence/container.spdx.json
           docker image inspect tavora-web:0.1.0 > security-evidence/image.json
           jq -e '.spdxVersion and (.packages | length > 0)' security-evidence/container.spdx.json
-          sha256sum security-evidence/*.json
+          jq -e '.Results | type == "array"' security-evidence/trivy.json
+          jq -e '.runs | type == "array"' security-evidence/scout.sarif.json
+          printf '%s\n' "$GITHUB_SHA" > security-evidence/commit.txt
+          (cd security-evidence && sha256sum *.json commit.txt > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
+
+      - name: Upload security evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: container-security-${{ github.run_id }}-${{ github.run_attempt }}
+          path: security-evidence/
+          if-no-files-found: error
+          retention-days: 90
 
       - name: Container cleanup
         if: always()
