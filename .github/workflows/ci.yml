@@ -88,6 +88,20 @@ jobs:
           docker compose exec -T web node -e "if(process.getuid()!==1000 || process.getgid()!==1000)process.exit(1)"
           docker inspect "$(docker compose ps -q web)" --format '{{.HostConfig.ReadonlyRootfs}}' | grep -x true
 
+      - name: E2E and accessibility tests against Docker
+        env:
+          TAVORA_E2E_DOCKER: "1"
+        run: pnpm test:smoke
+
+      - name: Upload Docker E2E evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: docker-e2e-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/docker-report.json
+          if-no-files-found: warn
+          retention-days: 90
+
       - name: Scan container with Trivy
         run: |
           set -o pipefail
