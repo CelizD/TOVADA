@@ -25,6 +25,35 @@ jobs:
           node-version: 22
           package-manager-cache: false
       - run: corepack enable
+      - name: Migrate all tracked application imports
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import re
+          import subprocess
+
+          files = subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\0")
+          direct = re.compile(r"""\bimport\s*\{\s*cn\s*\}\s*from\s*['"]cn['"]\s*;""")
+          remaining = re.compile(r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"]cn(?:/[^'"]*)?['"]""")
+          changed = []
+          for name in files:
+              if not name or pathlib.Path(name).suffix not in {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"}:
+                  continue
+              path = pathlib.Path(name)
+              original = path.read_bytes().decode("utf-8")
+              updated = direct.sub("import { cn } from '@/lib/utils';", original) if name.startswith("apps/web/src/") else original
+              if remaining.search(updated):
+                  raise SystemExit(f"Unmigrated cn import: {name}")
+              if updated != original:
+                  path.write_bytes(updated.encode("utf-8"))
+                  changed.append(name)
+          if not changed:
+              raise SystemExit("No application imports migrated")
+          print("Migrated imports:", *changed, sep="\n")
+          PY
+          git diff --check
+          git diff --stat
+
       - name: Remove redundant direct dependency
         run: |
           test "$(pnpm --version)" = "10.11.0"
@@ -32,7 +61,7 @@ jobs:
           pnpm install --lockfile-only --no-frozen-lockfile --ignore-scripts
           pnpm install --frozen-lockfile
           node -e "const p=require('./apps/web/package.json'); if(p.dependencies.cn || p.devDependencies.cn) process.exit(1)"
-          git diff --exit-code -- . ':!apps/web/package.json' ':!pnpm-lock.yaml'
+          git diff --exit-code -- . ':!apps/web/package.json' ':!pnpm-lock.yaml' ':!apps/web/src/**'
       - name: Validate dependency cleanup
         run: |
           pnpm audit --audit-level low
@@ -50,13 +79,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           test "$GITHUB_REF" = refs/heads/feature/fase-1
-          git diff --exit-code -- . ':!apps/web/package.json' ':!pnpm-lock.yaml'
-          git add apps/web/package.json pnpm-lock.yaml
+          git diff --exit-code -- . ':!apps/web/package.json' ':!pnpm-lock.yaml' ':!apps/web/src/**'
+          git add -u -- apps/web/package.json pnpm-lock.yaml apps/web/src
           if git diff --cached --quiet; then
             exit 0
           fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m "refactor(deps): remove redundant direct cn dependency"
+          git commit -m "refactor(deps): migrate UI imports and remove redundant cn dependency"
           gh auth setup-git
           git push origin HEAD:refs/heads/feature/fase-1
