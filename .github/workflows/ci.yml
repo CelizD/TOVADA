@@ -88,6 +88,15 @@ jobs:
           docker compose exec -T web node -e "if(process.getuid()!==1000 || process.getgid()!==1000)process.exit(1)"
           docker inspect "$(docker compose ps -q web)" --format '{{.HostConfig.ReadonlyRootfs}}' | grep -x true
 
+      - name: Scan container with Trivy
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 image --scanners vuln --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --exit-code 1 tavora-web:0.1.0
+
+      - name: Scan container with Docker Scout
+        run: |
+          docker scout version
+          docker scout cves --exit-code tavora-web:0.1.0
+
       - name: Container cleanup
         if: always()
         run: docker compose down
