@@ -9,6 +9,9 @@ COPY . .
 RUN pnpm install --frozen-lockfile
 RUN --network=none pnpm --filter @tavora/web build
 RUN mkdir -p /app/apps/web/public \
+    && mkdir -p /app/apps/web/public/licenses \
+    && cp /app/apps/web/node_modules/@fontsource-variable/inter/LICENSE /app/apps/web/public/licenses/inter-OFL-1.1.txt \
+    && test -s /app/apps/web/public/licenses/inter-OFL-1.1.txt \
     && mkdir -p /tmp/tavora-runtime-cache
 
 FROM dhi.io/node:22-alpine3.23@sha256:10b13d7c4def4b1e1df849a6a53e5b58d0ce7d20911785ab26272648d1ac86a2 AS runtime
