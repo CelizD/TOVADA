@@ -145,6 +145,33 @@ test('creates catalog drafts and rejects a SKU already used by a product', async
     .click();
   await expect(main.getByText(/Punto de venta · Habilitado/)).toBeVisible();
 
+  await main.getByRole('link', { name: 'Listas de precios' }).click();
+  const newList = main.getByRole('group', { name: 'Nueva lista' });
+  await newList
+    .getByRole('textbox', { name: 'Nombre de la lista' })
+    .fill('Promoción mañana');
+  await newList.getByRole('spinbutton', { name: 'Prioridad' }).fill('20');
+  await newList.getByRole('button', { name: 'Crear lista' }).click();
+  await expect(
+    main.getByText(/Promoción mañana · MXN · Prioridad 20/),
+  ).toBeVisible();
+  await main
+    .getByRole('link', { name: 'Grande · LATTE-G', exact: true })
+    .click();
+  const listAssignment = main.getByRole('group', {
+    name: 'Precio de lista en esta sucursal',
+  });
+  await listAssignment
+    .getByRole('combobox', { name: 'Lista' })
+    .selectOption({ label: 'Promoción mañana · MXN · Prioridad 20' });
+  await listAssignment.getByRole('textbox', { name: 'Importe' }).fill('45.25');
+  await listAssignment.getByRole('button', { name: 'Asignar precio' }).click();
+  await expect(
+    main.getByText('Promoción mañana · 45.25 MXN · Prioridad 20'),
+  ).toBeVisible();
+  await main
+    .getByRole('link', { name: 'Volver a Precios y disponibilidad' })
+    .click();
   await main.getByRole('link', { name: 'Volver a Variantes' }).click();
   await main.getByRole('link', { name: 'Publicación', exact: true }).click();
   await expect(page).toHaveURL(/\/catalog\/publication$/);

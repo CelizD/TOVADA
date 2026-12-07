@@ -119,6 +119,9 @@ export default async function PricesPage({
     <main className="foundation-page space-y-6" id="main-content">
       <Link href="/catalog/variants">Volver a Variantes</Link>
       <h1>Precios y disponibilidad</h1>
+      <Link className="underline" href="/catalog/price-lists">
+        Listas de precios
+      </Link>
       <p>
         {context.branch.tenant_name} · {context.branch.branch_name}
       </p>

@@ -12,4 +12,4 @@ La base verifica alcance de empresa, referencias compuestas, sesión activa, seg
 4. En **Modificadores**, crea el grupo «Leche» con mínimo 1 y máximo 2. Agrega «Entera» con recargo cero y «Avena» con 8.25 MXN. Asigna el grupo al producto y agrega una exclusión entre ambas opciones.
 5. Recarga la página del grupo y comprueba opciones, asignación y exclusión. Para probar el flujo automatizado, detén el servidor de desarrollo y usa `pnpm test:smoke catalog-drafts.spec.ts` tras `pnpm build`, con Chromium instalado, Supabase local y `TAVORA_AUTH_ORIGIN=http://127.0.0.1:3000`.
 
-El CI cubre el catálogo usando identidades sintéticas y Supabase desechable. Precios versionados y disponibilidad corresponden a RD-05.03.
+El CI cubre el catálogo usando identidades sintéticas y Supabase desechable. Para seguir probando el corte, usa las guías de [precios, listas y disponibilidad](phase-05-catalog-operating-revisions.md) y de [publicación y archivado](phase-05-catalog-lifecycle.md).
