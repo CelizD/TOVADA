@@ -1,8 +1,15 @@
-# Estado vigente — 2026-12-07
+# Fase 06 · Evidencia de aceptación técnica del POS
 
-- Fase 00: diseño aprobado; auditoría exhaustiva pendiente.
-- Fase 01: candidato de cierre técnico; aprobación formal pendiente.
-- Fase 02: integrada en `main` por el [PR #2](https://github.com/CelizD/TOVADA/pull/2).
-- Fase 03: integrada en `main` por el [PR #3](https://github.com/CelizD/TOVADA/pull/3). Ver [acta de cierre](phase-03-closure.md).
-- Fase 04: integrada en `main` por el [PR #4](https://github.com/CelizD/TOVADA/pull/4), con [CI #70](https://github.com/CelizD/TOVADA/actions/runs/47779897471) aprobado. Ver [acta de cierre](phase-04-closure.md).
-- Fase 05: RD-05.01 validado en [CI #74](https://github.com/CelizD/TOVADA/actions/runs/47784871914), RD-05.02 en [CI #75](https://github.com/CelizD/TOVADA/actions/runs/47786241810) y las revisiones de precio y disponibilidad en [CI #76](https://github.com/CelizD/TOVADA/actions/runs/47787671452). Archivado, publicación y listas de precios aprobaron en `11a890aa5b8c6c368bdd3a328f5f888347a33290` ([CI #80](https://github.com/CelizD/TOVADA/actions/runs/47792990929)). El PR #5 fue integrado parcialmente y el PR #6 fue integrado técnicamente en main (`fe2f170`), con CI #106 y #107 exitosos. AT-02 (pago), AT-03 (cancelación antes/después de cocina), AT-10 (tienda RD-16.03), gestión de recetas y terminal física siguen pendientes. No autoriza producción.
+El corte para pruebas es `fdfd7337e76ab2bdfdc68e57bff52d0b8c5b2b2e` en `feature/fase-6`. Ver [CI #101](https://github.com/CelizD/TOVADA/actions/runs/47841670094).
+
+| Caso | Resultado acreditado | Evidencia y prueba |
+|---|---|---|
+| AT-X02 | Veinte reintentos de la confirmación conservan un pedido, una reserva y un evento. | `tests/security/phase06-pos-confirm.sql`, ejecutado por CI con Supabase desechable |
+| AT-X18 | El descuento de dos centavos se distribuye entre tres líneas y el total reconcilia. | `tests/unit/quote.test.ts`, ejecutado por CI |
+| AT-08, corte POS | Archivar el producto vendido conserva el pedido confirmado y su folio. | `tests/security/phase06-pos-lots.sql`, ejecutado por CI |
+| AT-10, corte POS | Una oferta archivada o que perdió disponibilidad impide confirmar un borrador anterior. | `tests/security/phase06-pos-confirm.sql`, ejecutado por CI |
+| AT-11, corte directo | La opción de avena sustituye la leche original y queda registrada la versión de receta. | `tests/security/phase06-pos-recipe.sql`, ejecutado por CI |
+
+La [guía táctil](phase-06-pos-touch.md) reproduce el flujo básico. Las guías de [confirmación](phase-06-pos-confirmation.md), [lotes](phase-06-pos-lots.md) y [receta](phase-06-pos-recipe.md) describen los datos sintéticos y las verificaciones especializadas.
+
+El PR #5 fue integrado parcialmente y el PR #6 fue integrado técnicamente en main (`fe2f170`), con CI #106 y #107 exitosos. AT-02 (pago), AT-03 (cancelación antes/después de cocina), AT-10 (tienda RD-16.03), gestión de recetas y terminal física siguen pendientes. No autoriza producción.
