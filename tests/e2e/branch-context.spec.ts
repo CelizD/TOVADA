@@ -62,6 +62,10 @@ test('switches between authorized contexts and rechecks the saved selection', as
     await page.getByLabel('Contraseña', { exact: true }).fill(password);
     await page.getByRole('button', { name: 'Entrar' }).click();
     await page.getByRole('link', { name: 'Elegir empresa y sucursal' }).click();
+    await expect(page).toHaveURL(/\/contexto$/);
+    await expect(
+      page.getByRole('heading', { name: 'Empresa y sucursal' }),
+    ).toBeVisible();
   }
 
   await page.goto('/contexto');
@@ -70,8 +74,8 @@ test('switches between authorized contexts and rechecks the saved selection', as
   ).toBeVisible();
   await login();
 
-  const company = page.getByLabel('Empresa', { exact: true });
-  const branch = page.getByLabel('Sucursal', { exact: true });
+  const company = page.getByRole('combobox', { name: 'Empresa', exact: true });
+  const branch = page.getByRole('combobox', { name: 'Sucursal', exact: true });
   const submit = page.getByRole('button', { name: 'Usar esta sucursal' });
   await expect(company.locator('option')).toHaveCount(3);
   await expect(company.locator('option', { hasText: 'Privado' })).toHaveCount(
@@ -142,6 +146,7 @@ test('switches between authorized contexts and rechecks the saved selection', as
   await login();
   await context.addCookies([saved]);
   await page.reload();
-  await expect(page.getByRole('status')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/contexto$/);
   await expect(company).toHaveValue('');
+  await expect(page.getByRole('status')).toHaveCount(0);
 });
