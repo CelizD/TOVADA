@@ -21,6 +21,9 @@ DECLARE
   at_now timestamptz := statement_timestamp();
   line jsonb;
   result jsonb;
+  draft uuid;
+  saved jsonb;
+  draft_key uuid := '06010000-0000-4000-8000-000000000003';
 BEGIN
   category := api.create_catalog_item(tenant,'categories','Bebidas');
   PERFORM api.change_catalog_lifecycle(tenant,'categories',category,1,'activate');
@@ -55,7 +58,56 @@ BEGIN
   EXCEPTION WHEN SQLSTATE 'PT422' THEN
     IF SQLERRM<>'pos_quote_modifiers_invalid' THEN RAISE; END IF;
   END;
+  draft := api.save_order_draft(tenant,branch,draft_key,jsonb_build_array(line));
+  PERFORM set_config('test.pos_draft',draft::text,true);
+  saved := api.pos_order_draft(tenant,branch,draft);
+  IF saved IS NULL OR saved->>'status'<>'draft' OR saved->>'version'<>'1'
+    OR saved->'lines'->0->>'name'<>'Latte · Grande'
+    OR saved->'lines'->0->>'unitPrice'<>'50.000000'
+    OR saved->'lines'->0->'modifiers'->0->>'name'<>'Avena'
+    OR saved->'lines'->0->>'taxVersionId' IS NULL
+    OR saved->'lines'->0->>'priceId' IS NULL
+    OR (SELECT count(*) FROM api.pos_order_drafts(tenant,branch))<>1 THEN
+    RAISE EXCEPTION 'The persistent draft did not freeze the validated offer';
+  END IF;
+  IF api.save_order_draft(tenant,branch,draft_key,
+      jsonb_build_array(line || '{"quantity":"2.000","price":"0.01"}'::jsonb)) IS DISTINCT FROM draft THEN
+    RAISE EXCEPTION 'Retry with the same effective request created another draft';
+  END IF;
+  BEGIN
+    PERFORM api.save_order_draft(tenant,branch,draft_key,jsonb_build_array(line || '{"quantity":"3"}'));
+    RAISE EXCEPTION 'A conflicting idempotency key was accepted';
+  EXCEPTION WHEN SQLSTATE 'PT409' THEN NULL;
+  END;
+  BEGIN
+    PERFORM api.save_order_draft(tenant,branch,gen_random_uuid(),jsonb_build_array(line,line));
+    RAISE EXCEPTION 'A duplicate order line was accepted';
+  EXCEPTION WHEN SQLSTATE 'PT422' THEN NULL;
+  END;
+  BEGIN
+    PERFORM api.save_order_draft(tenant,branch,gen_random_uuid(),
+      jsonb_build_array(line || '{"quantity":"99999999999999"}'));
+    RAISE EXCEPTION 'An unrepresentable quote was persisted';
+  EXCEPTION WHEN SQLSTATE 'PT422' THEN NULL;
+  END;
+  BEGIN
+    UPDATE sales.order_lines SET snapshot='{}' WHERE order_id=draft;
+    RAISE EXCEPTION 'The caller received a direct write grant on snapshots';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
   PERFORM api.change_catalog_lifecycle(tenant,'variants',variant,4,'archive');
+  IF api.pos_order_draft(tenant,branch,draft) IS DISTINCT FROM saved OR
+      api.save_order_draft(tenant,branch,draft_key,jsonb_build_array(line)) IS DISTINCT FROM draft THEN
+    RAISE EXCEPTION 'Archival changed a saved snapshot or its retry result';
+  END IF;
+  BEGIN
+    PERFORM api.save_order_draft(tenant,branch,gen_random_uuid(),jsonb_build_array(line));
+    RAISE EXCEPTION 'An archived variant was accepted for a new draft';
+  EXCEPTION WHEN SQLSTATE 'PT422' THEN NULL;
+  END;
+  IF (SELECT count(*) FROM api.pos_order_drafts(tenant,branch))<>1 THEN
+    RAISE EXCEPTION 'A failed draft left partial state';
+  END IF;
   BEGIN
     PERFORM api.pos_quote_inputs(tenant,branch,jsonb_build_array(line));
     RAISE EXCEPTION 'The POS quoted an archived variant';
@@ -72,6 +124,15 @@ DECLARE
   tenant uuid := current_setting('test.pos_tenant')::uuid;
   branch uuid := current_setting('test.pos_branch')::uuid;
 BEGIN
+  IF api.pos_order_draft(tenant,branch,current_setting('test.pos_draft')::uuid) IS NOT NULL
+    OR EXISTS (SELECT FROM api.pos_order_drafts(tenant,branch)) THEN
+    RAISE EXCEPTION 'Another company read persisted order data';
+  END IF;
+  BEGIN
+    PERFORM api.save_order_draft(tenant,branch,'06010000-0000-4000-8000-000000000003','[]');
+    RAISE EXCEPTION 'Another company reused a draft key';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
   IF EXISTS (SELECT FROM api.pos_cart_catalog(tenant,branch)) THEN
     RAISE EXCEPTION 'Another company read the POS catalog';
   END IF;

@@ -171,7 +171,7 @@ psql "$db_url" -v ON_ERROR_STOP=1 -v catalog_claims_a="$onboarding_claims" -v ca
 psql "$db_url" -v ON_ERROR_STOP=1 -v catalog_claims_a="$onboarding_claims" -v catalog_claims_b="$catalog_claims_b" -f tests/security/phase05-catalog-price-lists.sql
 psql "$db_url" -v ON_ERROR_STOP=1 -v catalog_claims_a="$onboarding_claims" -v catalog_claims_b="$catalog_claims_b" -f tests/security/phase06-pos-cart.sql
 unset onboarding_claims catalog_claims_b catalog_token_b
-echo 'RD-06.01: POS quote source data, modifier guards and tenant scope verified'
+echo 'RD-06.01 and RD-06.02: POS quote, draft snapshots, idempotency and tenant scope verified'
 echo 'RD-05.01–04: catalog drafts, modifiers, price revisions, archive and publication guards verified'
 
 jq -n \

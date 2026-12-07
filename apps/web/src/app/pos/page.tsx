@@ -6,6 +6,7 @@ import { activeAuth } from '../../lib/auth';
 import { currentBranchContext } from '../../lib/branch-context';
 import type { PosProduct } from '../../lib/pos-cart';
 import { PosCart } from './cart';
+import { PosOrderHistory } from './order-history';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,7 +36,7 @@ const optionRow = z.object({
 export default async function PosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ after?: string }>;
+  searchParams: Promise<{ after?: string; pedido?: string }>;
 }) {
   const auth = await activeAuth('session', false);
   if (!auth) redirect('/auth');
@@ -60,7 +61,8 @@ export default async function PosPage({
     .update(`${session.data}:${tenant}:${branch}`)
     .digest('hex');
   const storageKey = `tavora-pos:${contextDigest}`;
-  const after = z.uuid().safeParse((await searchParams).after);
+  const params = await searchParams;
+  const after = z.uuid().safeParse(params.after);
   const permission = await api.rpc('has_permission', {
     p_tenant_id: tenant,
     p_branch_id: branch,
@@ -163,6 +165,12 @@ export default async function PosPage({
       <p>
         {context.branch.tenant_name} · {context.branch.branch_name}
       </p>
+      <PosOrderHistory
+        auth={auth}
+        tenant={tenant}
+        branch={branch}
+        order={params.pedido}
+      />
       {permission.error ? (
         <p role="alert">No se pudieron consultar los permisos.</p>
       ) : permission.data !== true ? (

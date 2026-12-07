@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 const api = process.env.SUPABASE_URL;
 const apikey = process.env.SUPABASE_PUBLISHABLE_KEY;
 
-test('quotes a published POS variant and restores the cart after reload', async ({
+test('quotes a published variant and retrieves a saved POS draft', async ({
   page,
   request,
 }) => {
@@ -139,4 +139,47 @@ test('quotes a published POS variant and restores the cart after reload', async 
   await expect(page.getByText('116.00 MXN', { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByText('Latte · Grande × 2')).toBeVisible();
+  await page.getByRole('button', { name: 'Guardar pedido borrador' }).click();
+  await expect(page.getByRole('status')).toContainText(
+    'Pedido borrador guardado',
+  );
+  await page.getByRole('link', { name: 'Abrir borrador guardado' }).click();
+  await expect(
+    page.getByRole('list', { name: 'Partidas guardadas' }),
+  ).toContainText('Latte · Grande × 2');
+  await expect(
+    page.getByText('116.00 MXN', { exact: true }).last(),
+  ).toBeVisible();
+
+  const draftUrl = page.url();
+  await page.evaluate(() => sessionStorage.clear());
+  await page.reload();
+  await expect(
+    page.getByRole('list', { name: 'Partidas guardadas' }),
+  ).toContainText('Latte · Grande × 2');
+  await page
+    .getByRole('link', { name: 'Volver a los borradores recientes' })
+    .click();
+  const saved = (await rpc('pos_order_drafts', branch)) as { id: string }[];
+  expect(saved).toHaveLength(1);
+  await page.getByRole('link', { name: new RegExp(saved[0].id) }).click();
+  await expect(page).toHaveURL(draftUrl);
+
+  const requestBody = {
+    ...branch,
+    p_key: crypto.randomUUID(),
+    p_lines: [
+      {
+        id: crypto.randomUUID(),
+        variantId: variant,
+        quantity: '1',
+        modifierIds: [],
+      },
+    ],
+  };
+  const ids = await Promise.all(
+    Array.from({ length: 8 }, () => rpc('save_order_draft', requestBody)),
+  );
+  expect(new Set(ids).size).toBe(1);
+  expect(await rpc('pos_order_drafts', branch)).toHaveLength(2);
 });

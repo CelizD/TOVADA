@@ -11,6 +11,7 @@ on:
         feature/fase-4,
         feature/fase-5,
         feature/fase-6,
+        "candidate/fase-6-*",
       ]
   pull_request:
     branches: [main]

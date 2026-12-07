@@ -13,7 +13,11 @@ import {
   type DraftLine,
   type PosProduct,
 } from '../../lib/pos-cart';
-import { calculatePosQuote } from './actions';
+import Link from 'next/link';
+import { z } from 'zod';
+import { calculatePosQuote, savePosOrderDraft } from './actions';
+
+const saveAttempt = z.object({ fingerprint: z.string(), key: z.uuid() });
 
 export function PosCart({
   tenant,
@@ -31,13 +35,20 @@ export function PosCart({
   const [selectedId, setSelectedId] = useState('');
   const [error, setError] = useState('');
   const [lastQuote, setLastQuote] = useState('');
-  const [result, submit, pending] = useActionState(
+  const [result, submit, quoting] = useActionState(
     calculatePosQuote.bind(null, tenant, branch),
     null,
   );
+  const [saveResult, save, saving] = useActionState(
+    savePosOrderDraft.bind(null, tenant, branch),
+    null,
+  );
+  const [lastSave, setLastSave] = useState('');
+  const pending = quoting || saving;
   const selected = products.find((product) => product.id === selectedId);
   const fingerprint = JSON.stringify(lines);
   const current = fingerprint === lastQuote ? result : null;
+  const saved = fingerprint === lastSave ? saveResult : null;
 
   useEffect(() => {
     try {
@@ -93,6 +104,30 @@ export function PosCart({
     data.set('cart', fingerprint);
     setLastQuote(fingerprint);
     startTransition(() => submit(data));
+  }
+
+  function saveDraft() {
+    const attemptKey = storageKey + ':save';
+    let key = crypto.randomUUID();
+    try {
+      const attempt = saveAttempt.safeParse(
+        JSON.parse(sessionStorage.getItem(attemptKey) ?? 'null'),
+      );
+      if (attempt.success && attempt.data.fingerprint === fingerprint)
+        key = attempt.data.key;
+      sessionStorage.setItem(attemptKey, JSON.stringify({ fingerprint, key }));
+    } catch {
+      setError(
+        'Habilita el almacenamiento de sesión para conservar el identificador de reintento.',
+      );
+      return;
+    }
+    setError('');
+    const data = new FormData();
+    data.set('cart', fingerprint);
+    data.set('key', key);
+    setLastSave(fingerprint);
+    startTransition(() => save(data));
   }
 
   return (
@@ -203,8 +238,25 @@ export function PosCart({
           disabled={pending || !lines.length}
           onClick={quote}
         >
-          {pending ? 'Calculando…' : 'Calcular cotización'}
+          {quoting ? 'Calculando…' : 'Calcular cotización'}
         </button>
+        <button
+          type="button"
+          className="ml-4 underline"
+          disabled={pending || !lines.length || Boolean(saved && 'id' in saved)}
+          onClick={saveDraft}
+        >
+          {saving ? 'Guardando…' : 'Guardar pedido borrador'}
+        </button>
+        {saved && 'error' in saved && <p role="alert">{saved.error}</p>}
+        {saved && 'id' in saved && (
+          <p role="status">
+            Pedido borrador guardado.{' '}
+            <Link className="underline" href={`/pos?pedido=${saved.id}`}>
+              Abrir borrador guardado
+            </Link>
+          </p>
+        )}
         {current && 'error' in current && <p role="alert">{current.error}</p>}
         {current && 'quote' in current && (
           <dl aria-label="Totales de cotización">
