@@ -117,14 +117,14 @@ jobs:
       - name: E2E and accessibility tests
         run: pnpm test:smoke
 
-      - name: E2E authentication, onboarding and branch settings on isolated Supabase
+      - name: E2E authentication, onboarding, branch settings and context on isolated Supabase
         run: |
           status="$(supabase status -o json)"
           export SUPABASE_URL="$(jq -er '.API_URL' <<< "$status")"
           export SUPABASE_PUBLISHABLE_KEY="$(jq -er '.PUBLISHABLE_KEY' <<< "$status")"
           export TAVORA_MAILPIT_URL="$(jq -er '.MAILPIT_URL' <<< "$status")"
           export TAVORA_AUTH_ORIGIN=http://127.0.0.1:3000
-          pnpm test:smoke auth.spec.ts onboarding.spec.ts
+          pnpm test:smoke auth.spec.ts onboarding.spec.ts branch-context.spec.ts
 
       - name: Stop isolated Supabase stack
         if: always()

@@ -54,6 +54,9 @@ export default async function AuthPage({
                 <Link className="underline" href="/onboarding">
                   Dar de alta una empresa
                 </Link>
+                <Link className="underline" href="/contexto">
+                  Elegir empresa y sucursal
+                </Link>
                 <Link className="underline" href="/settings/branches">
                   Configuración de sucursales
                 </Link>
