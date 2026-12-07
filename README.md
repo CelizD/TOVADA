@@ -18,6 +18,6 @@ pnpm start
 
 `pnpm dev` inicia desarrollo. `pnpm start` inicia standalone en localhost:3000. Docker Compose también publica el puerto local 3000; no ejecutar ambos simultáneamente. La ruta de salud comprueba el proceso.
 
-El flujo de cuenta, alta, selector y configuración requiere Supabase con las migraciones aplicadas. Las pruebas integradas de GitHub Actions arrancan su propio Supabase desechable. Variables de autenticación y arranque en [la guía de despliegue](docs/specifications/TAVORA_DEPLOYMENT_GUIDE_v1.1.md).
+El flujo de cuenta, alta, selector y configuración requiere Supabase con las migraciones aplicadas. Las pruebas integradas de GitHub Actions arrancan su propio Supabase desechable. Configura `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` en el entorno del servidor. Para la recuperación de contraseña configura también `TAVORA_AUTH_ORIGIN` con el origen de la aplicación.
 
 Consulta el [estado del proyecto](docs/progress/STATUS.md) y el [acta de la Fase 04](docs/progress/phase-04-closure.md).
