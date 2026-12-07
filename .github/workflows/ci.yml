@@ -70,7 +70,7 @@ jobs:
           supabase db reset --no-seed
           supabase migration list
 
-      - name: Validate Supabase Auth, AT-X01 and branch-scoped permissions
+      - name: Validate Supabase Auth, AT-X01, AT-X12 and authorization audit
         run: bash scripts/check-phase02-supabase.sh
 
       - name: Validate phase 02 schema foundation

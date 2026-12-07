@@ -45,6 +45,8 @@ expect_permission true  "$token_b" "$tenant_b" finance.read ''
 expect_permission false "$token_b" "$tenant_b" finance.export ''
 expect_permission false "$token_b" "$tenant_b" roles.write ''
 
+source scripts/check-phase03-audit.sh
+
 anon_status="$(permission_request "$public_key" "$tenant_a" orders.read "$branch_a1" \
   --output /dev/null --write-out '%{http_code}')"
 case "$anon_status" in

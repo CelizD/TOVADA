@@ -6,10 +6,10 @@ INSERT INTO core.roles (id, tenant_id, code, name, scope, status) VALUES
 
 INSERT INTO core.role_permissions (tenant_id, role_id, permission_id)
 SELECT '10000000-0000-4000-8000-000000000001'::uuid, '40000000-0000-4000-8000-000000000001'::uuid, id
-FROM core.permissions WHERE code IN ('orders.read', 'orders.create')
+FROM core.permissions WHERE code IN ('orders.read', 'orders.create', 'roles.read')
 UNION ALL
 SELECT '10000000-0000-4000-8000-000000000002'::uuid, '40000000-0000-4000-8000-000000000002'::uuid, id
-FROM core.permissions WHERE code IN ('finance.read', 'branches.read', 'roles.write');
+FROM core.permissions WHERE code IN ('finance.read', 'branches.read', 'roles.write', 'roles.read');
 
 INSERT INTO core.branches (id, tenant_id, code, name, timezone, business_cutoff, currency, status)
 VALUES ('30000000-0000-4000-8000-000000000004', '10000000-0000-4000-8000-000000000002',
