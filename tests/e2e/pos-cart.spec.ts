@@ -8,7 +8,7 @@ test('quotes a published variant and retrieves a saved POS draft', async ({
   request,
 }) => {
   test.skip(!api || !apikey, 'Requires isolated Supabase');
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
   const suffix = crypto.randomUUID().slice(0, 12);
   const email = `pos-quote-${suffix}@example.test`;
   const password = 'Tavora-Pos-Draft-2026!';
@@ -218,4 +218,124 @@ test('quotes a published variant and retrieves a saved POS draft', async ({
   );
   expect(new Set(ids).size).toBe(1);
   expect(await rpc('pos_order_drafts', branch)).toHaveLength(2);
+
+  const path = '/api/v1/orders';
+  const headers = {
+    'X-Tenant-Id': company.tenantId,
+    'X-Branch-Id': company.branchId,
+    'X-Request-Id': crypto.randomUUID(),
+  };
+  const write = {
+    ...headers,
+    Origin: 'http://127.0.0.1:3000',
+    'Idempotency-Key': crypto.randomUUID(),
+  };
+  const data = {
+    branchId: company.branchId,
+    channel: 'pos',
+    currency: 'MXN',
+    lines: [{ ...editLine, id: crypto.randomUUID(), quantity: '2' }],
+  };
+  expect((await request.get(path, { headers })).status()).toBe(401);
+  const badOrigin = await page.request.post(path, {
+    headers: { ...write, Origin: 'https://example.test' },
+    data,
+  });
+  expect(badOrigin.status()).toBe(403);
+  const badCurrency = await page.request.post(path, {
+    headers: write,
+    data: { ...data, currency: 'USD' },
+  });
+  expect(badCurrency.status()).toBe(422);
+  const newOrder = await page.request.post(path, { headers: write, data });
+  expect(newOrder.status(), await newOrder.text()).toBe(201);
+  const created = (await newOrder.json()) as {
+    data: { id: string };
+    meta: { requestId: string };
+  };
+  expect(created.meta.requestId).toBe(headers['X-Request-Id']);
+  const replay = await page.request.post(path, { headers: write, data });
+  expect(await replay.json()).toEqual(created);
+  const incompatible = await page.request.post(path, {
+    headers: write,
+    data: { ...data, currency: 'USD' },
+  });
+  expect(incompatible.status()).toBe(409);
+  expect((await incompatible.json()).code).toBe('IDEMPOTENCY_CONFLICT');
+
+  const detailUrl = path + '/' + created.data.id;
+  const editing = { ...write, 'Idempotency-Key': crypto.randomUUID() };
+  const change = {
+    expectedVersion: 1,
+    lines: data.lines.map((item) => ({ ...item, quantity: '3' })),
+  };
+  const patched = await page.request.patch(detailUrl, {
+    headers: editing,
+    data: change,
+  });
+  expect(patched.status(), await patched.text()).toBe(200);
+  expect((await patched.json()).data.version).toBe(2);
+  const retry = await page.request.patch(detailUrl, {
+    headers: { ...editing, 'Idempotency-Key': crypto.randomUUID() },
+    data: change,
+  });
+  expect(retry.status()).toBe(409);
+  expect((await retry.json()).code).toBe('VERSION_CONFLICT');
+
+  const detail = await page.request.get(detailUrl, { headers });
+  expect(detail.status(), await detail.text()).toBe(200);
+  expect((await detail.json()).data).toMatchObject({
+    id: created.data.id,
+    total: '174.00',
+    currency: 'MXN',
+  });
+  const listing = await page.request.get(path + '?limit=1', { headers });
+  expect(listing.status(), await listing.text()).toBe(200);
+  const first = (await listing.json()) as {
+    data: { id: string }[];
+    meta: { nextCursor: string };
+  };
+  expect(first.data[0].id).toBe(created.data.id);
+  const next = await page.request.get(
+    path + '?limit=2&cursor=' + first.meta.nextCursor,
+    { headers },
+  );
+  expect(next.status(), await next.text()).toBe(200);
+  const others = (await next.json()) as {
+    data: { id: string }[];
+    meta: { nextCursor: null };
+  };
+  expect(others.data).toHaveLength(2);
+  expect(others.data.map((item) => item.id)).not.toContain(created.data.id);
+  expect(others.meta.nextCursor).toBeNull();
+  expect(
+    (
+      await page.request.get(path + '?cursor=' + first.meta.nextCursor + 'x', {
+        headers,
+      })
+    ).status(),
+  ).toBe(422);
+  const foreign = (await rpc('onboard_company', {
+    p_request_id: crypto.randomUUID(),
+    p_name: 'Otro POS',
+    p_slug: 'other-pos-' + suffix,
+    p_branch_name: 'Norte',
+    p_currency: 'MXN',
+    p_timezone: 'America/Tijuana',
+    p_cutoff: '04:00',
+  })) as { tenantId: string; branchId: string };
+  const otherHeaders = {
+    'X-Tenant-Id': foreign.tenantId,
+    'X-Branch-Id': foreign.branchId,
+  };
+  expect(
+    (await page.request.get(detailUrl, { headers: otherHeaders })).status(),
+  ).toBe(404);
+  expect(
+    (
+      await page.request.get(path + '?cursor=' + first.meta.nextCursor, {
+        headers: otherHeaders,
+      })
+    ).status(),
+  ).toBe(422);
 });

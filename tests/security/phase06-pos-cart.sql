@@ -22,6 +22,8 @@ DECLARE
   line jsonb;
   result jsonb;
   draft uuid;
+  api_draft uuid;
+  api_key uuid := '06010000-0000-4000-8000-000000000009';
   saved jsonb;
   edit_key uuid := '06010000-0000-4000-8000-000000000005';
   draft_key uuid := '06010000-0000-4000-8000-000000000003';
@@ -126,6 +128,32 @@ BEGIN
   IF saved->>'version'<>'2' OR saved->'lines'->0->>'quantity'<>'3' THEN
     RAISE EXCEPTION 'The draft was changed by a failed command';
   END IF;
+
+  BEGIN
+    BEGIN
+      PERFORM api.create_pos_order(tenant,branch,api_key,jsonb_build_array(line),'USD');
+      RAISE EXCEPTION 'An incompatible order currency was accepted';
+    EXCEPTION WHEN SQLSTATE 'PT422' THEN
+      IF SQLERRM<>'order_draft_currency_mismatch' THEN RAISE; END IF;
+    END;
+    api_draft := api.create_pos_order(tenant,branch,api_key,jsonb_build_array(line),'MXN');
+    IF api_draft IS NULL OR api_draft IS DISTINCT FROM api.create_pos_order(tenant,branch,api_key,jsonb_build_array(line),'MXN')
+      OR (SELECT count(*) FROM api.list_pos_orders(tenant,branch,2,NULL,NULL))<>2 THEN
+      RAISE EXCEPTION 'HTTP order persistence and replay did not share the draft store';
+    END IF;
+    BEGIN
+      PERFORM api.create_pos_order(tenant,branch,api_key,jsonb_build_array(line),'USD');
+      RAISE EXCEPTION 'Changing the currency reused an idempotency key';
+    EXCEPTION WHEN SQLSTATE 'PT409' THEN NULL;
+    END;
+    IF NOT EXISTS (
+      SELECT FROM api.list_pos_orders(tenant,branch,1,NULL,NULL) first
+      CROSS JOIN LATERAL api.list_pos_orders(tenant,branch,1,first.created_at,first.id) second
+      WHERE first.id<>second.id
+    ) THEN RAISE EXCEPTION 'Order list did not advance with the keyset cursor'; END IF;
+    RAISE EXCEPTION 'rollback_test_order' USING ERRCODE='PT499';
+  EXCEPTION WHEN SQLSTATE 'PT499' THEN NULL;
+  END;
 
   PERFORM api.change_catalog_lifecycle(tenant,'variants',variant,4,'archive');
   IF api.pos_order_draft(tenant,branch,draft) IS DISTINCT FROM saved OR
