@@ -1,21 +1,7 @@
 -- SECX-034: an access token is valid for TAVORA only while its Auth session exists.
-DO $$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'tavora_session_reader') THEN
-    CREATE ROLE tavora_session_reader NOLOGIN;
-  END IF;
-END;
-$$;
-
-GRANT USAGE ON SCHEMA auth, core TO tavora_session_reader;
-GRANT SELECT (id, user_id, not_after) ON auth.sessions TO tavora_session_reader;
-GRANT EXECUTE ON FUNCTION auth.uid(), auth.jwt() TO tavora_session_reader;
-
-CREATE FUNCTION core.current_session_active()
-RETURNS boolean
-LANGUAGE sql STABLE SECURITY DEFINER
-SET search_path = ''
-AS $$
+-- Supabase keeps auth.sessions under provider-owned RLS with no read policies.
+-- This private owner-checked view exposes only the caller's session status.
+CREATE VIEW core.current_session_state WITH (security_barrier = true) AS
   SELECT EXISTS (
     SELECT 1 FROM auth.sessions AS s
     WHERE s.id = CASE
@@ -24,29 +10,22 @@ AS $$
     END
       AND s.user_id = (SELECT auth.uid())
       AND (s.not_after IS NULL OR s.not_after > pg_catalog.now())
-  );
-$$;
-
-GRANT tavora_session_reader TO postgres;
-GRANT CREATE ON SCHEMA core TO tavora_session_reader;
-ALTER FUNCTION core.current_session_active() OWNER TO tavora_session_reader;
-REVOKE ALL ON FUNCTION core.current_session_active() FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION core.current_session_active() TO authenticated;
-REVOKE CREATE ON SCHEMA core FROM tavora_session_reader;
-REVOKE tavora_session_reader FROM postgres;
+  ) AS active;
+REVOKE ALL ON core.current_session_state FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT (active) ON core.current_session_state TO authenticated;
 
 CREATE FUNCTION api.current_session_active()
 RETURNS boolean
 LANGUAGE sql STABLE SECURITY INVOKER
 SET search_path = ''
-AS $$ SELECT core.current_session_active(); $$;
+AS $$ SELECT active FROM core.current_session_state; $$;
 REVOKE ALL ON FUNCTION api.current_session_active() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION api.current_session_active() TO authenticated;
 
 CREATE POLICY profiles_live_session ON core.profiles AS RESTRICTIVE
-  FOR SELECT TO authenticated USING ((SELECT core.current_session_active()));
+  FOR SELECT TO authenticated USING ((SELECT active FROM core.current_session_state));
 CREATE POLICY memberships_live_session ON core.memberships AS RESTRICTIVE
-  FOR SELECT TO authenticated USING ((SELECT core.current_session_active()));
+  FOR SELECT TO authenticated USING ((SELECT active FROM core.current_session_state));
 
 -- SECX-031: sensitive capabilities are denied at AAL1 regardless of role.
 ALTER TABLE core.permissions ADD COLUMN requires_mfa boolean NOT NULL DEFAULT false;
@@ -67,7 +46,7 @@ RETURNS boolean
 LANGUAGE sql STABLE SECURITY INVOKER
 SET search_path = ''
 AS $$
-  SELECT (SELECT core.current_session_active())
+  SELECT (SELECT active FROM core.current_session_state)
     AND EXISTS (
       SELECT 1 FROM core.membership_roles AS mr
       JOIN core.role_permissions AS rp

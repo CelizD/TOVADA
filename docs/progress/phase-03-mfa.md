@@ -14,8 +14,9 @@ administración y soporte de plataforma requieren MFA obligatorio.
 La aplicación permite cerrar la sesión actual o todas las sesiones propias.
 La recuperación de contraseña aplica revocación global. Las proyecciones de
 identidad y el evaluador de permisos verifican el registro vigente de la sesión
-por usuario e ID en `auth.sessions`. El rol interno sin login sólo puede leer
-las columnas necesarias para devolver esa decisión. La revocación corta el
+por usuario e ID en `auth.sessions`. La vista privada usa los permisos de su
+propietario sobre la tabla protegida por Supabase y proyecta únicamente un
+booleano derivado del JWT del llamante. La revocación corta el
 acceso a esas superficies aunque el JWT conserve su fecha de expiración.
 
 La prueba SQL/HTTP comprueba la denegación AAL1 para un permiso sensible
