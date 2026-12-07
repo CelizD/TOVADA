@@ -2,10 +2,11 @@
 
 - Fase 00: diseño aprobado; auditoría exhaustiva pendiente.
 - Fase 01: candidato de cierre técnico; aprobación formal pendiente.
-- Fase 02: verificada en CI; integración a `main` pendiente de PR protegido.
+- Fase 02: integrada en `main` por el [PR #2](https://github.com/CelizD/TOVADA/pull/2).
+- Fase 03: cierre técnico verificado. RD-03.01 a RD-03.04, revocación y AT-X12 aprobados en [CI #55](https://github.com/CelizD/TOVADA/actions/runs/47737898031). El [acta de cierre](phase-03-closure.md) registra la evidencia y las condiciones de integración a `main`.
 
-Última ejecución íntegra verificada de fase 02: [CI #47](https://github.com/CelizD/TOVADA/actions/runs/47729652126), commit `9bf6d246fcab48a834f30177ac51a1c78970c4c1`.
+Validación de fase 02 en `main` por [CI #50](https://github.com/CelizD/TOVADA/actions/runs/47731744808), commit `773d9ea3662fd0ff2399c78e0071e6ee4ed7d7ca`.
 
 Migraciones versionadas, Supabase Auth, Data API, AT-X01, constraints, RLS, restauración y todas las puertas heredadas aprobaron en un stack local desechable, sin conexión a producción.
 
-Consultar `phase-02-closure.md` para alcance, resultados y pendientes. Los documentos anteriores son históricos cuando contradicen este estado. Existe autorización explícita para PR y merge a `main` después de todas las puertas verdes; no existe autorización para modificar una base productiva ni desplegar producción.
+Consultar `phase-02-closure.md` para el alcance y evidencias de fase 02. Las pruebas de fase 03 usan servicios desechables.

@@ -2,7 +2,7 @@ name: TAVORA CI
 
 on:
   push:
-    branches: [main, feature/fase-1, feature/fase-2]
+    branches: [main, feature/fase-1, feature/fase-2, feature/fase-3]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -63,20 +63,15 @@ jobs:
           version: 3.5.0
 
       - name: Start isolated Supabase Auth and Data API
-        run: supabase start --exclude realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+        run: supabase start --exclude realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > /dev/null
 
       - name: Replay versioned Supabase migrations
         run: |
           supabase db reset --no-seed
           supabase migration list
 
-      - name: Validate Supabase Auth, Data API and AT-X01
+      - name: Validate Supabase Auth, AT-X01, AT-X12 and authorization audit
         run: bash scripts/check-phase02-supabase.sh
-
-      - name: Stop isolated Supabase stack
-        if: always()
-        continue-on-error: true
-        run: supabase stop
 
       - name: Validate phase 02 schema foundation
         run: |
@@ -120,6 +115,19 @@ jobs:
 
       - name: E2E and accessibility tests
         run: pnpm test:smoke
+
+      - name: E2E login, recovery, MFA and session revocation on isolated Supabase
+        run: |
+          status="$(supabase status -o json)"
+          export SUPABASE_URL="$(jq -er '.API_URL' <<< "$status")"
+          export SUPABASE_PUBLISHABLE_KEY="$(jq -er '.PUBLISHABLE_KEY' <<< "$status")"
+          export TAVORA_MAILPIT_URL="$(jq -er '.MAILPIT_URL' <<< "$status")"
+          export TAVORA_AUTH_ORIGIN=http://127.0.0.1:3000
+          pnpm test:smoke auth.spec.ts
+
+      - name: Stop isolated Supabase stack
+        if: always()
+        run: supabase stop --no-backup
 
       - name: Build hardened container
         id: container_build
