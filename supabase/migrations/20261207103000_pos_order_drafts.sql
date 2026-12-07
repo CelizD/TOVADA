@@ -154,7 +154,14 @@ CREATE POLICY orders_read ON sales.orders FOR SELECT TO authenticated
 CREATE POLICY order_lines_read ON sales.order_lines FOR SELECT TO authenticated
   USING (api.has_permission(tenant_id,'orders.read',branch_id));
 
-CREATE ROLE tavora_order_writer NOLOGIN;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'tavora_order_writer') THEN
+    CREATE ROLE tavora_order_writer NOLOGIN;
+  END IF;
+END;
+$$;
+
 GRANT authenticated TO tavora_order_writer;
 GRANT SELECT (draft_key,draft_hash) ON sales.orders TO tavora_order_writer;
 GRANT INSERT ON sales.orders, sales.order_lines TO tavora_order_writer;
