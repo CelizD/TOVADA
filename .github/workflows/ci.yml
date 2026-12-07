@@ -71,7 +71,7 @@ jobs:
           supabase db reset --no-seed
           supabase migration list
 
-      - name: Validate Supabase authorization, audit and onboarding rollback
+      - name: Validate Supabase authorization, audit and phase 04 SQL checks
         run: bash scripts/check-phase02-supabase.sh
 
       - name: Validate phase 02 schema foundation
@@ -117,7 +117,7 @@ jobs:
       - name: E2E and accessibility tests
         run: pnpm test:smoke
 
-      - name: E2E authentication and onboarding on isolated Supabase
+      - name: E2E authentication, onboarding and branch settings on isolated Supabase
         run: |
           status="$(supabase status -o json)"
           export SUPABASE_URL="$(jq -er '.API_URL' <<< "$status")"

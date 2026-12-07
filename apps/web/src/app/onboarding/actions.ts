@@ -2,15 +2,14 @@
 
 import { z } from 'zod';
 import { activeAuth } from '../../lib/auth';
+import { operatingSettings } from '../../lib/operating-settings';
 
 const company = z.object({
   requestId: z.uuid(),
   name: z.string().trim().min(2).max(100),
   slug: z.string().regex(/^[a-z0-9][a-z0-9-]{1,46}[a-z0-9]$/),
   branchName: z.string().trim().min(2).max(100),
-  currency: z.enum(['MXN', 'USD']),
-  timezone: z.string().trim().min(1).max(100),
-  cutoff: z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/),
+  ...operatingSettings.shape,
 });
 
 const receipt = z.object({ tenantId: z.uuid(), branchId: z.uuid() });

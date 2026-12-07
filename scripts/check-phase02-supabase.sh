@@ -139,6 +139,9 @@ psql "$db_url" -v ON_ERROR_STOP=1 -v onboarding_claims="$onboarding_claims" \
 unset onboarding_claims
 echo 'RD-04.01: late provisioning failure rolled back company, receipt and audit state'
 
+psql "$db_url" -v ON_ERROR_STOP=1 -f tests/security/phase04-operating-date.sql
+echo 'RD-04.02: cutoff, daylight saving and branch settings grants verified'
+
 jq -n \
   --arg cli "$(supabase --version)" \
   --arg atx01 "passed" \
