@@ -18,7 +18,10 @@ const statuses: Record<ErrorCode, number> = {
   PAYLOAD_TOO_LARGE: 413,
   UNSUPPORTED_MEDIA_TYPE: 415,
 };
-export function apiError(code: ErrorCode, requestId = crypto.randomUUID()) {
+export function apiError(
+  code: ErrorCode,
+  requestId: string = crypto.randomUUID(),
+) {
   const body: ApiError = {
     code,
     requestId,

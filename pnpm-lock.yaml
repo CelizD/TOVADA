@@ -58,6 +58,9 @@ importers:
       '@tavora/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@tavora/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       '@tavora/ui':
         specifier: workspace:*
         version: link:../../packages/ui

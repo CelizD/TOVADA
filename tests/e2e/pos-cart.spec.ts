@@ -1,0 +1,540 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { expect, test } from '@playwright/test';
+
+const api = process.env.SUPABASE_URL;
+const apikey = process.env.SUPABASE_PUBLISHABLE_KEY;
+const stockDb = process.env.TAVORA_E2E_DB_URL;
+const execFileAsync = promisify(execFile);
+
+test('quotes a published variant and retrieves a saved POS draft', async ({
+  page,
+  request,
+}) => {
+  test.skip(!api || !apikey, 'Requires isolated Supabase');
+  test.setTimeout(180_000);
+  const suffix = crypto.randomUUID().slice(0, 12);
+  const email = `pos-quote-${suffix}@example.test`;
+  const password = 'Tavora-Pos-Draft-2026!';
+  const signup = await request.post(`${api}/auth/v1/signup`, {
+    headers: { apikey: apikey! },
+    data: { email, password },
+  });
+  expect(signup.status()).toBe(200);
+  const auth = (await signup.json()) as { access_token: string };
+  async function call(command: string, data: Record<string, unknown>) {
+    return request.post(`${api}/rest/v1/rpc/${command}`, {
+      headers: {
+        apikey: apikey!,
+        Authorization: `Bearer ${auth.access_token}`,
+        'Content-Profile': 'api',
+      },
+      data,
+    });
+  }
+  async function rpc(command: string, data: Record<string, unknown>) {
+    const response = await call(command, data);
+    expect(response.status(), await response.text()).toBe(200);
+    return (await response.json()) as unknown;
+  }
+  const company = (await rpc('onboard_company', {
+    p_request_id: crypto.randomUUID(),
+    p_name: 'Café POS',
+    p_slug: `pos-quote-${suffix}`,
+    p_branch_name: 'Centro',
+    p_currency: 'MXN',
+    p_timezone: 'America/Tijuana',
+    p_cutoff: '04:00',
+  })) as { tenantId: string; branchId: string };
+  const tenant = { p_tenant_id: company.tenantId };
+  const branch = { ...tenant, p_branch_id: company.branchId };
+  const category = await rpc('create_catalog_item', {
+    ...tenant,
+    p_kind: 'categories',
+    p_name: 'Bebidas',
+  });
+  await rpc('change_catalog_lifecycle', {
+    ...tenant,
+    p_kind: 'categories',
+    p_item_id: category,
+    p_expected_version: 1,
+    p_operation: 'activate',
+  });
+  const product = await rpc('create_catalog_item', {
+    ...tenant,
+    p_kind: 'products',
+    p_name: 'Latte',
+    p_parent_id: category,
+    p_sku: 'LATTE',
+    p_type: 'prepared',
+  });
+  const variant = await rpc('create_catalog_item', {
+    ...tenant,
+    p_kind: 'variants',
+    p_name: 'Grande',
+    p_parent_id: product,
+    p_sku: 'LATTE-G',
+  });
+  const rule = await rpc('create_publication_tax_rule', {
+    ...tenant,
+    p_code: 'DEMO',
+    p_name: 'Regla sintética',
+    p_jurisdiction: 'Solo pruebas',
+    p_kind: 'transfer',
+    p_rate: '0.16',
+    p_inclusive: false,
+  });
+  const effectiveAt = new Date(Date.now() + 4500).toISOString();
+  await rpc('schedule_variant_revision', {
+    ...tenant,
+    p_variant_id: variant,
+    p_branch_id: null,
+    p_expected_version: 1,
+    p_effective_at: effectiveAt,
+    p_currency: 'MXN',
+    p_amount: '50.00',
+  });
+  await rpc('schedule_variant_revision', {
+    ...branch,
+    p_variant_id: variant,
+    p_expected_version: 2,
+    p_effective_at: effectiveAt,
+    p_channel: 'pos',
+    p_enabled: true,
+  });
+  await expect
+    .poll(
+      async () =>
+        (
+          await call('publish_variant', {
+            ...branch,
+            p_variant_id: variant,
+            p_expected_version: 3,
+            p_tax_rule: rule,
+            p_channel: 'pos',
+          })
+        ).status(),
+      { timeout: 15_000 },
+    )
+    .toBe(200);
+
+  await page.goto('/auth');
+  await page.getByLabel('Correo', { exact: true }).fill(email);
+  await page.getByLabel('Contraseña', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await page.getByRole('link', { name: 'Elegir empresa y sucursal' }).click();
+  await page
+    .getByRole('combobox', { name: 'Empresa', exact: true })
+    .selectOption(company.tenantId);
+  await page
+    .getByRole('combobox', { name: 'Sucursal', exact: true })
+    .selectOption(company.branchId);
+  await page.getByRole('button', { name: 'Usar esta sucursal' }).click();
+  await expect(page.getByRole('main').getByRole('status')).toContainText(
+    'Café POS',
+  );
+  await page.goto('/pos');
+  await page
+    .getByRole('searchbox', { name: 'Buscar por nombre o SKU' })
+    .fill('latte-g');
+  await page.getByRole('button', { name: 'Buscar', exact: true }).click();
+  await expect(page).toHaveURL(/buscar=latte-g/);
+  await page.getByRole('button', { name: /Latte · Grande/ }).click();
+  await page.getByRole('textbox', { name: 'Cantidad' }).fill('2');
+  await page.getByRole('button', { name: 'Agregar variante' }).click();
+  await page.getByRole('button', { name: 'Calcular cotización' }).click();
+  await expect(page.getByText('116.00 MXN', { exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.getByRole('button', { name: 'Carrito (1)', exact: true }).click();
+  const saveDraft = page.getByRole('button', {
+    name: 'Guardar pedido borrador',
+  });
+  await expect(saveDraft).toBeVisible();
+  expect((await saveDraft.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+
+  await page.context().setOffline(true);
+  try {
+    await expect(
+      page.getByText(/Sin conexión. El carrito se conserva/),
+    ).toBeVisible();
+    await expect(saveDraft).toBeDisabled();
+    await expect(page.getByText('Latte · Grande × 2')).toBeVisible();
+  } finally {
+    await page.context().setOffline(false);
+  }
+  await expect(saveDraft).toBeEnabled();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.reload();
+  await expect(page.getByText('Latte · Grande × 2')).toBeVisible();
+  await page.getByRole('button', { name: 'Guardar pedido borrador' }).click();
+  await expect(page.getByRole('status')).toContainText(
+    'Pedido borrador guardado',
+  );
+  await page.getByRole('link', { name: 'Abrir borrador guardado' }).click();
+  await expect(
+    page.getByRole('list', { name: 'Partidas guardadas' }),
+  ).toContainText('Latte · Grande × 2');
+  await expect(
+    page.getByText('116.00 MXN', { exact: true }).last(),
+  ).toBeVisible();
+
+  const draftUrl = page.url();
+  await page.evaluate(() => sessionStorage.clear());
+  await page.reload();
+  await expect(
+    page.getByRole('list', { name: 'Partidas guardadas' }),
+  ).toContainText('Latte · Grande × 2');
+  await page
+    .getByRole('link', { name: 'Volver a los pedidos recientes' })
+    .click();
+  const saved = (await rpc('pos_order_drafts', branch)) as { id: string }[];
+  expect(saved).toHaveLength(1);
+  await page.getByRole('link', { name: new RegExp(saved[0].id) }).click();
+  await expect(page).toHaveURL(draftUrl);
+  await page.getByRole('link', { name: 'Editar borrador' }).click();
+  await page
+    .getByRole('textbox', { name: 'Cantidad para Latte · Grande' })
+    .fill('3');
+  await page.getByRole('button', { name: 'Actualizar cantidad' }).click();
+  await page
+    .getByRole('button', { name: 'Guardar cambios al borrador' })
+    .click();
+  await expect(page).toHaveURL(draftUrl);
+  await expect(
+    page.getByRole('list', { name: 'Partidas guardadas' }),
+  ).toContainText('Latte · Grande × 3');
+  await expect(
+    page.getByText('174.00 MXN', { exact: true }).last(),
+  ).toBeVisible();
+
+  const editLine = {
+    id: crypto.randomUUID(),
+    variantId: variant,
+    quantity: '4',
+    modifierIds: [],
+  };
+  const concurrentEdits = await Promise.all(
+    ['4', '5'].map((quantity) =>
+      call('edit_order_draft', {
+        ...branch,
+        p_order_id: saved[0].id,
+        p_expected_version: 2,
+        p_key: crypto.randomUUID(),
+        p_lines: [{ ...editLine, quantity }],
+      }),
+    ),
+  );
+  expect(concurrentEdits.map((response) => response.status()).sort()).toEqual([
+    200, 409,
+  ]);
+
+  const requestBody = {
+    ...branch,
+    p_key: crypto.randomUUID(),
+    p_lines: [
+      {
+        id: crypto.randomUUID(),
+        variantId: variant,
+        quantity: '1',
+        modifierIds: [],
+      },
+    ],
+  };
+  const ids = await Promise.all(
+    Array.from({ length: 8 }, () => rpc('save_order_draft', requestBody)),
+  );
+  expect(new Set(ids).size).toBe(1);
+  expect(await rpc('pos_order_drafts', branch)).toHaveLength(2);
+
+  const path = '/api/v1/orders';
+  const headers = {
+    'X-Tenant-Id': company.tenantId,
+    'X-Branch-Id': company.branchId,
+    'X-Request-Id': crypto.randomUUID(),
+  };
+  const write = {
+    ...headers,
+    Origin: 'http://127.0.0.1:3000',
+    'Idempotency-Key': crypto.randomUUID(),
+  };
+  const data = {
+    branchId: company.branchId,
+    channel: 'pos',
+    currency: 'MXN',
+    lines: [{ ...editLine, id: crypto.randomUUID(), quantity: '2' }],
+  };
+  expect((await request.get(path, { headers })).status()).toBe(401);
+  const badOrigin = await page.request.post(path, {
+    headers: { ...write, Origin: 'https://example.test' },
+    data,
+  });
+  expect(badOrigin.status()).toBe(403);
+  const badCurrency = await page.request.post(path, {
+    headers: write,
+    data: { ...data, currency: 'USD' },
+  });
+  expect(badCurrency.status()).toBe(422);
+  const newOrder = await page.request.post(path, { headers: write, data });
+  expect(newOrder.status(), await newOrder.text()).toBe(201);
+  const created = (await newOrder.json()) as {
+    data: { id: string };
+    meta: { requestId: string };
+  };
+  expect(created.meta.requestId).toBe(headers['X-Request-Id']);
+  const replay = await page.request.post(path, { headers: write, data });
+  expect(await replay.json()).toEqual(created);
+  const incompatible = await page.request.post(path, {
+    headers: write,
+    data: { ...data, currency: 'USD' },
+  });
+  expect(incompatible.status()).toBe(409);
+  expect((await incompatible.json()).code).toBe('IDEMPOTENCY_CONFLICT');
+
+  const detailUrl = path + '/' + created.data.id;
+  const editing = { ...write, 'Idempotency-Key': crypto.randomUUID() };
+  const change = {
+    expectedVersion: 1,
+    lines: data.lines.map((item) => ({ ...item, quantity: '3' })),
+  };
+  const patched = await page.request.patch(detailUrl, {
+    headers: editing,
+    data: change,
+  });
+  expect(patched.status(), await patched.text()).toBe(200);
+  expect((await patched.json()).data.version).toBe(2);
+  const retry = await page.request.patch(detailUrl, {
+    headers: { ...editing, 'Idempotency-Key': crypto.randomUUID() },
+    data: change,
+  });
+  expect(retry.status()).toBe(409);
+  expect((await retry.json()).code).toBe('VERSION_CONFLICT');
+
+  const detail = await page.request.get(detailUrl, { headers });
+  expect(detail.status(), await detail.text()).toBe(200);
+  expect((await detail.json()).data).toMatchObject({
+    id: created.data.id,
+    total: '174.00',
+    currency: 'MXN',
+  });
+  const listing = await page.request.get(path + '?limit=1', { headers });
+  expect(listing.status(), await listing.text()).toBe(200);
+  const first = (await listing.json()) as {
+    data: { id: string }[];
+    meta: { nextCursor: string };
+  };
+  expect(first.data[0].id).toBe(created.data.id);
+  const next = await page.request.get(
+    path + '?limit=2&cursor=' + first.meta.nextCursor,
+    { headers },
+  );
+  expect(next.status(), await next.text()).toBe(200);
+  const others = (await next.json()) as {
+    data: { id: string }[];
+    meta: { nextCursor: null };
+  };
+  expect(others.data).toHaveLength(2);
+  expect(others.data.map((item) => item.id)).not.toContain(created.data.id);
+  expect(others.meta.nextCursor).toBeNull();
+  expect(
+    (
+      await page.request.get(path + '?cursor=' + first.meta.nextCursor + 'x', {
+        headers,
+      })
+    ).status(),
+  ).toBe(422);
+  const foreign = (await rpc('onboard_company', {
+    p_request_id: crypto.randomUUID(),
+    p_name: 'Otro POS',
+    p_slug: 'other-pos-' + suffix,
+    p_branch_name: 'Norte',
+    p_currency: 'MXN',
+    p_timezone: 'America/Tijuana',
+    p_cutoff: '04:00',
+  })) as { tenantId: string; branchId: string };
+  const otherHeaders = {
+    'X-Tenant-Id': foreign.tenantId,
+    'X-Branch-Id': foreign.branchId,
+  };
+  expect(
+    (await page.request.get(detailUrl, { headers: otherHeaders })).status(),
+  ).toBe(404);
+  expect(
+    (
+      await page.request.get(path + '?cursor=' + first.meta.nextCursor, {
+        headers: otherHeaders,
+      })
+    ).status(),
+  ).toBe(422);
+
+  if (!stockDb) return;
+  const db = new URL(stockDb);
+  if (
+    !['127.0.0.1', 'localhost'].includes(db.hostname) ||
+    !['127.0.0.1', 'localhost'].includes(new URL(api!).hostname)
+  )
+    throw new Error('Stock fixtures require a local Supabase stack');
+
+  const bottle = await rpc('create_catalog_item', {
+    ...tenant,
+    p_kind: 'products',
+    p_name: 'Agua E2E',
+    p_parent_id: category,
+    p_sku: 'BOTELLA',
+    p_type: 'stocked',
+  });
+  const bottleVariant = (await rpc('create_catalog_item', {
+    ...tenant,
+    p_kind: 'variants',
+    p_name: 'Botella',
+    p_parent_id: bottle,
+    p_sku: 'BOTELLA-G',
+  })) as string;
+  const bottleStart = new Date(Date.now() + 4500).toISOString();
+  await rpc('schedule_variant_revision', {
+    ...tenant,
+    p_variant_id: bottleVariant,
+    p_branch_id: null,
+    p_expected_version: 1,
+    p_effective_at: bottleStart,
+    p_currency: 'MXN',
+    p_amount: '20.00',
+  });
+  await rpc('schedule_variant_revision', {
+    ...branch,
+    p_variant_id: bottleVariant,
+    p_expected_version: 2,
+    p_effective_at: bottleStart,
+    p_channel: 'pos',
+    p_enabled: true,
+  });
+  await expect
+    .poll(
+      async () =>
+        (
+          await call('publish_variant', {
+            ...branch,
+            p_variant_id: bottleVariant,
+            p_expected_version: 3,
+            p_tax_rule: rule,
+            p_channel: 'pos',
+          })
+        ).status(),
+      { timeout: 15_000 },
+    )
+    .toBe(200);
+  try {
+    await execFileAsync('psql', [
+      stockDb,
+      '-v',
+      'ON_ERROR_STOP=1',
+      '-v',
+      'tenant=' + company.tenantId,
+      '-v',
+      'branch=' + company.branchId,
+      '-v',
+      'variant=' + bottleVariant,
+      '-f',
+      'tests/integration/pos-stock-fixture.sql',
+    ]);
+  } catch {
+    throw new Error('Unable to seed the disposable POS stock fixture');
+  }
+
+  function writeKey() {
+    return { ...write, 'Idempotency-Key': crypto.randomUUID() };
+  }
+
+  async function stockDraft() {
+    const response = await page.request.post(path, {
+      headers: writeKey(),
+      data: {
+        ...data,
+        lines: [
+          {
+            id: crypto.randomUUID(),
+            variantId: bottleVariant,
+            quantity: '1',
+            modifierIds: [],
+          },
+        ],
+      },
+    });
+    expect(response.status(), await response.text()).toBe(201);
+    return ((await response.json()) as { data: { id: string } }).data.id;
+  }
+
+  function confirmUrl(id: string) {
+    return path + '/' + id + '/confirm';
+  }
+
+  const apiOrder = await stockDraft();
+  const confirmHeaders = writeKey();
+  const command = { expectedVersion: 1 };
+  const forged = await page.request.post(confirmUrl(apiOrder), {
+    headers: { ...confirmHeaders, Origin: 'https://example.test' },
+    data: command,
+  });
+  expect(forged.status()).toBe(403);
+  const wrongBranch = await page.request.post(confirmUrl(apiOrder), {
+    headers: { ...confirmHeaders, ...otherHeaders },
+    data: command,
+  });
+  expect(wrongBranch.status()).toBe(404);
+  const confirmation = await page.request.post(confirmUrl(apiOrder), {
+    headers: confirmHeaders,
+    data: command,
+  });
+  expect(confirmation.status(), await confirmation.text()).toBe(200);
+  const receipt = {
+    orderId: apiOrder,
+    status: 'confirmed',
+    version: 2,
+    requestId: headers['X-Request-Id'],
+  };
+  expect(await confirmation.json()).toEqual(receipt);
+  const confirmationRetry = await page.request.post(confirmUrl(apiOrder), {
+    headers: confirmHeaders,
+    data: command,
+  });
+  expect(await confirmationRetry.json()).toEqual(receipt);
+  const rejectedEdit = await page.request.patch(path + '/' + apiOrder, {
+    headers: writeKey(),
+    data: change,
+  });
+  expect(rejectedEdit.status()).toBe(404);
+  const confirmedDetail = await page.request.get(path + '/' + apiOrder, {
+    headers,
+  });
+  expect((await confirmedDetail.json()).data).toMatchObject({
+    id: apiOrder,
+    status: 'confirmed',
+    folio: 'POS-1',
+    total: '23.20',
+  });
+
+  const browserOrder = await stockDraft();
+  await page.goto('/pos?pedido=' + browserOrder);
+  await page.getByText('Confirmar pedido', { exact: true }).click();
+  await page.getByRole('button', { name: 'Confirmar y reservar' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Pedido confirmado' }),
+  ).toBeVisible();
+  await expect(page.getByText('Folio POS-2', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Folio POS-2', { exact: true })).toBeVisible();
+
+  const competitors = [await stockDraft(), await stockDraft()];
+  const results = await Promise.all(
+    competitors.map((id) =>
+      page.request.post(confirmUrl(id), { headers: writeKey(), data: command }),
+    ),
+  );
+  expect(results.map((response) => response.status()).sort()).toEqual([
+    200, 409,
+  ]);
+  const conflict = results.find((response) => response.status() === 409);
+  expect((await conflict?.json())?.code).toBe('STOCK_CONFLICT');
+});

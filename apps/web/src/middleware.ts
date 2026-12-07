@@ -32,5 +32,6 @@ export const config = {
     '/contexto',
     '/settings/branches',
     '/catalog/:path*',
+    '/pos',
   ],
 };

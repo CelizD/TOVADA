@@ -1,6 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
-import { authConfig, isLoopbackApp } from './auth-config';
+import { applicationOrigin, authConfig } from './auth-config';
 
 export async function authClient(
   flow: 'session' | 'recovery' = 'session',
@@ -24,11 +24,8 @@ export async function authClient(
 }
 
 export function recoveryRedirect() {
-  const origin = process.env.TAVORA_AUTH_ORIGIN;
-  if (!origin) return null;
-  const url = URL.parse(origin);
-  if (!url || (url.protocol !== 'https:' && !isLoopbackApp())) return null;
-  return new URL('/auth/callback', url).href;
+  const origin = applicationOrigin();
+  return origin ? new URL('/auth/callback', origin).href : null;
 }
 
 export async function activeAuth(

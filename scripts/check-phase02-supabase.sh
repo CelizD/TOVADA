@@ -169,7 +169,14 @@ psql "$db_url" -v ON_ERROR_STOP=1 -v catalog_claims_a="$onboarding_claims" -v ca
 psql "$db_url" -v ON_ERROR_STOP=1 -v catalog_claims_a="$onboarding_claims" -v catalog_claims_b="$catalog_claims_b" -f tests/security/phase05-catalog-lifecycle.sql
 psql "$db_url" -v ON_ERROR_STOP=1 -v catalog_claims_a="$onboarding_claims" -v catalog_claims_b="$catalog_claims_b" -f tests/security/phase05-catalog-publication.sql
 psql "$db_url" -v ON_ERROR_STOP=1 -v catalog_claims_a="$onboarding_claims" -v catalog_claims_b="$catalog_claims_b" -f tests/security/phase05-catalog-price-lists.sql
+psql "$db_url" -v ON_ERROR_STOP=1 -v catalog_claims_a="$onboarding_claims" -v catalog_claims_b="$catalog_claims_b" -f tests/security/phase06-pos-cart.sql
+psql "$db_url" -v ON_ERROR_STOP=1 -v catalog_claims_a="$onboarding_claims" -v catalog_claims_b="$catalog_claims_b" -f tests/security/phase06-pos-confirm.sql
+psql "$db_url" -v ON_ERROR_STOP=1 -v catalog_claims_a="$onboarding_claims" -v catalog_claims_b="$catalog_claims_b" -f tests/security/phase06-pos-lots.sql
+echo 'RD-06.03: FEFO allocation, expired and quarantined lots, and insufficient-stock rollback verified'
+psql "$db_url" -v ON_ERROR_STOP=1 -v catalog_claims_a="$onboarding_claims" -f tests/security/phase06-pos-recipe.sql
+echo 'AT-11: the published alternative ingredient replaces the original in POS reservations'
 unset onboarding_claims catalog_claims_b catalog_token_b
+echo 'RD-06.01 and RD-06.02: POS quote, draft snapshots, idempotency and tenant scope verified'
 echo 'RD-05.01–04: catalog drafts, modifiers, price revisions, archive and publication guards verified'
 
 jq -n \

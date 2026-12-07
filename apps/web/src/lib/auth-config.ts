@@ -2,6 +2,14 @@ export function isLoopbackApp() {
   return process.env.TAVORA_AUTH_ORIGIN === 'http://127.0.0.1:3000';
 }
 
+export function applicationOrigin() {
+  const configured = process.env.TAVORA_AUTH_ORIGIN;
+  const parsed = configured ? URL.parse(configured) : null;
+  return parsed && (parsed.protocol === 'https:' || isLoopbackApp())
+    ? parsed.origin
+    : null;
+}
+
 export function authConfig(flow: 'session' | 'recovery') {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_PUBLISHABLE_KEY;
