@@ -3,7 +3,7 @@ name: TAVORA CI
 
 on:
   push:
-    branches: [main, feature/fase-1]
+    branches: [main, feature/fase-1, feature/fase-2]
   pull_request:
     branches: [main]
   workflow_dispatch:
