@@ -1,3 +1,4 @@
+-- RD-02.01: versioned schema foundation generated with Supabase CLI 3.5.0.
 CREATE SCHEMA core;
 REVOKE ALL ON SCHEMA core FROM PUBLIC, anon, authenticated, service_role;
 ALTER DEFAULT PRIVILEGES IN SCHEMA core REVOKE ALL ON TABLES FROM anon, authenticated, service_role;

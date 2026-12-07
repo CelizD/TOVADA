@@ -1,4 +1,4 @@
--- RD-02.02: core identity foundation. auth.users is provider-owned.
+-- RD-02.02: versioned core identity foundation. auth.users is provider-owned.
 CREATE TABLE core.tenants (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   created_at timestamptz NOT NULL DEFAULT now(),

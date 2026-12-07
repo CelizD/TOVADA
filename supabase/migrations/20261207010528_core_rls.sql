@@ -1,4 +1,4 @@
--- RD-02.03: minimal identity read surface; all administrative writes denied.
+-- RD-02.03: versioned minimal identity read surface; all administrative writes denied.
 -- No SECURITY DEFINER, no service_role grants and no editable JWT metadata.
 GRANT USAGE ON SCHEMA core, api TO authenticated;
 GRANT SELECT (id,user_id,display_name,locale) ON core.profiles TO authenticated;
