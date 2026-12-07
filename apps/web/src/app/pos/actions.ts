@@ -200,7 +200,7 @@ export async function confirmPosOrder(
     case 'STOCK_CONFLICT':
       return {
         error:
-          'Revisa las existencias y que cada partida tenga un saldo de reventa asignado en esta sucursal.',
+          'Revisa las existencias y la asignación de inventario o receta para cada partida de esta sucursal.',
       };
     case 'PRICE_CHANGED':
       return {

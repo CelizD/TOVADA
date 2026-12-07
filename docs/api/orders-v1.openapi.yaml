@@ -125,7 +125,7 @@ paths:
     post:
       operationId: confirmOrder
       summary: Confirmar un pedido y reservar existencias
-      description: Requiere orders.create y orders.confirm. El corte admite reventa en piezas, sin modificadores y con saldo asignado en la sucursal.
+      description: Requiere orders.create y orders.confirm. Admite reventa en piezas sin modificadores y preparaciones con receta directa publicada y sustituciones configuradas en la sucursal.
       parameters:
         - $ref: '#/components/parameters/Idempotency'
         - $ref: '#/components/parameters/Origin'
