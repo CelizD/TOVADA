@@ -25,7 +25,7 @@ cab0d248aaf4a16ee4fbe82205ddbfb7fc777fa04676968d1ca8bf3682d619e8 *apps/web/src/a
 94036fcf65dff03089af87f682a2bd977dd715386fb04d6fd3a92cd205416065 *apps/web/src/app/layout.tsx
 665d992a398bd2580700b8c2f8058ebcd33a026ab0c062bbe6652b99c79f5579 *apps/web/src/app/onboarding/actions.ts
 444c2f028b269ddca8bfe4ea82075cfbce97df3d78e4f5ff684cd6cd34565493 *apps/web/src/app/onboarding/form.tsx
-526ce04aa05ae9231d1052c9c15e858c5cc4cc5bfc27958de3235811c325516d *apps/web/src/app/onboarding/page.tsx
+25410a4715917acab920339b6769b670da5675ea4ae2520333722d25a98f8868 *apps/web/src/app/onboarding/page.tsx
 872ecc7992690ab913dd1c532f3b52e2ad0c4947ab6fa5e91fd06293c07b2d1b *apps/web/src/app/page.tsx
 32128372e117338511ae17da1b1e30306310645382ac00bd28d196a25993e27f *apps/web/src/app/providers.tsx
 bf07b8aa4020d2bcb418d5cdd888edf461b478e48af378e02267e922b9e231a8 *apps/web/src/components/environment-panel.tsx

@@ -3,6 +3,8 @@ import { redirect } from 'next/navigation';
 import { activeAuth } from '../../lib/auth';
 import { OnboardingForm } from './form';
 
+export const dynamic = 'force-dynamic';
+
 export default async function OnboardingPage() {
   const auth = await activeAuth('session', false);
   if (!auth) redirect('/auth');
