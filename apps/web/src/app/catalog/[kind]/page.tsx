@@ -109,6 +109,9 @@ export default async function CatalogPage({
             {catalogSections[tab].title}
           </Link>
         ))}
+        <Link className="underline" href="/catalog/modifiers">
+          Modificadores
+        </Link>
       </nav>
       {read.error || write.error ? (
         <p role="alert">No se pudieron consultar los permisos del catálogo.</p>

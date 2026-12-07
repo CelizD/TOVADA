@@ -164,8 +164,9 @@ echo 'RD-04.04: branch configuration audit, redaction and atomic rollback verifi
 catalog_token_b="$(signup phase05-catalog-b@example.test | jq -er '.access_token')"
 catalog_claims_b="$(node -e 'const jwt = require("node:fs").readFileSync(0, "utf8").trim(); process.stdout.write(Buffer.from(jwt.split(".")[1], "base64url").toString("utf8"))' <<<"$catalog_token_b")"
 psql "$db_url" -v ON_ERROR_STOP=1 -v catalog_claims_a="$onboarding_claims" -v catalog_claims_b="$catalog_claims_b" -f tests/security/phase05-catalog-drafts.sql
+psql "$db_url" -v ON_ERROR_STOP=1 -v catalog_claims_a="$onboarding_claims" -v catalog_claims_b="$catalog_claims_b" -f tests/security/phase05-catalog-modifiers.sql
 unset onboarding_claims catalog_claims_b catalog_token_b
-echo 'RD-05.01: catalog drafts, shared SKUs and tenant isolation verified'
+echo 'RD-05.01–02: catalog drafts, shared SKUs, modifier constraints and tenant isolation verified'
 
 jq -n \
   --arg cli "$(supabase --version)" \

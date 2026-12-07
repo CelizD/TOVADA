@@ -101,4 +101,28 @@ test('creates catalog drafts and rejects a SKU already used by a product', async
   await expect(main.getByText('Grande · LATTE-G · Borrador')).toBeVisible();
   await page.reload();
   await expect(main.getByText('Grande · LATTE-G · Borrador')).toBeVisible();
+
+  await main.getByRole('link', { name: 'Modificadores', exact: true }).click();
+  await expect(page).toHaveURL(/\/catalog\/modifiers$/);
+  const newGroup = main.getByRole('group', { name: 'Nuevo grupo' });
+  await newGroup
+    .getByRole('textbox', { name: 'Nombre del grupo' })
+    .fill('Leche');
+  await newGroup
+    .getByRole('spinbutton', { name: 'Mínimo de selecciones' })
+    .fill('1');
+  await newGroup
+    .getByRole('spinbutton', { name: 'Máximo de selecciones' })
+    .fill('2');
+  await newGroup.getByRole('button', { name: 'Guardar' }).click();
+  await main.getByRole('link', { name: 'Leche', exact: true }).click();
+  const newOption = main.getByRole('group', { name: 'Nueva opción' });
+  await newOption
+    .getByRole('textbox', { name: 'Nombre de la opción' })
+    .fill('Avena');
+  await newOption.getByRole('textbox', { name: 'Recargo' }).fill('8.25');
+  await newOption.getByRole('button', { name: 'Guardar' }).click();
+  await expect(
+    main.getByText('Avena · 8.25 MXN', { exact: true }),
+  ).toBeVisible();
 });
