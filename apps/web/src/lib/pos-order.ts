@@ -23,7 +23,12 @@ export const storedOrder = quoteInputs.extend({
   lines: quoteInputs.shape.lines.element
     .extend({
       name: z.string(),
-      modifiers: z.array(z.object({ name: z.string(), amount: z.string() })),
+      variantId: z.uuid(),
+      modifiers: z.array(
+        z.object({ id: z.uuid(), name: z.string(), amount: z.string() }),
+      ),
     })
     .array(),
 });
+
+export type PosDraftEdit = { id: string; version: string };

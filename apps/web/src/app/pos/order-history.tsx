@@ -41,6 +41,14 @@ export async function PosOrderHistory({
       ? await api.rpc('pos_order_draft', { ...scope, p_order_id: id.data })
       : null;
     const draft = storedOrder.safeParse(response?.data);
+    const editable =
+      draft.success &&
+      (
+        await api.rpc('has_permission', {
+          ...scope,
+          p_permission: 'orders.create',
+        })
+      ).data === true;
     return (
       <section className="space-y-3">
         <Link className="underline" href="/pos">
@@ -52,7 +60,17 @@ export async function PosOrderHistory({
         ) : !draft.success ? (
           <p>El borrador no está disponible en esta sucursal.</p>
         ) : (
-          <DraftDetails draft={draft.data} />
+          <>
+            <DraftDetails draft={draft.data} />
+            {editable && (
+              <Link
+                className="underline"
+                href={'/pos?pedido=' + draft.data.id + '&editar=1'}
+              >
+                Editar borrador
+              </Link>
+            )}
+          </>
         )}
       </section>
     );
@@ -92,7 +110,7 @@ function DraftDetails({ draft }: { draft: z.infer<typeof storedOrder> }) {
   return (
     <>
       <p>
-        {draft.id} · {draft.businessDate}
+        {draft.id} · {draft.businessDate} · Versión {draft.version}
       </p>
       <ul aria-label="Partidas guardadas" className="grid gap-2">
         {draft.lines.map((line, index) => (

@@ -4,7 +4,8 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { activeAuth } from '../../lib/auth';
 import { currentBranchContext } from '../../lib/branch-context';
-import type { PosProduct } from '../../lib/pos-cart';
+import type { DraftLine, PosProduct } from '../../lib/pos-cart';
+import { storedOrder, type PosDraftEdit } from '../../lib/pos-order';
 import { PosCart } from './cart';
 import { PosOrderHistory } from './order-history';
 
@@ -36,7 +37,7 @@ const optionRow = z.object({
 export default async function PosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ after?: string; pedido?: string }>;
+  searchParams: Promise<{ after?: string; pedido?: string; editar?: string }>;
 }) {
   const auth = await activeAuth('session', false);
   if (!auth) redirect('/auth');
@@ -60,9 +61,8 @@ export default async function PosPage({
   const contextDigest = createHash('sha256')
     .update(`${session.data}:${tenant}:${branch}`)
     .digest('hex');
-  const storageKey = `tavora-pos:${contextDigest}`;
   const params = await searchParams;
-  if (params.pedido !== undefined)
+  if (params.pedido !== undefined && params.editar !== '1')
     return (
       <main className="foundation-page space-y-6" id="main-content">
         <h1>Punto de venta</h1>
@@ -83,6 +83,43 @@ export default async function PosPage({
     p_branch_id: branch,
     p_permission: 'orders.create',
   });
+  let edit: PosDraftEdit | null = null;
+  let originalLines: DraftLine[] = [];
+  if (params.editar === '1') {
+    const id = z.uuid().safeParse(params.pedido);
+    const response =
+      id.success && permission.data === true
+        ? await api.rpc('pos_order_draft', {
+            p_tenant_id: tenant,
+            p_branch_id: branch,
+            p_order_id: id.data,
+          })
+        : null;
+    const draft = storedOrder.safeParse(response?.data);
+    if (!draft.success) {
+      return (
+        <main className="foundation-page space-y-6" id="main-content">
+          <Link href="/pos">Volver al punto de venta</Link>
+          <h1>Punto de venta</h1>
+          <p role="alert">El borrador no está disponible para edición.</p>
+        </main>
+      );
+    }
+    edit = { id: draft.data.id, version: draft.data.version };
+    originalLines = draft.data.lines.map((line) => ({
+      id: line.id,
+      variantId: line.variantId,
+      quantity: line.quantity,
+      modifierIds: line.modifiers.map(({ id }) => id),
+      label: line.name,
+    }));
+  }
+
+  const storageKey =
+    'tavora-pos:' +
+    contextDigest +
+    (edit ? ':' + edit.id + ':' + edit.version : '');
+  const posHref = edit ? '/pos?pedido=' + edit.id + '&editar=1' : '/pos';
   const raw =
     permission.data === true
       ? await api.rpc('pos_cart_catalog', {
@@ -180,12 +217,16 @@ export default async function PosPage({
       <p>
         {context.branch.tenant_name} · {context.branch.branch_name}
       </p>
-      <PosOrderHistory
-        auth={auth}
-        tenant={tenant}
-        branch={branch}
-        order={undefined}
-      />
+      {edit ? (
+        <Link href={'/pos?pedido=' + edit.id}>Ver borrador guardado</Link>
+      ) : (
+        <PosOrderHistory
+          auth={auth}
+          tenant={tenant}
+          branch={branch}
+          order={undefined}
+        />
+      )}
       {permission.error ? (
         <p role="alert">No se pudieron consultar los permisos.</p>
       ) : permission.data !== true ? (
@@ -200,17 +241,21 @@ export default async function PosPage({
             branch={branch}
             storageKey={storageKey}
             products={products}
+            edit={edit}
+            originalLines={originalLines}
           />
           <nav className="flex gap-4" aria-label="Páginas de variantes">
             {after.success && (
-              <Link className="underline" href="/pos">
+              <Link className="underline" href={posHref}>
                 Primera página
               </Link>
             )}
             {rows.data.length > 50 && (
               <Link
                 className="underline"
-                href={`/pos?after=${records.at(-1)?.id}`}
+                href={
+                  posHref + (edit ? '&after=' : '?after=') + records.at(-1)?.id
+                }
               >
                 Más variantes
               </Link>

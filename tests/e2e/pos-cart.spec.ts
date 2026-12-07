@@ -8,7 +8,7 @@ test('quotes a published variant and retrieves a saved POS draft', async ({
   request,
 }) => {
   test.skip(!api || !apikey, 'Requires isolated Supabase');
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   const suffix = crypto.randomUUID().slice(0, 12);
   const email = `pos-quote-${suffix}@example.test`;
   const password = 'Tavora-Pos-Draft-2026!';
@@ -164,6 +164,42 @@ test('quotes a published variant and retrieves a saved POS draft', async ({
   expect(saved).toHaveLength(1);
   await page.getByRole('link', { name: new RegExp(saved[0].id) }).click();
   await expect(page).toHaveURL(draftUrl);
+  await page.getByRole('link', { name: 'Editar borrador' }).click();
+  await page
+    .getByRole('textbox', { name: 'Cantidad para Latte · Grande' })
+    .fill('3');
+  await page.getByRole('button', { name: 'Actualizar cantidad' }).click();
+  await page
+    .getByRole('button', { name: 'Guardar cambios al borrador' })
+    .click();
+  await expect(page).toHaveURL(draftUrl);
+  await expect(
+    page.getByRole('list', { name: 'Partidas guardadas' }),
+  ).toContainText('Latte · Grande × 3');
+  await expect(
+    page.getByText('174.00 MXN', { exact: true }).last(),
+  ).toBeVisible();
+
+  const editLine = {
+    id: crypto.randomUUID(),
+    variantId: variant,
+    quantity: '4',
+    modifierIds: [],
+  };
+  const concurrentEdits = await Promise.all(
+    ['4', '5'].map((quantity) =>
+      call('edit_order_draft', {
+        ...branch,
+        p_order_id: saved[0].id,
+        p_expected_version: 2,
+        p_key: crypto.randomUUID(),
+        p_lines: [{ ...editLine, quantity }],
+      }),
+    ),
+  );
+  expect(concurrentEdits.map((response) => response.status()).sort()).toEqual([
+    200, 409,
+  ]);
 
   const requestBody = {
     ...branch,

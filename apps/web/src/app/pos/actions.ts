@@ -1,12 +1,14 @@
 'use server';
 
 import { quoteCart, type QuoteResult } from '@tavora/domain';
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { activeAuth } from '../../lib/auth';
 import { currentBranchContext } from '../../lib/branch-context';
 import { draftCart } from '../../lib/pos-cart';
 
-import { quoteInputs } from '../../lib/pos-order';
+import { quoteInputs, type PosDraftEdit } from '../../lib/pos-order';
 
 export type PosQuoteResult = { quote: QuoteResult } | { error: string } | null;
 
@@ -78,6 +80,7 @@ export type PosDraftResult = { id: string } | { error: string } | null;
 export async function savePosOrderDraft(
   tenant: string,
   branch: string,
+  edit: PosDraftEdit | null,
   _previous: PosDraftResult,
   form: FormData,
 ): Promise<PosDraftResult> {
@@ -105,21 +108,45 @@ export async function savePosOrderDraft(
   )
     return { error: 'La sucursal activa cambió. Vuelve al punto de venta.' };
 
-  const { data, error } = await auth.client
-    .schema('api')
-    .rpc('save_order_draft', {
-      p_tenant_id: tenant,
-      p_branch_id: branch,
-      p_key: key.data,
-      p_lines: cart.data.map(({ id, variantId, quantity, modifierIds }) => ({
-        id,
-        variantId,
-        quantity,
-        modifierIds,
-      })),
-    });
+  const api = auth.client.schema('api');
+  const args = {
+    p_tenant_id: tenant,
+    p_branch_id: branch,
+    p_key: key.data,
+    p_lines: cart.data.map(({ id, variantId, quantity, modifierIds }) => ({
+      id,
+      variantId,
+      quantity,
+      modifierIds,
+    })),
+  };
+  const { data, error } = edit
+    ? await api.rpc('edit_order_draft', {
+        ...args,
+        p_order_id: edit.id,
+        p_expected_version: edit.version,
+      })
+    : await api.rpc('save_order_draft', args);
+  if (
+    !error &&
+    edit &&
+    z
+      .string()
+      .regex(/^[1-9][0-9]*$/)
+      .safeParse(data).success
+  ) {
+    revalidatePath('/pos');
+    redirect('/pos?pedido=' + edit.id);
+  }
   const id = z.uuid().safeParse(data);
-  if (!error && id.success) return { id: id.data };
+  if (!error && !edit && id.success) return { id: id.data };
+  if (error?.message === 'order_draft_version_conflict')
+    return {
+      error:
+        'El borrador cambió en otra sesión. Abre la versión vigente antes de editar.',
+    };
+  if (error?.code === 'PT404')
+    return { error: 'Este borrador ya no está disponible en la sucursal.' };
   if (error?.code === '42501')
     return { error: 'No tienes permiso para guardar en esta sucursal.' };
   if (error?.code === 'PT409')

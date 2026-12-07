@@ -15,6 +15,7 @@ import {
 } from '../../lib/pos-cart';
 import Link from 'next/link';
 import { z } from 'zod';
+import type { PosDraftEdit } from '../../lib/pos-order';
 import { calculatePosQuote, savePosOrderDraft } from './actions';
 
 const saveAttempt = z.object({ fingerprint: z.string(), key: z.uuid() });
@@ -24,13 +25,17 @@ export function PosCart({
   branch,
   storageKey,
   products,
+  edit,
+  originalLines,
 }: {
   tenant: string;
   branch: string;
   storageKey: string;
   products: PosProduct[];
+  edit: PosDraftEdit | null;
+  originalLines: DraftLine[];
 }) {
-  const [lines, setLines] = useState<DraftLine[]>([]);
+  const [lines, setLines] = useState<DraftLine[]>(originalLines);
   const [ready, setReady] = useState(false);
   const [selectedId, setSelectedId] = useState('');
   const [error, setError] = useState('');
@@ -40,7 +45,7 @@ export function PosCart({
     null,
   );
   const [saveResult, save, saving] = useActionState(
-    savePosOrderDraft.bind(null, tenant, branch),
+    savePosOrderDraft.bind(null, tenant, branch, edit),
     null,
   );
   const [lastSave, setLastSave] = useState('');
@@ -52,13 +57,14 @@ export function PosCart({
 
   useEffect(() => {
     try {
-      const state: unknown = JSON.parse(
-        sessionStorage.getItem(storageKey) ?? '[]',
-      );
-      const restored = draftCart.safeParse(state);
-      setLines(restored.success ? restored.data : []);
+      const stored = sessionStorage.getItem(storageKey);
+      if (stored !== null) {
+        const state: unknown = JSON.parse(stored);
+        const restored = draftCart.safeParse(state);
+        if (restored.success) setLines(restored.data);
+      }
     } catch {
-      setLines([]);
+      setError('No se pudo recuperar el carrito de esta pestaña.');
     }
     setReady(true);
   }, [storageKey]);
@@ -97,6 +103,25 @@ export function PosCart({
     }
     setError('');
     update([...lines, line.data]);
+  }
+
+  function changeQuantity(event: FormEvent<HTMLFormElement>, line: DraftLine) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const updated = draftLine.safeParse({
+      ...line,
+      quantity: data.get('quantity'),
+    });
+    if (!updated.success || !/[1-9]/.test(updated.data.quantity)) {
+      setError('Indica una cantidad positiva.');
+      return;
+    }
+    setError('');
+    update(
+      lines.map((currentLine) =>
+        currentLine.id === line.id ? updated.data : currentLine,
+      ),
+    );
   }
 
   function quote() {
@@ -209,7 +234,11 @@ export function PosCart({
         {error && <p role="alert">{error}</p>}
       </section>
       <section className="space-y-3">
-        <h2>Carrito de cotización</h2>
+        <h2>
+          {edit
+            ? `Editar pedido borrador · versión ${edit.version}`
+            : 'Carrito de cotización'}
+        </h2>
         {lines.length ? (
           <ul className="grid gap-2">
             {lines.map((line) => (
@@ -226,6 +255,30 @@ export function PosCart({
                 >
                   Quitar
                 </button>
+                {edit && (
+                  <form
+                    onSubmit={(event) => changeQuantity(event, line)}
+                    className="flex flex-wrap items-end gap-2"
+                  >
+                    <label className="grid gap-1">
+                      {'Cantidad para ' + line.label}
+                      <input
+                        className="rounded border p-2"
+                        name="quantity"
+                        defaultValue={line.quantity}
+                        inputMode="decimal"
+                        required
+                      />
+                    </label>
+                    <button
+                      type="submit"
+                      className="underline"
+                      disabled={pending}
+                    >
+                      Actualizar cantidad
+                    </button>
+                  </form>
+                )}
               </li>
             ))}
           </ul>
@@ -246,7 +299,11 @@ export function PosCart({
           disabled={pending || !lines.length || Boolean(saved && 'id' in saved)}
           onClick={saveDraft}
         >
-          {saving ? 'Guardando…' : 'Guardar pedido borrador'}
+          {saving
+            ? 'Guardando…'
+            : edit
+              ? 'Guardar cambios al borrador'
+              : 'Guardar pedido borrador'}
         </button>
         {saved && 'error' in saved && <p role="alert">{saved.error}</p>}
         {saved && 'id' in saved && (

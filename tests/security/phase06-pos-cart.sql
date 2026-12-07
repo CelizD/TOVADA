@@ -23,6 +23,7 @@ DECLARE
   result jsonb;
   draft uuid;
   saved jsonb;
+  edit_key uuid := '06010000-0000-4000-8000-000000000005';
   draft_key uuid := '06010000-0000-4000-8000-000000000003';
 BEGIN
   category := api.create_catalog_item(tenant,'categories','Bebidas');
@@ -95,6 +96,37 @@ BEGIN
     RAISE EXCEPTION 'The caller received a direct write grant on snapshots';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
+  IF api.edit_order_draft(tenant,branch,draft,1,edit_key,
+      jsonb_build_array(line || '{"quantity":"3"}')) IS DISTINCT FROM '2' THEN
+    RAISE EXCEPTION 'The draft was not edited to version 2';
+  END IF;
+  IF api.edit_order_draft(tenant,branch,draft,1,edit_key,
+      jsonb_build_array(line || '{"quantity":"3.000"}')) IS DISTINCT FROM '2' THEN
+    RAISE EXCEPTION 'Retry did not replay the original edit version';
+  END IF;
+  BEGIN
+    PERFORM api.edit_order_draft(tenant,branch,draft,1,gen_random_uuid(),jsonb_build_array(line));
+    RAISE EXCEPTION 'A stale draft version was written';
+  EXCEPTION WHEN SQLSTATE 'PT409' THEN
+    IF SQLERRM<>'order_draft_version_conflict' THEN RAISE; END IF;
+  END;
+  BEGIN
+    PERFORM api.edit_order_draft(tenant,branch,draft,1,edit_key,jsonb_build_array(line));
+    RAISE EXCEPTION 'A reused edit key accepted different content';
+  EXCEPTION WHEN SQLSTATE 'PT409' THEN
+    IF SQLERRM<>'order_draft_conflict' THEN RAISE; END IF;
+  END;
+  BEGIN
+    PERFORM api.edit_order_draft(tenant,branch,draft,2,gen_random_uuid(),
+      jsonb_build_array(line || '{"modifierIds":[]}'));
+    RAISE EXCEPTION 'The edit accepted an invalid replacement';
+  EXCEPTION WHEN SQLSTATE 'PT422' THEN NULL;
+  END;
+  saved := api.pos_order_draft(tenant,branch,draft);
+  IF saved->>'version'<>'2' OR saved->'lines'->0->>'quantity'<>'3' THEN
+    RAISE EXCEPTION 'The draft was changed by a failed command';
+  END IF;
+
   PERFORM api.change_catalog_lifecycle(tenant,'variants',variant,4,'archive');
   IF api.pos_order_draft(tenant,branch,draft) IS DISTINCT FROM saved OR
       api.save_order_draft(tenant,branch,draft_key,jsonb_build_array(line)) IS DISTINCT FROM draft THEN
@@ -117,6 +149,17 @@ BEGIN
 END;
 $$;
 RESET ROLE;
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM sales.order_revisions
+      WHERE order_id=current_setting('test.pos_draft')::uuid)<>1
+    OR NOT EXISTS (SELECT FROM sales.order_revisions
+      WHERE order_id=current_setting('test.pos_draft')::uuid AND version=1
+        AND previous_lines->0->>'quantity'='2') THEN
+    RAISE EXCEPTION 'The prior draft snapshot was not retained';
+  END IF;
+END;
+$$;
 SET LOCAL request.jwt.claims = :'catalog_claims_b';
 SET LOCAL ROLE authenticated;
 SELECT api.onboard_company('06010000-0000-4000-8000-000000000004',
@@ -133,6 +176,12 @@ BEGIN
   BEGIN
     PERFORM api.save_order_draft(tenant,branch,'06010000-0000-4000-8000-000000000003','[]');
     RAISE EXCEPTION 'Another company reused a draft key';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    PERFORM api.edit_order_draft(tenant,branch,current_setting('test.pos_draft')::uuid,
+      2,gen_random_uuid(),'[]');
+    RAISE EXCEPTION 'Another company attempted to edit the draft';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
   IF EXISTS (SELECT FROM api.pos_cart_catalog(tenant,branch)) THEN
