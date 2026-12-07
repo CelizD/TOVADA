@@ -1,9 +1,8 @@
-
 name: TAVORA CI
 
 on:
   push:
-    branches: [main, feature/fase-1]
+    branches: [main, feature/fase-1, feature/fase-2]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -22,8 +21,8 @@ jobs:
     timeout-minutes: 30
 
     env:
-      CI: "true"
-      NEXT_TELEMETRY_DISABLED: "1"
+      CI: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
 
     steps:
       - name: Checkout repository
@@ -57,6 +56,49 @@ jobs:
 
       - name: Foundation tests
         run: bash scripts/check-local.sh
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13
+        with:
+          version: 3.5.0
+
+      - name: Start isolated Supabase Auth and Data API
+        run: supabase start --exclude realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+      - name: Replay versioned Supabase migrations
+        run: |
+          supabase db reset --no-seed
+          supabase migration list
+
+      - name: Validate Supabase Auth, Data API and AT-X01
+        run: bash scripts/check-phase02-supabase.sh
+
+      - name: Stop isolated Supabase stack
+        if: always()
+        continue-on-error: true
+        run: supabase stop
+
+      - name: Validate phase 02 schema foundation
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN;"
+          sudo -u postgres createdb tavora_phase02_test
+          sudo -u postgres psql -v ON_ERROR_STOP=1 --single-transaction -d tavora_phase02_test < supabase/migrations/20261207010522_domain_foundation.sql
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -d tavora_phase02_test < tests/integration/domain-foundation.sql
+
+      - name: Validate phase 02 core constraints
+        run: |
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -d tavora_phase02_test < tests/integration/auth-fixture.sql
+          sudo -u postgres psql -v ON_ERROR_STOP=1 --single-transaction -d tavora_phase02_test < supabase/migrations/20261207010525_core_identity.sql
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -d tavora_phase02_test < tests/integration/core-identity.sql
+
+      - name: Validate phase 02 RLS and least privilege
+        run: |
+          sudo -u postgres psql -v ON_ERROR_STOP=1 --single-transaction -d tavora_phase02_test < supabase/migrations/20261207010528_core_rls.sql
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -d tavora_phase02_test < tests/security/core-rls.sql
+
+      - name: Validate phase 02 backup and restore isolation
+        run: bash scripts/check-phase02-restore.sh
 
       - name: TypeScript validation
         run: pnpm typecheck
@@ -118,7 +160,7 @@ jobs:
 
       - name: E2E and accessibility tests against Docker
         env:
-          TAVORA_E2E_DOCKER: "1"
+          TAVORA_E2E_DOCKER: '1'
         run: pnpm test:smoke
 
       - name: Upload Docker E2E evidence
