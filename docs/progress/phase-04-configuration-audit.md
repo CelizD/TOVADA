@@ -1,7 +1,7 @@
 # Fase 04 · RD-04.04
 
 - Rama: `feature/fase-4`. Base: `171cb2fda429f60f502b7be9695a37f74b6f2499` ([CI #64](https://github.com/CelizD/TOVADA/actions/runs/47756164449)).
-- Estado: candidato a verificación en CI. Alcance incremental de FR-39 y FR-40, AT-40, BRD-008/109/110 y SECX-077–079.
+- Estado: verificado en [CI #65](https://github.com/CelizD/TOVADA/actions/runs/47757764251). Alcance incremental de FR-39 y FR-40, AT-40, BRD-008/109/110 y SECX-077–079.
 
 Cada cambio efectivo de moneda de operación, zona horaria o corte local de una sucursal agrega un evento `branch.settings.update` en `ops.audit_events` dentro de la misma transacción. El registro incluye empresa, sucursal, recurso, actor, sesión o usuario de base de datos, timestamp del servidor, identificador de solicitud, resultado y motivo `operating_settings_adjustment`. El motivo es un código generado por el sistema. No se captura texto libre.
 

@@ -281,6 +281,7 @@ jobs:
 
       - name: Generate source integrity manifest
         run: |
+          sha256sum -c SHA256SUMS.txt
           git ls-files -z | sort -z | while IFS= read -r -d '' file; do
             if [ "$file" != SHA256SUMS.txt ]; then sha256sum -- "$file"; fi
           done > security-evidence/source-SHA256SUMS.txt
