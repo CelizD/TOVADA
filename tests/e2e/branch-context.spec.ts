@@ -128,7 +128,7 @@ test('switches between authorized contexts and rechecks the saved selection', as
     },
   ]);
   await page.reload();
-  await expect(page.getByRole('alert')).toHaveText(
+  await expect(page.getByRole('main').getByRole('alert')).toHaveText(
     'La sucursal anterior ya no está disponible. Elige otra.',
   );
   await expect(
