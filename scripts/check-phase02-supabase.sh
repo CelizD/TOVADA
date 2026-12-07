@@ -154,12 +154,23 @@ echo 'RD-04.02: cutoff, daylight saving and branch settings grants verified'
 
 psql "$db_url" -v ON_ERROR_STOP=1 -v audit_claims="$onboarding_claims" \
   -f tests/security/phase04-configuration-audit.sql
-unset onboarding_claims
 jq -n --arg revision "${GITHUB_SHA:-$(git rev-parse HEAD)}" \
   '{revision:$revision,environment:"disposable-supabase",actorAndScope:"passed",
     redaction:"passed",appendOnly:"passed",atomicRollback:"passed",realChangesOnly:"passed"}' \
   > security-evidence/configuration-audit.json
 echo 'RD-04.04: branch configuration audit, redaction and atomic rollback verified'
+
+# Phase 03 explicitly revokes token_b. The catalog fixture needs two live sessions.
+catalog_token_b="$(signup phase05-catalog-b@example.test | jq -er '.access_token')"
+catalog_claims_b="$(node -e 'const jwt = require("node:fs").readFileSync(0, "utf8").trim(); process.stdout.write(Buffer.from(jwt.split(".")[1], "base64url").toString("utf8"))' <<<"$catalog_token_b")"
+psql "$db_url" -v ON_ERROR_STOP=1 -v catalog_claims_a="$onboarding_claims" -v catalog_claims_b="$catalog_claims_b" -f tests/security/phase05-catalog-drafts.sql
+psql "$db_url" -v ON_ERROR_STOP=1 -v catalog_claims_a="$onboarding_claims" -v catalog_claims_b="$catalog_claims_b" -f tests/security/phase05-catalog-modifiers.sql
+psql "$db_url" -v ON_ERROR_STOP=1 -v catalog_claims_a="$onboarding_claims" -v catalog_claims_b="$catalog_claims_b" -f tests/security/phase05-catalog-operating-revisions.sql
+psql "$db_url" -v ON_ERROR_STOP=1 -v catalog_claims_a="$onboarding_claims" -v catalog_claims_b="$catalog_claims_b" -f tests/security/phase05-catalog-lifecycle.sql
+psql "$db_url" -v ON_ERROR_STOP=1 -v catalog_claims_a="$onboarding_claims" -v catalog_claims_b="$catalog_claims_b" -f tests/security/phase05-catalog-publication.sql
+psql "$db_url" -v ON_ERROR_STOP=1 -v catalog_claims_a="$onboarding_claims" -v catalog_claims_b="$catalog_claims_b" -f tests/security/phase05-catalog-price-lists.sql
+unset onboarding_claims catalog_claims_b catalog_token_b
+echo 'RD-05.01–04: catalog drafts, modifiers, price revisions, archive and publication guards verified'
 
 jq -n \
   --arg cli "$(supabase --version)" \

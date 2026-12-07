@@ -3,7 +3,14 @@ name: TAVORA CI
 on:
   push:
     branches:
-      [main, feature/fase-1, feature/fase-2, feature/fase-3, feature/fase-4]
+      [
+        main,
+        feature/fase-1,
+        feature/fase-2,
+        feature/fase-3,
+        feature/fase-4,
+        feature/fase-5,
+      ]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -64,14 +71,26 @@ jobs:
           version: 3.5.0
 
       - name: Start isolated Supabase Auth and Data API
-        run: supabase start --exclude realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > /dev/null
+        run: |
+          start_log="$RUNNER_TEMP/tavora-supabase-start.log"
+          for attempt in 1 2 3; do
+            if supabase start --exclude realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > /dev/null 2> "$start_log"; then
+              break
+            fi
+            cat "$start_log" >&2
+            if [[ "$attempt" == 3 ]] || ! grep -qiE 'rate exceeded|address already in use' "$start_log"; then
+              exit 1
+            fi
+            supabase stop --no-backup > /dev/null 2>&1 || true
+            sleep "$((attempt * 10))"
+          done
 
       - name: Replay versioned Supabase migrations
         run: |
           supabase db reset --no-seed
           supabase migration list
 
-      - name: Validate Supabase authorization, audit and phase 04 SQL checks
+      - name: Validate Supabase authorization, audit and catalog SQL checks
         run: bash scripts/check-phase02-supabase.sh
 
       - name: Validate phase 02 schema foundation
@@ -117,14 +136,14 @@ jobs:
       - name: E2E and accessibility tests
         run: pnpm test:smoke
 
-      - name: E2E authentication, onboarding, branch settings and context on isolated Supabase
+      - name: E2E authentication, branch settings and catalog on isolated Supabase
         run: |
           status="$(supabase status -o json)"
           export SUPABASE_URL="$(jq -er '.API_URL' <<< "$status")"
           export SUPABASE_PUBLISHABLE_KEY="$(jq -er '.PUBLISHABLE_KEY' <<< "$status")"
           export TAVORA_MAILPIT_URL="$(jq -er '.MAILPIT_URL' <<< "$status")"
           export TAVORA_AUTH_ORIGIN=http://127.0.0.1:3000
-          pnpm test:smoke auth.spec.ts onboarding.spec.ts branch-context.spec.ts
+          pnpm test:smoke auth.spec.ts onboarding.spec.ts branch-context.spec.ts catalog-drafts.spec.ts
 
       - name: Stop isolated Supabase stack
         if: always()
