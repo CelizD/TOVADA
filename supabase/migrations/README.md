@@ -1,1 +1,3 @@
-Reserved for the corresponding authorized phase. No implementation or certification claimed.
+# Domain migrations
+
+RD-02.01: DB-01 defines eleven schemas. The SQL draft establishes their namespaces and denies schema access to application roles. CI executes the draft transactionally against an isolated PostgreSQL database with synthetic roles. This is not a Supabase migration history entry. Generate the versioned migration with `supabase migration new domain_foundation` in an authorized local CLI environment, then validate on the actual Supabase stack. Future tables require RLS and explicit grants; future functions require explicit EXECUTE revocation. API exposure configuration, tenant tables, RLS policies and restore tests remain pending. Never apply the draft to production.

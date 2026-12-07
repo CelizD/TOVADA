@@ -58,6 +58,14 @@ jobs:
       - name: Foundation tests
         run: bash scripts/check-local.sh
 
+      - name: Validate phase 02 schema foundation
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN;"
+          sudo -u postgres createdb tavora_phase02_test
+          sudo -u postgres psql -v ON_ERROR_STOP=1 --single-transaction -d tavora_phase02_test < supabase/migrations/domain-foundation.sql.draft
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -d tavora_phase02_test < tests/integration/domain-foundation.sql
+
       - name: TypeScript validation
         run: pnpm typecheck
 
