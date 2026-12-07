@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { authClient, recoveryRedirect } from '../../lib/auth';
+import { activeAuth, authClient, recoveryRedirect } from '../../lib/auth';
 
 const emailSchema = z.string().trim().max(254).email();
 const existingPassword = z.string().min(1).max(256);
@@ -36,6 +36,22 @@ export async function logout() {
   redirect('/auth');
 }
 
+export async function revokeAllSessions() {
+  const auth = await activeAuth();
+  if (!auth) redirect('/auth?status=expired');
+  const assurance = await auth.client.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (assurance.error) redirect('/auth?status=unavailable');
+  if (
+    assurance.data.nextLevel === 'aal2' &&
+    assurance.data.currentLevel !== 'aal2'
+  ) {
+    redirect('/auth');
+  }
+  const { error } = await auth.client.auth.signOut({ scope: 'global' });
+  if (error) redirect('/auth?status=logout-error');
+  redirect('/auth?status=revoked');
+}
+
 export async function requestRecovery(form: FormData) {
   const email = emailSchema.safeParse(form.get('email'));
   const redirectTo = recoveryRedirect();
@@ -52,11 +68,9 @@ export async function resetPassword(form: FormData) {
   if (!password.success || password.data !== form.get('confirmation')) {
     redirect('/auth/reset?status=invalid');
   }
-  const client = await authClient('recovery');
-  const user = await client?.auth.getUser();
-  if (!client || !user?.data.user?.email_confirmed_at) {
-    redirect('/auth?status=expired');
-  }
+  const auth = await activeAuth('recovery');
+  if (!auth) redirect('/auth?status=expired');
+  const { client } = auth;
   const result = await client.auth.updateUser({ password: password.data });
   if (result.error) redirect('/auth/reset?status=rejected');
   const revoked = await client.auth.signOut({ scope: 'global' });

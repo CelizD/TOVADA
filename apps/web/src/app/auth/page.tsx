@@ -1,6 +1,7 @@
 import Link from 'next/link';
-import { authClient } from '../../lib/auth';
-import { login, logout, requestRecovery } from './actions';
+import { activeAuth } from '../../lib/auth';
+import { login, logout, requestRecovery, revokeAllSessions } from './actions';
+import { MfaCodeForm, MfaEnrollment } from './mfa-form';
 
 const messages: Record<string, string> = {
   invalid: 'No se pudo iniciar sesión con esos datos.',
@@ -13,6 +14,8 @@ const messages: Record<string, string> = {
   'changed-revocation-error':
     'Contraseña actualizada. La revocación de sesiones no pudo confirmarse.',
   'logout-error': 'No se pudo cerrar la sesión. Intenta de nuevo.',
+  revoked: 'Se cerraron todas tus sesiones.',
+  'mfa-verified': 'Segundo factor verificado.',
 };
 
 export default async function AuthPage({
@@ -23,17 +26,40 @@ export default async function AuthPage({
   const { status } = await searchParams;
   const message =
     status && Object.hasOwn(messages, status) ? messages[status] : null;
-  const client = await authClient('session', false);
-  const user = (await client?.auth.getUser())?.data.user;
+  const auth = await activeAuth('session', false);
+  const assurance =
+    await auth?.client.auth.mfa.getAuthenticatorAssuranceLevel();
+  const factor = auth?.user.factors?.find(
+    ({ factor_type, status }) =>
+      factor_type === 'totp' && status === 'verified',
+  );
+  const verified = assurance?.data?.currentLevel === 'aal2';
 
   return (
     <main className="foundation-page space-y-6" id="main-content">
       <Link href="/">TAVORA</Link>
       {message && <p role="status">{message}</p>}
-      {user?.email_confirmed_at ? (
+      {auth ? (
         <>
-          <h1>Sesión activa</h1>
-          <p>{user.email}</p>
+          {factor && !verified ? (
+            <>
+              <h1>Verificar segundo factor</h1>
+              <MfaCodeForm factorId={factor.id} />
+            </>
+          ) : (
+            <>
+              <h1>Sesión activa</h1>
+              <p>{auth.user.email}</p>
+              {verified ? (
+                <p>Autenticación de dos factores activa.</p>
+              ) : (
+                <MfaEnrollment />
+              )}
+              <form action={revokeAllSessions}>
+                <button className="underline">Cerrar todas mis sesiones</button>
+              </form>
+            </>
+          )}
           <form action={logout}>
             <button className="underline">Cerrar sesión</button>
           </form>

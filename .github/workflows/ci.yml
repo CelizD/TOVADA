@@ -116,7 +116,7 @@ jobs:
       - name: E2E and accessibility tests
         run: pnpm test:smoke
 
-      - name: E2E login, session and recovery on isolated Supabase
+      - name: E2E login, recovery, MFA and session revocation on isolated Supabase
         run: |
           status="$(supabase status -o json)"
           export SUPABASE_URL="$(jq -er '.API_URL' <<< "$status")"

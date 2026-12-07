@@ -30,3 +30,19 @@ export function recoveryRedirect() {
   if (!url || (url.protocol !== 'https:' && !isLoopbackApp())) return null;
   return new URL('/auth/callback', url).href;
 }
+
+export async function activeAuth(
+  flow: 'session' | 'recovery' = 'session',
+  writable = true,
+) {
+  const client = await authClient(flow, writable);
+  if (!client) return null;
+  const {
+    data: { user },
+  } = await client.auth.getUser();
+  if (!user?.email_confirmed_at) return null;
+  const { data, error } = await client
+    .schema('api')
+    .rpc('current_session_active');
+  return !error && data === true ? { client, user } : null;
+}

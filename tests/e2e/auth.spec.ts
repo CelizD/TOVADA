@@ -1,8 +1,112 @@
+import { createHmac } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 
 const api = process.env.SUPABASE_URL;
 const apikey = process.env.SUPABASE_PUBLISHABLE_KEY;
 const mailpit = process.env.TAVORA_MAILPIT_URL;
+
+function totp(secret: string) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const bits = [...secret.toUpperCase().replace(/=+$/, '')]
+    .map((char) => alphabet.indexOf(char).toString(2).padStart(5, '0'))
+    .join('');
+  const key = Buffer.from(
+    (bits.match(/.{8}/g) ?? []).map((byte) => parseInt(byte, 2)),
+  );
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  const digest = createHmac('sha1', key).update(counter).digest();
+  const offset = digest[digest.length - 1] & 15;
+  return String(
+    (digest.readUInt32BE(offset) & 0x7fffffff) % 1_000_000,
+  ).padStart(6, '0');
+}
+
+test('TOTP enrollment, step-up and global session revocation', async ({
+  page,
+  request,
+}) => {
+  test.skip(!api || !apikey, 'Requires isolated Supabase');
+  const email = `rd0303-${crypto.randomUUID()}@example.test`;
+  const password = 'Tavora-Factor-2026!';
+  const signup = await request.post(`${api}/auth/v1/signup`, {
+    headers: { apikey: apikey! },
+    data: { email, password },
+  });
+  expect(signup.status()).toBe(200);
+  async function isActive(otherSession: string) {
+    const response = await request.post(
+      `${api}/rest/v1/rpc/current_session_active`,
+      {
+        headers: {
+          apikey: apikey!,
+          Authorization: `Bearer ${otherSession}`,
+          'Content-Profile': 'api',
+        },
+        data: {},
+      },
+    );
+    expect(response.status()).toBe(200);
+    return response.json();
+  }
+
+  async function login() {
+    await page.getByLabel('Correo', { exact: true }).fill(email);
+    await page.getByLabel('Contraseña', { exact: true }).fill(password);
+    await page.getByRole('button', { name: 'Entrar' }).click();
+  }
+
+  await page.goto('/auth');
+  await login();
+  await page.getByRole('button', { name: 'Configurar autenticador' }).click();
+  const setupKey = page.locator('[aria-label="Clave de configuración"]');
+  await expect(setupKey).toBeVisible();
+  const secret = await setupKey.innerText();
+  await page.getByLabel('Código del autenticador').fill(totp(secret));
+  await page.getByRole('button', { name: 'Verificar código' }).click();
+  await expect(
+    page.getByText('Autenticación de dos factores activa.'),
+  ).toBeVisible();
+
+  const passwordSession = await request.post(
+    `${api}/auth/v1/token?grant_type=password`,
+    {
+      headers: { apikey: apikey! },
+      data: { email, password },
+    },
+  );
+  expect(passwordSession.status()).toBe(200);
+  const { access_token: otherSession } = (await passwordSession.json()) as {
+    access_token: string;
+  };
+
+  // A separate password-only session must request a second factor.
+  const second = await page.context().browser()!.newContext();
+  try {
+    const other = await second.newPage();
+    await other.goto(new URL('/auth', page.url()).href);
+    await other.getByLabel('Correo', { exact: true }).fill(email);
+    await other.getByLabel('Contraseña', { exact: true }).fill(password);
+    await other.getByRole('button', { name: 'Entrar' }).click();
+    await expect(
+      other.getByRole('heading', { name: 'Verificar segundo factor' }),
+    ).toBeVisible();
+    expect(await isActive(otherSession)).toBe(true);
+    await page
+      .getByRole('button', { name: 'Cerrar todas mis sesiones' })
+      .click();
+    await expect(page.getByRole('status')).toHaveText(
+      'Se cerraron todas tus sesiones.',
+    );
+    expect(await isActive(otherSession)).toBe(false);
+    await other.reload();
+    await expect(
+      other.getByRole('heading', { name: 'Iniciar sesión' }),
+    ).toBeVisible();
+  } finally {
+    await second.close();
+  }
+});
 
 test('verified login, persistent session, logout and one-time password recovery', async ({
   page,

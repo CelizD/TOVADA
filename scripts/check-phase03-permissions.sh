@@ -43,6 +43,7 @@ expect_permission false "$token_b" "$tenant_b" finance.read "$branch_a1"
 expect_permission true  "$token_b" "$tenant_b" finance.read "$branch_b2"
 expect_permission true  "$token_b" "$tenant_b" finance.read ''
 expect_permission false "$token_b" "$tenant_b" finance.export ''
+expect_permission false "$token_b" "$tenant_b" roles.write ''
 
 anon_status="$(permission_request "$public_key" "$tenant_a" orders.read "$branch_a1" \
   --output /dev/null --write-out '%{http_code}')"
@@ -59,4 +60,14 @@ psql "$db_url" -v ON_ERROR_STOP=1 \
   -c "UPDATE core.roles SET status='inactive' WHERE id='40000000-0000-4000-8000-000000000001'"
 expect_permission false "$token_a" "$tenant_a" orders.read "$branch_a1"
 
+# Reuse the original signed JWT after provider logout. It must no longer authorize data.
+expect_permission true "$token_b" "$tenant_b" finance.read ''
+curl --fail --silent --show-error --output /dev/null \
+  -X POST "$api_url/auth/v1/logout?scope=local" \
+  -H "apikey: $public_key" -H "Authorization: Bearer $token_b"
+expect_permission false "$token_b" "$tenant_b" finance.read ''
+assert_json "$(get_api "$token_b" 'my_profile?select=id')" 'length == 0' \
+  'A revoked JWT cannot read the profile projection'
+
 echo "RD-03.02 verified: explicit grants, tenant and branch scope, and live role changes"
+echo "RD-03.03 verified: AAL1 denied sensitive grant and revoked JWT denied data"

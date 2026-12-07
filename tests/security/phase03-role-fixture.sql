@@ -9,7 +9,7 @@ SELECT '10000000-0000-4000-8000-000000000001'::uuid, '40000000-0000-4000-8000-00
 FROM core.permissions WHERE code IN ('orders.read', 'orders.create')
 UNION ALL
 SELECT '10000000-0000-4000-8000-000000000002'::uuid, '40000000-0000-4000-8000-000000000002'::uuid, id
-FROM core.permissions WHERE code IN ('finance.read', 'branches.read');
+FROM core.permissions WHERE code IN ('finance.read', 'branches.read', 'roles.write');
 
 INSERT INTO core.branches (id, tenant_id, code, name, timezone, business_cutoff, currency, status)
 VALUES ('30000000-0000-4000-8000-000000000004', '10000000-0000-4000-8000-000000000002',
