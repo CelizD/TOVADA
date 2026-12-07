@@ -19,7 +19,7 @@ export async function PosOrderHistory({
   auth: NonNullable<Awaited<ReturnType<typeof activeAuth>>>;
   tenant: string;
   branch: string;
-  order?: string;
+  order: string | undefined;
 }) {
   const api = auth.client.schema('api');
   const scope = { p_tenant_id: tenant, p_branch_id: branch };
@@ -31,7 +31,10 @@ export async function PosOrderHistory({
     return (
       <p role="alert">No se pudieron consultar los permisos de pedidos.</p>
     );
-  if (permission.data !== true) return null;
+  if (permission.data !== true)
+    return order === undefined ? null : (
+      <p>El borrador no está disponible en esta sucursal.</p>
+    );
   if (order !== undefined) {
     const id = z.uuid().safeParse(order);
     const response = id.success

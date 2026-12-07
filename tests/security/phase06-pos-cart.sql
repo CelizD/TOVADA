@@ -119,6 +119,8 @@ $$;
 RESET ROLE;
 SET LOCAL request.jwt.claims = :'catalog_claims_b';
 SET LOCAL ROLE authenticated;
+SELECT api.onboard_company('06010000-0000-4000-8000-000000000004',
+  'Other POS company', 'pos-cart-b', 'Sucursal B', 'MXN', 'America/Tijuana', '04:00');
 DO $$
 DECLARE
   tenant uuid := current_setting('test.pos_tenant')::uuid;

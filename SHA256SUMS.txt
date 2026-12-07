@@ -48,8 +48,8 @@ eaaf874c42e8e7b41376485b65e2cea58dbaaed02298a55d94a503d7cd94a4a4 *apps/web/src/a
 872ecc7992690ab913dd1c532f3b52e2ad0c4947ab6fa5e91fd06293c07b2d1b *apps/web/src/app/page.tsx
 15dc3f3f7bae39f76edc595774496ba6b29973304c666abf2601a4756bc0b44c *apps/web/src/app/pos/actions.ts
 f64d1aaa52f92f569fdaa2b59e3f8e942eb6b3ac2224596fb40fbf9c3edef62a *apps/web/src/app/pos/cart.tsx
-636c897255f183339df5c554176d006ef5906bc1a90c37a8de6912d569698751 *apps/web/src/app/pos/order-history.tsx
-3bdc1f29c78d59d9a89278021e1cbf7a6d326f191181ff66193efaca6d7f0c04 *apps/web/src/app/pos/page.tsx
+3229c73120b1e343fefdef7e6a05700c1e4a4790e3aba6b750c01e175d5c78d4 *apps/web/src/app/pos/order-history.tsx
+a963775482ea10c1bc266091b34c656570161d9419deb5fb988555015169c913 *apps/web/src/app/pos/page.tsx
 32128372e117338511ae17da1b1e30306310645382ac00bd28d196a25993e27f *apps/web/src/app/providers.tsx
 122bfc1425c14abf9c0575dad13faa1e84e75ba66d4cf43472bb57ed85ed6171 *apps/web/src/app/settings/branches/actions.ts
 ce9c93a366631a29a2fa9291c95f60d6a2b6fc0c0064799a3e19c9501752e5aa *apps/web/src/app/settings/branches/form.tsx
@@ -236,7 +236,7 @@ dcb74e2ee596b2036b7b280177301524ba21fe05803c40fbe2db36c6db37a7c7 *tests/security
 762d69bede06796dccc89897af3db3efa666d4de89538b5d1a315bf2c2b8b8ed *tests/security/phase05-catalog-operating-revisions.sql
 d9e929ca3b531c969d1cb521bfeb57dad33650b60b7a7e9a788d55f08c0bf7c8 *tests/security/phase05-catalog-price-lists.sql
 4086432d31450b7b895045766fd5929ba74e465cd4e8d6db8812de0711bcc772 *tests/security/phase05-catalog-publication.sql
-ea6ea331077c5c49c566587267bbb60f36adde98c9757ee75e2ae853bd7fb884 *tests/security/phase06-pos-cart.sql
+a3f6584c0e16bbc17a8b1db08e221d3562ca2f9f754ba373d83c1434bc9ab989 *tests/security/phase06-pos-cart.sql
 a374e91bce2dcd48e1fd9a308e5c9a28427d527ca4c1327231578ca5fed72d3c *tests/security/restore-isolation.sql
 ae29178d23c2ad4a7244501cd2c2880f215564948a2dd8e975dcc522334b3314 *tests/unit/domain.test.ts
 8bc0b7550cbd5b407c5dc4e5a5c435eecd757f9f631c13c403f8ac3e450003b7 *tests/unit/foundation-web.test.ts

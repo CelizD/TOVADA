@@ -62,6 +62,21 @@ export default async function PosPage({
     .digest('hex');
   const storageKey = `tavora-pos:${contextDigest}`;
   const params = await searchParams;
+  if (params.pedido !== undefined)
+    return (
+      <main className="foundation-page space-y-6" id="main-content">
+        <h1>Punto de venta</h1>
+        <p>
+          {context.branch.tenant_name} · {context.branch.branch_name}
+        </p>
+        <PosOrderHistory
+          auth={auth}
+          tenant={tenant}
+          branch={branch}
+          order={params.pedido}
+        />
+      </main>
+    );
   const after = z.uuid().safeParse(params.after);
   const permission = await api.rpc('has_permission', {
     p_tenant_id: tenant,
@@ -169,7 +184,7 @@ export default async function PosPage({
         auth={auth}
         tenant={tenant}
         branch={branch}
-        order={params.pedido}
+        order={undefined}
       />
       {permission.error ? (
         <p role="alert">No se pudieron consultar los permisos.</p>
