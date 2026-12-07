@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { EnvironmentPanel } from '../components/environment-panel';
 
 export default function Home() {
@@ -12,6 +13,7 @@ export default function Home() {
       </header>
 
       <EnvironmentPanel />
+      <Link href="/auth">Iniciar sesión</Link>
     </main>
   );
 }
