@@ -46,6 +46,11 @@ BEGIN
     RAISE EXCEPTION 'The published offer is missing from the POS catalog';
   END IF;
 
+  IF NOT EXISTS (SELECT FROM api.pos_search_catalog(tenant,branch,NULL,'latte-g') WHERE id=variant)
+    OR EXISTS (SELECT FROM api.pos_search_catalog(tenant,branch,NULL,'NOT AVAILABLE')) THEN
+    RAISE EXCEPTION 'POS catalog search did not match SKU or suppress unrelated variants';
+  END IF;
+
   line := jsonb_build_object('id','06010000-0000-4000-8000-000000000002',
     'variantId',variant,'quantity','2','modifierIds',jsonb_build_array(option_id));
   result := api.pos_quote_inputs(tenant,branch,jsonb_build_array(line));

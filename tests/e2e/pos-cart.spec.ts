@@ -135,12 +135,38 @@ test('quotes a published variant and retrieves a saved POS draft', async ({
   );
   await page.goto('/pos');
   await page
-    .getByRole('combobox', { name: 'Variante' })
-    .selectOption({ label: 'Latte · Grande · LATTE-G' });
+    .getByRole('searchbox', { name: 'Buscar por nombre o SKU' })
+    .fill('latte-g');
+  await page.getByRole('button', { name: 'Buscar', exact: true }).click();
+  await expect(page).toHaveURL(/buscar=latte-g/);
+  await page.getByRole('button', { name: /Latte · Grande/ }).click();
   await page.getByRole('textbox', { name: 'Cantidad' }).fill('2');
   await page.getByRole('button', { name: 'Agregar variante' }).click();
   await page.getByRole('button', { name: 'Calcular cotización' }).click();
   await expect(page.getByText('116.00 MXN', { exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.getByRole('button', { name: 'Carrito (1)', exact: true }).click();
+  const saveDraft = page.getByRole('button', {
+    name: 'Guardar pedido borrador',
+  });
+  await expect(saveDraft).toBeVisible();
+  expect((await saveDraft.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+
+  await page.context().setOffline(true);
+  try {
+    await expect(
+      page.getByText(/Sin conexión. El carrito se conserva/),
+    ).toBeVisible();
+    await expect(saveDraft).toBeDisabled();
+    await expect(page.getByText('Latte · Grande × 2')).toBeVisible();
+  } finally {
+    await page.context().setOffline(false);
+  }
+  await expect(saveDraft).toBeEnabled();
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.reload();
   await expect(page.getByText('Latte · Grande × 2')).toBeVisible();
   await page.getByRole('button', { name: 'Guardar pedido borrador' }).click();

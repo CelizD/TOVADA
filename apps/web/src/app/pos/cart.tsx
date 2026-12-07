@@ -17,6 +17,7 @@ import Link from 'next/link';
 import { z } from 'zod';
 import type { PosDraftEdit } from '../../lib/pos-order';
 import { calculatePosQuote, savePosOrderDraft } from './actions';
+import { useOnline } from './use-online';
 
 const saveAttempt = z.object({ fingerprint: z.string(), key: z.uuid() });
 
@@ -27,6 +28,9 @@ export function PosCart({
   products,
   edit,
   originalLines,
+  query,
+  firstHref,
+  nextHref,
 }: {
   tenant: string;
   branch: string;
@@ -34,10 +38,17 @@ export function PosCart({
   products: PosProduct[];
   edit: PosDraftEdit | null;
   originalLines: DraftLine[];
+  query: string;
+  firstHref: string | null;
+  nextHref: string | null;
 }) {
   const [lines, setLines] = useState<DraftLine[]>(originalLines);
   const [ready, setReady] = useState(false);
   const [selectedId, setSelectedId] = useState('');
+  const [panel, setPanel] = useState<'catalog' | 'cart'>(
+    edit ? 'cart' : 'catalog',
+  );
+  const online = useOnline();
   const [error, setError] = useState('');
   const [lastQuote, setLastQuote] = useState('');
   const [result, submit, quoting] = useActionState(
@@ -125,6 +136,7 @@ export function PosCart({
   }
 
   function quote() {
+    if (!navigator.onLine) return;
     const data = new FormData();
     data.set('cart', fingerprint);
     setLastQuote(fingerprint);
@@ -132,6 +144,7 @@ export function PosCart({
   }
 
   function saveDraft() {
+    if (!navigator.onLine) return;
     const attemptKey = storageKey + ':save';
     let key = crypto.randomUUID();
     try {
@@ -156,12 +169,76 @@ export function PosCart({
   }
 
   return (
-    <div className="grid gap-8 lg:grid-cols-2">
-      <section className="space-y-3">
-        <h2>Agregar al carrito</h2>
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <nav
+        className="sticky top-0 z-10 flex gap-3 bg-background py-2 lg:hidden"
+        aria-label="Vistas del punto de venta"
+      >
+        <button
+          type="button"
+          aria-pressed={panel === 'catalog'}
+          aria-controls="pos-catalog"
+          className="min-h-11 flex-1 rounded border px-3 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+          onClick={() => setPanel('catalog')}
+        >
+          Catálogo
+        </button>
+        <button
+          type="button"
+          aria-pressed={panel === 'cart'}
+          aria-controls="pos-current-cart"
+          className="min-h-11 flex-1 rounded border px-3 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+          onClick={() => setPanel('cart')}
+        >
+          Carrito ({lines.length})
+        </button>
+      </nav>
+      {!online && (
+        <p role="status" className="rounded border bg-muted p-3 lg:col-span-2">
+          Sin conexión. El carrito se conserva en esta pestaña. Podrás cotizar y
+          guardar cuando vuelva la conexión.
+        </p>
+      )}
+      <section
+        id="pos-catalog"
+        className={
+          panel === 'catalog'
+            ? 'min-w-0 space-y-3'
+            : 'hidden min-w-0 space-y-3 lg:block'
+        }
+      >
+        <h2>Catálogo</h2>
+        <form action="/pos" className="flex flex-wrap items-end gap-2">
+          {edit && (
+            <>
+              <input type="hidden" name="pedido" value={edit.id} />
+              <input type="hidden" name="editar" value="1" />
+            </>
+          )}
+          <label className="grid min-w-0 flex-1 gap-1">
+            Buscar por nombre o SKU
+            <input
+              key={query}
+              name="buscar"
+              type="search"
+              maxLength={100}
+              defaultValue={query}
+              className="min-h-11 w-full rounded border px-3"
+            />
+          </label>
+          <button
+            className="min-h-11 rounded border px-3"
+            type="submit"
+            disabled={!online}
+          >
+            Buscar
+          </button>
+        </form>
         {products.length === 0 ? (
           <p>
-            No hay variantes disponibles para punto de venta en esta sucursal.
+            {query
+              ? 'No se encontraron variantes con esa búsqueda.'
+              : 'No hay variantes disponibles para punto de venta en esta sucursal.'}
           </p>
         ) : (
           <form onSubmit={add} className="grid gap-3">
@@ -169,22 +246,29 @@ export function PosCart({
               disabled={!ready || pending || lines.length >= 200}
               className="grid gap-3"
             >
-              <label className="grid gap-1">
-                Variante
-                <select
-                  className="rounded border p-2"
-                  value={selectedId}
-                  onChange={(event) => setSelectedId(event.currentTarget.value)}
-                  required
-                >
-                  <option value="">Selecciona una variante</option>
-                  {products.map((product) => (
-                    <option key={product.id} value={product.id}>
-                      {product.name} · {product.sku}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <ul
+                className="grid gap-2 min-[440px]:grid-cols-2"
+                aria-label="Variantes disponibles"
+              >
+                {products.map((product) => (
+                  <li key={product.id} className="min-w-0">
+                    <button
+                      type="button"
+                      aria-pressed={selectedId === product.id}
+                      className="grid min-h-14 w-full gap-1 rounded border p-3 text-left break-words aria-pressed:border-primary aria-pressed:bg-muted"
+                      onClick={() => setSelectedId(product.id)}
+                    >
+                      <span className="font-medium">{product.name}</span>
+                      <span className="text-sm text-muted-foreground">
+                        {product.sku}
+                      </span>
+                      <span>
+                        {product.amount.replace(/0{4}$/, '')} {product.currency}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
               {selected && (
                 <div className="grid gap-3" key={selected.id}>
                   <p>
@@ -194,7 +278,7 @@ export function PosCart({
                   <label className="grid gap-1">
                     Cantidad
                     <input
-                      className="rounded border p-2"
+                      className="min-h-11 w-full rounded border p-2"
                       name="quantity"
                       inputMode="decimal"
                       defaultValue="1"
@@ -211,7 +295,7 @@ export function PosCart({
                           {option.name} · {option.amount.replace(/0{4}$/, '')}{' '}
                           {selected.currency}
                           <input
-                            className="rounded border p-2"
+                            className="min-h-11 w-full rounded border p-2"
                             name={option.id}
                             type="number"
                             min={0}
@@ -223,7 +307,7 @@ export function PosCart({
                       ))}
                     </fieldset>
                   ))}
-                  <button className="justify-self-start underline">
+                  <button className="min-h-11 justify-self-start rounded bg-primary px-4 text-primary-foreground">
                     Agregar variante
                   </button>
                 </div>
@@ -231,9 +315,38 @@ export function PosCart({
             </fieldset>
           </form>
         )}
-        {error && <p role="alert">{error}</p>}
+        {(firstHref || nextHref) && (
+          <nav
+            className="flex flex-wrap gap-3"
+            aria-label="Páginas de variantes"
+          >
+            {firstHref && (
+              <Link
+                className="inline-flex min-h-11 items-center underline"
+                href={firstHref}
+              >
+                Primera página
+              </Link>
+            )}
+            {nextHref && (
+              <Link
+                className="inline-flex min-h-11 items-center underline"
+                href={nextHref}
+              >
+                Más variantes
+              </Link>
+            )}
+          </nav>
+        )}
       </section>
-      <section className="space-y-3">
+      <section
+        id="pos-current-cart"
+        className={
+          panel === 'cart'
+            ? 'min-w-0 space-y-3'
+            : 'hidden min-w-0 space-y-3 lg:block'
+        }
+      >
         <h2>
           {edit
             ? `Editar pedido borrador · versión ${edit.version}`
@@ -245,7 +358,7 @@ export function PosCart({
               <li key={line.id}>
                 {line.label} × {line.quantity}{' '}
                 <button
-                  className="underline"
+                  className="min-h-11 min-w-11 underline"
                   type="button"
                   disabled={pending}
                   aria-label={`Quitar ${line.label}`}
@@ -263,7 +376,7 @@ export function PosCart({
                     <label className="grid gap-1">
                       {'Cantidad para ' + line.label}
                       <input
-                        className="rounded border p-2"
+                        className="min-h-11 w-full rounded border p-2"
                         name="quantity"
                         defaultValue={line.quantity}
                         inputMode="decimal"
@@ -272,7 +385,7 @@ export function PosCart({
                     </label>
                     <button
                       type="submit"
-                      className="underline"
+                      className="min-h-11 min-w-11 underline"
                       disabled={pending}
                     >
                       Actualizar cantidad
@@ -287,16 +400,21 @@ export function PosCart({
         )}
         <button
           type="button"
-          className="underline"
-          disabled={pending || !lines.length}
+          className="min-h-11 rounded border px-3"
+          disabled={!online || pending || !lines.length}
           onClick={quote}
         >
           {quoting ? 'Calculando…' : 'Calcular cotización'}
         </button>
         <button
           type="button"
-          className="ml-4 underline"
-          disabled={pending || !lines.length || Boolean(saved && 'id' in saved)}
+          className="ml-2 min-h-11 rounded bg-primary px-3 text-primary-foreground disabled:opacity-50"
+          disabled={
+            !online ||
+            pending ||
+            !lines.length ||
+            Boolean(saved && 'id' in saved)
+          }
           onClick={saveDraft}
         >
           {saving
@@ -332,6 +450,11 @@ export function PosCart({
           </dl>
         )}
       </section>
+      {error && (
+        <p role="alert" className="lg:col-span-2">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

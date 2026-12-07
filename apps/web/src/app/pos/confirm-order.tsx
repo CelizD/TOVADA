@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useRef } from 'react';
 import type { PosDraftEdit } from '../../lib/pos-order';
 import { confirmPosOrder } from './actions';
+import { useOnline } from './use-online';
 
 export function ConfirmOrder({
   tenant,
@@ -18,8 +19,10 @@ export function ConfirmOrder({
     null,
   );
   const attempt = useRef<string | null>(null);
+  const online = useOnline();
 
   function submitConfirmation() {
+    if (!navigator.onLine) return;
     const storageKey = [
       'pos-confirm',
       tenant,
@@ -52,11 +55,16 @@ export function ConfirmOrder({
       <button
         type="button"
         className="min-h-11 underline disabled:opacity-50"
-        disabled={pending}
+        disabled={!online || pending}
         onClick={submitConfirmation}
       >
         {pending ? 'Confirmando…' : 'Confirmar y reservar'}
       </button>
+      {!online && (
+        <p role="status">
+          Sin conexión. Vuelve a intentar al recuperar la conexión.
+        </p>
+      )}
       {state?.error && <p role="alert">{state.error}</p>}
     </details>
   );

@@ -37,7 +37,12 @@ const optionRow = z.object({
 export default async function PosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ after?: string; pedido?: string; editar?: string }>;
+  searchParams: Promise<{
+    after?: string;
+    pedido?: string;
+    editar?: string;
+    buscar?: string;
+  }>;
 }) {
   const auth = await activeAuth('session', false);
   if (!auth) redirect('/auth');
@@ -78,6 +83,7 @@ export default async function PosPage({
       </main>
     );
   const after = z.uuid().safeParse(params.after);
+  const query = z.string().trim().max(100).safeParse(params.buscar).data ?? '';
   const permission = await api.rpc('has_permission', {
     p_tenant_id: tenant,
     p_branch_id: branch,
@@ -119,13 +125,24 @@ export default async function PosPage({
     'tavora-pos:' +
     contextDigest +
     (edit ? ':' + edit.id + ':' + edit.version : '');
-  const posHref = edit ? '/pos?pedido=' + edit.id + '&editar=1' : '/pos';
+  function catalogHref(cursor?: string) {
+    const options = new URLSearchParams();
+    if (edit) {
+      options.set('pedido', edit.id);
+      options.set('editar', '1');
+    }
+    if (query) options.set('buscar', query);
+    if (cursor) options.set('after', cursor);
+    const qs = options.toString();
+    return qs ? '/pos?' + qs : '/pos';
+  }
   const raw =
     permission.data === true
-      ? await api.rpc('pos_cart_catalog', {
+      ? await api.rpc('pos_search_catalog', {
           p_tenant_id: tenant,
           p_branch_id: branch,
           p_after: after.data ?? null,
+          p_query: query || null,
         })
       : null;
   const rows = posRow.array().safeParse(raw?.data);
@@ -217,15 +234,13 @@ export default async function PosPage({
       <p>
         {context.branch.tenant_name} · {context.branch.branch_name}
       </p>
-      {edit ? (
-        <Link href={'/pos?pedido=' + edit.id}>Ver borrador guardado</Link>
-      ) : (
-        <PosOrderHistory
-          auth={auth}
-          tenant={tenant}
-          branch={branch}
-          order={undefined}
-        />
+      {edit && (
+        <Link
+          className="inline-flex min-h-11 items-center"
+          href={'/pos?pedido=' + edit.id}
+        >
+          Ver borrador guardado
+        </Link>
       )}
       {permission.error ? (
         <p role="alert">No se pudieron consultar los permisos.</p>
@@ -243,25 +258,21 @@ export default async function PosPage({
             products={products}
             edit={edit}
             originalLines={originalLines}
+            query={query}
+            firstHref={after.success ? catalogHref() : null}
+            nextHref={
+              rows.data.length > 50 ? catalogHref(records.at(-1)?.id) : null
+            }
           />
-          <nav className="flex gap-4" aria-label="Páginas de variantes">
-            {after.success && (
-              <Link className="underline" href={posHref}>
-                Primera página
-              </Link>
-            )}
-            {rows.data.length > 50 && (
-              <Link
-                className="underline"
-                href={
-                  posHref + (edit ? '&after=' : '?after=') + records.at(-1)?.id
-                }
-              >
-                Más variantes
-              </Link>
-            )}
-          </nav>
         </>
+      )}
+      {!edit && (
+        <PosOrderHistory
+          auth={auth}
+          tenant={tenant}
+          branch={branch}
+          order={undefined}
+        />
       )}
     </main>
   );

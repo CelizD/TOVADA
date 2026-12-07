@@ -64,6 +64,21 @@ test('allocates the order-discount cent by ascending UUID on a tie', () => {
   ]);
 });
 
+test('AT-X18 allocates a two-cent discount across three lines without losing cents', () => {
+  const third = '00000000-0000-4000-8000-000000000003';
+  const result = quoteCart(
+    'MXN',
+    [line(third), line(first), line(second)],
+    '0.02',
+  );
+  expect(result.total).toBe('2.98');
+  expect(result.lines.map((item) => [item.orderDiscount, item.total])).toEqual([
+    ['0.00', '1.00'],
+    ['0.01', '0.99'],
+    ['0.01', '0.99'],
+  ]);
+});
+
 test('allocates display rounding once across the document', () => {
   const result = quoteCart('MXN', [
     line(second, { quantity: '0.5', unitPrice: '0.01' }),
