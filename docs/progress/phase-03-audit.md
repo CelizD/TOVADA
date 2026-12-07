@@ -23,5 +23,9 @@ de consultas directas de auditoría y la ausencia de eventos para un cambio
 revertido. CI guarda un resumen sin tokens ni datos personales en
 `security-evidence/authorization-audit.json`.
 
+Resultado PASS en [CI #55](https://github.com/CelizD/TOVADA/actions/runs/47737898031),
+commit `241998fadb3616d973c9243576a558ef95b7f6c0`. El runner verificó el SHA256
+de la evidencia antes de publicar el artefacto.
+
 La exportación a un destino independiente, la retención y los escenarios
 de módulos de negocio requieren sus propios controles de operación.
