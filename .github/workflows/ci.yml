@@ -66,6 +66,12 @@ jobs:
           sudo -u postgres psql -v ON_ERROR_STOP=1 --single-transaction -d tavora_phase02_test < supabase/migrations/domain-foundation.sql.draft
           sudo -u postgres psql -v ON_ERROR_STOP=1 -d tavora_phase02_test < tests/integration/domain-foundation.sql
 
+      - name: Validate phase 02 core constraints
+        run: |
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -d tavora_phase02_test < tests/integration/auth-fixture.sql
+          sudo -u postgres psql -v ON_ERROR_STOP=1 --single-transaction -d tavora_phase02_test < supabase/migrations/core-identity.sql.draft
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -d tavora_phase02_test < tests/integration/core-identity.sql
+
       - name: TypeScript validation
         run: pnpm typecheck
 
