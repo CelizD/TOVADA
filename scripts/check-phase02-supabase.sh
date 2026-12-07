@@ -128,6 +128,11 @@ psql "$db_url" -v ON_ERROR_STOP=1 -c \
 b_after_revoke="$(get_api "$token_b" 'my_tenants?select=id')"
 assert_json "$b_after_revoke" 'length == 0' 'Membership revocation takes effect for an existing Auth token'
 
+# RD-03.02 reuses the two synthetic identities from this disposable stack.
+psql "$db_url" -v ON_ERROR_STOP=1 -c \
+  "UPDATE core.memberships SET status='active' WHERE id='20000000-0000-4000-8000-000000000002'"
+source scripts/check-phase03-permissions.sh
+
 jq -n \
   --arg cli "$(supabase --version)" \
   --arg atx01 "passed" \
