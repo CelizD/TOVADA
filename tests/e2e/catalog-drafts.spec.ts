@@ -144,4 +144,15 @@ test('creates catalog drafts and rejects a SKU already used by a product', async
     .getByRole('button', { name: 'Programar', exact: true })
     .click();
   await expect(main.getByText(/Punto de venta · Habilitado/)).toBeVisible();
+
+  await main.getByRole('link', { name: 'Volver a Variantes' }).click();
+  await tabs.getByRole('link', { name: 'Productos' }).click();
+  await expect(page).toHaveURL(/\/catalog\/products$/);
+  await main.getByText('Cambiar estado de Latte', { exact: true }).click();
+  await main
+    .getByRole('button', { name: 'Confirmar archivo de Latte' })
+    .click();
+  await expect(
+    main.getByText('Latte · LATTE · Archivado', { exact: true }),
+  ).toBeVisible();
 });

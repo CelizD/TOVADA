@@ -11,8 +11,11 @@ import {
   type CatalogItem,
 } from '../../../lib/catalog';
 import { CatalogDraftForm } from './form';
+import { CatalogLifecycleForm } from './lifecycle';
 
 export const dynamic = 'force-dynamic';
+
+const revisionItem = catalogItem.extend({ version: z.string() });
 
 export default async function CatalogPage({
   params,
@@ -54,8 +57,8 @@ export default async function CatalogPage({
       .from(view)
       .select(
         view === 'my_catalog_categories'
-          ? 'id,name,status'
-          : 'id,name,status,sku',
+          ? 'id,name,status,version'
+          : 'id,name,status,sku,version',
       )
       .eq('tenant_id', tenantId)
       .order('id')
@@ -63,7 +66,7 @@ export default async function CatalogPage({
     if (after) query = query.gt('id', after);
     if (selectable) query = query.neq('status', 'archived');
     const result = await query;
-    const parsed = catalogItem.array().safeParse(result.data);
+    const parsed = revisionItem.array().safeParse(result.data);
     return result.error || !parsed.success ? null : parsed.data;
   }
 
@@ -131,6 +134,28 @@ export default async function CatalogPage({
                   {item.name}
                   {item.sku ? ` · ${item.sku}` : ''} ·{' '}
                   {catalogLabels[item.status]}
+                  {write.data === true && item.status !== 'archived' && (
+                    <details className="mt-1">
+                      <summary className="cursor-pointer">
+                        Cambiar estado de {item.name}
+                      </summary>
+                      {kind.data === 'categories' &&
+                        item.status === 'draft' && (
+                          <CatalogLifecycleForm
+                            kind={kind.data}
+                            tenant={tenantId}
+                            item={item}
+                            operation="activate"
+                          />
+                        )}
+                      <CatalogLifecycleForm
+                        kind={kind.data}
+                        tenant={tenantId}
+                        item={item}
+                        operation="archive"
+                      />
+                    </details>
+                  )}
                 </li>
               ))}
             </ul>

@@ -70,3 +70,55 @@ export async function createCatalogItem(
   revalidatePath(`/catalog/${kind}`);
   return { savedId: item.data };
 }
+
+export async function updateCatalogLifecycle(
+  kind: CatalogKind,
+  tenantId: string,
+  itemId: string,
+  version: string,
+  operation: 'archive' | 'activate',
+  _previous: CatalogResult,
+  form: FormData,
+): Promise<CatalogResult> {
+  if (
+    !catalogKind.safeParse(kind).success ||
+    !z.uuid().safeParse(itemId).success ||
+    form.get('item') !== itemId ||
+    !/^[1-9][0-9]{0,18}$/.test(version) ||
+    !z.enum(['archive', 'activate']).safeParse(operation).success
+  )
+    return { error: 'Revisa el elemento y vuelve a intentarlo.' };
+
+  const auth = await activeAuth();
+  if (!auth) return { error: 'Vuelve a iniciar sesión para guardar.' };
+  const context = await currentBranchContext(auth);
+  if (context.status !== 'selected' || context.branch.tenant_id !== tenantId)
+    return { error: 'La empresa activa cambió. Recarga la página.' };
+
+  const { data, error } = await auth.client
+    .schema('api')
+    .rpc('change_catalog_lifecycle', {
+      p_tenant_id: tenantId,
+      p_kind: kind,
+      p_item_id: itemId,
+      p_expected_version: version,
+      p_operation: operation,
+    });
+  if (error?.code === '42501')
+    return { error: 'Tu sesión o permisos cambiaron. Vuelve a Mi cuenta.' };
+  if (error?.message === 'catalog_category_in_use')
+    return { error: 'La categoría tiene productos o subcategorías activas.' };
+  if (error?.message === 'catalog_category_parent_inactive')
+    return { error: 'Activa primero la categoría superior.' };
+  if (error?.code === 'PT409')
+    return {
+      error: 'El registro cambió. Recarga la página y revisa su estado.',
+    };
+  if (error || typeof data !== 'string')
+    return {
+      error:
+        'No se pudo confirmar el estado. Consulta la lista antes de reintentar.',
+    };
+  revalidatePath(`/catalog/${kind}`);
+  return { savedId: itemId };
+}
