@@ -133,6 +133,12 @@ psql "$db_url" -v ON_ERROR_STOP=1 -c \
   "UPDATE core.memberships SET status='active' WHERE id='20000000-0000-4000-8000-000000000002'"
 source scripts/check-phase03-permissions.sh
 
+onboarding_claims="$(node -e 'const jwt = require("node:fs").readFileSync(0, "utf8").trim(); process.stdout.write(Buffer.from(jwt.split(".")[1], "base64url").toString("utf8"))' <<<"$token_a")"
+psql "$db_url" -v ON_ERROR_STOP=1 -v onboarding_claims="$onboarding_claims" \
+  -f tests/security/phase04-onboarding-rollback.sql
+unset onboarding_claims
+echo 'RD-04.01: late provisioning failure rolled back company, receipt and audit state'
+
 jq -n \
   --arg cli "$(supabase --version)" \
   --arg atx01 "passed" \

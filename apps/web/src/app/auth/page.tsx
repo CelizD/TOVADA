@@ -50,6 +50,9 @@ export default async function AuthPage({
             <>
               <h1>Sesión activa</h1>
               <p>{auth.user.email}</p>
+              <Link className="underline" href="/onboarding">
+                Dar de alta una empresa
+              </Link>
               {verified ? (
                 <p>Autenticación de dos factores activa.</p>
               ) : (
