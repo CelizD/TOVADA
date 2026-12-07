@@ -118,6 +118,9 @@ export default async function CatalogPage({
         <Link className="underline" href="/catalog/prices">
           Precios y disponibilidad
         </Link>
+        <Link className="underline" href="/catalog/publication">
+          Publicación
+        </Link>
       </nav>
       {read.error || write.error ? (
         <p role="alert">No se pudieron consultar los permisos del catálogo.</p>

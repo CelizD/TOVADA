@@ -146,6 +146,41 @@ test('creates catalog drafts and rejects a SKU already used by a product', async
   await expect(main.getByText(/Punto de venta · Habilitado/)).toBeVisible();
 
   await main.getByRole('link', { name: 'Volver a Variantes' }).click();
+  await main.getByRole('link', { name: 'Publicación', exact: true }).click();
+  await expect(page).toHaveURL(/\/catalog\/publication$/);
+  const fiscal = main.getByRole('group', { name: 'Nueva regla fiscal' });
+  await fiscal
+    .getByRole('textbox', { name: 'Código fiscal interno' })
+    .fill('DEMO-EXENTO');
+  await fiscal
+    .getByRole('textbox', { name: 'Nombre de la regla' })
+    .fill('Regla de prueba');
+  await fiscal
+    .getByRole('textbox', { name: 'Jurisdicción' })
+    .fill('Solo pruebas');
+  await fiscal
+    .getByRole('combobox', { name: 'Tratamiento' })
+    .selectOption('exempt');
+  await fiscal
+    .getByRole('textbox', { name: 'Tasa en decimal (0 a 1)' })
+    .fill('0');
+  await fiscal
+    .getByRole('combobox', { name: 'Incluida en el precio' })
+    .selectOption('false');
+  await fiscal.getByRole('button', { name: 'Guardar regla' }).click();
+  await expect(main.getByRole('status')).toHaveText('Regla fiscal guardada.');
+  await main
+    .getByRole('link', { name: 'Grande · LATTE-G', exact: true })
+    .click();
+  const publication = main.getByRole('group', { name: 'Publicar variante' });
+  await publication
+    .getByRole('combobox', { name: 'Regla fiscal' })
+    .selectOption({ label: 'Regla de prueba · DEMO-EXENTO · Solo pruebas' });
+  await publication.getByRole('button', { name: 'Validar y publicar' }).click();
+  await expect(main.getByRole('alert')).toHaveText(
+    'Activa primero la categoría del producto.',
+  );
+  await main.getByRole('link', { name: 'Volver a Variantes' }).click();
   await tabs.getByRole('link', { name: 'Productos' }).click();
   await expect(page).toHaveURL(/\/catalog\/products$/);
   await main.getByText('Cambiar estado de Latte', { exact: true }).click();
