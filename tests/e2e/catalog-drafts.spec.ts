@@ -8,6 +8,7 @@ test('creates catalog drafts and rejects a SKU already used by a product', async
   request,
 }) => {
   test.skip(!api || !apikey, 'Requires isolated Supabase');
+  test.setTimeout(60_000);
   const suffix = crypto.randomUUID().slice(0, 12);
   const email = `rd0501-${suffix}@example.test`;
   const password = 'Tavora-Catalog-Draft-2026!';
@@ -125,4 +126,22 @@ test('creates catalog drafts and rejects a SKU already used by a product', async
   await expect(
     main.getByText('Avena · 8.25 MXN', { exact: true }),
   ).toBeVisible();
+
+  await main.getByRole('link', { name: 'Volver a Catálogo' }).click();
+  await main.getByRole('link', { name: 'Precios y disponibilidad' }).click();
+  await expect(page).toHaveURL(/\/catalog\/prices$/);
+  await main
+    .getByRole('link', { name: 'Grande · LATTE-G', exact: true })
+    .click();
+  const pricing = main.getByRole('group', { name: 'Programar precio' });
+  await pricing.getByRole('textbox', { name: 'Importe' }).fill('55.50');
+  await pricing.getByRole('button', { name: 'Programar', exact: true }).click();
+  await expect(main.getByText(/55\.50 MXN · Empresa/)).toBeVisible();
+  const availability = main.getByRole('group', {
+    name: 'Programar disponibilidad',
+  });
+  await availability
+    .getByRole('button', { name: 'Programar', exact: true })
+    .click();
+  await expect(main.getByText(/Punto de venta · Habilitado/)).toBeVisible();
 });

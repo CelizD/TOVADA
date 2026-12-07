@@ -5,7 +5,7 @@
 - Fase 02: integrada en `main` por el [PR #2](https://github.com/CelizD/TOVADA/pull/2).
 - Fase 03: integrada en `main` por el [PR #3](https://github.com/CelizD/TOVADA/pull/3). Ver [acta de cierre](phase-03-closure.md).
 - Fase 04: integrada en `main` por el [PR #4](https://github.com/CelizD/TOVADA/pull/4), con [CI #70](https://github.com/CelizD/TOVADA/actions/runs/47779897471) aprobado. Ver [acta de cierre](phase-04-closure.md).
-- Fase 05: catálogo en desarrollo en `feature/fase-5`. Ver [categorías, productos y variantes](phase-05-catalog-drafts.md) y [modificadores](phase-05-catalog-modifiers.md).
+- Fase 05: RD-05.01 validado en [CI #74](https://github.com/CelizD/TOVADA/actions/runs/47784871914). Continúa el alcance en `feature/fase-5`. Ver [modificadores](phase-05-catalog-modifiers.md) y [precios y disponibilidad](phase-05-catalog-operating-revisions.md).
 
 Validación de fase 02 en `main` por [CI #50](https://github.com/CelizD/TOVADA/actions/runs/47731744808), commit `773d9ea3662fd0ff2399c78e0071e6ee4ed7d7ca`.
 
