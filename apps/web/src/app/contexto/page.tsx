@@ -58,6 +58,9 @@ export default async function BranchContextPage() {
           <Link className="underline" href="/settings/branches">
             Abrir configuración de sucursal
           </Link>
+          <Link className="underline" href="/catalog/products">
+            Abrir catálogo
+          </Link>
         </>
       )}
       {current.status === 'denied' && (

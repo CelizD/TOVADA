@@ -26,5 +26,11 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/auth', '/onboarding', '/contexto', '/settings/branches'],
+  matcher: [
+    '/auth',
+    '/onboarding',
+    '/contexto',
+    '/settings/branches',
+    '/catalog/:path*',
+  ],
 };

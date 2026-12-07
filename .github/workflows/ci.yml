@@ -3,7 +3,14 @@ name: TAVORA CI
 on:
   push:
     branches:
-      [main, feature/fase-1, feature/fase-2, feature/fase-3, feature/fase-4]
+      [
+        main,
+        feature/fase-1,
+        feature/fase-2,
+        feature/fase-3,
+        feature/fase-4,
+        feature/fase-5,
+      ]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -71,7 +78,7 @@ jobs:
           supabase db reset --no-seed
           supabase migration list
 
-      - name: Validate Supabase authorization, audit and phase 04 SQL checks
+      - name: Validate Supabase authorization, audit and catalog SQL checks
         run: bash scripts/check-phase02-supabase.sh
 
       - name: Validate phase 02 schema foundation
@@ -117,14 +124,14 @@ jobs:
       - name: E2E and accessibility tests
         run: pnpm test:smoke
 
-      - name: E2E authentication, onboarding, branch settings and context on isolated Supabase
+      - name: E2E authentication, branch settings and catalog on isolated Supabase
         run: |
           status="$(supabase status -o json)"
           export SUPABASE_URL="$(jq -er '.API_URL' <<< "$status")"
           export SUPABASE_PUBLISHABLE_KEY="$(jq -er '.PUBLISHABLE_KEY' <<< "$status")"
           export TAVORA_MAILPIT_URL="$(jq -er '.MAILPIT_URL' <<< "$status")"
           export TAVORA_AUTH_ORIGIN=http://127.0.0.1:3000
-          pnpm test:smoke auth.spec.ts onboarding.spec.ts branch-context.spec.ts
+          pnpm test:smoke auth.spec.ts onboarding.spec.ts branch-context.spec.ts catalog-drafts.spec.ts
 
       - name: Stop isolated Supabase stack
         if: always()
