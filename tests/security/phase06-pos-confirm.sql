@@ -84,6 +84,13 @@ BEGIN
   IF api.confirm_pos_order(tenant,branch,first_order,1,key) IS DISTINCT FROM expected THEN
     RAISE EXCEPTION 'Stocked order did not commit confirmation';
   END IF;
+  IF NOT EXISTS (
+    SELECT FROM api.pos_recent_orders(tenant,branch) r
+    WHERE r.id=first_order AND r.status='confirmed' AND r.folio='POS-1'
+  ) OR api.pos_order_detail(tenant,branch,first_order)->>'folio' IS DISTINCT FROM 'POS-1' THEN
+    RAISE EXCEPTION 'The confirmed POS order or its folio could not be reopened';
+  END IF;
+
   -- AT-X02 is checked against the same committed result, including persistent effect counts below.
   FOR attempt IN 1..20 LOOP
     IF api.confirm_pos_order(tenant,branch,first_order,1,key) IS DISTINCT FROM expected THEN
@@ -116,6 +123,10 @@ SET LOCAL request.jwt.claims = :'catalog_claims_b';
 SET LOCAL ROLE authenticated;
 DO $$
 BEGIN
+  IF api.pos_order_detail(current_setting('test.confirm_tenant')::uuid,
+    current_setting('test.confirm_branch')::uuid,current_setting('test.confirm_order')::uuid) IS NOT NULL THEN
+    RAISE EXCEPTION 'The second identity could read a confirmed order';
+  END IF;
   BEGIN
     PERFORM api.confirm_pos_order(current_setting('test.confirm_tenant')::uuid,
       current_setting('test.confirm_branch')::uuid,current_setting('test.confirm_order')::uuid,1,

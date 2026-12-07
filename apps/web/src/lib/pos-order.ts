@@ -31,4 +31,12 @@ export const storedOrder = quoteInputs.extend({
     .array(),
 });
 
+export const orderDetails = z.discriminatedUnion('status', [
+  storedOrder,
+  storedOrder.extend({
+    status: z.literal('confirmed'),
+    folio: z.string().min(1),
+  }),
+]);
+
 export type PosDraftEdit = { id: string; version: string };

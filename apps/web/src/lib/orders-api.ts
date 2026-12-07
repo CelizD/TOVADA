@@ -5,7 +5,12 @@ import { apiError } from './api-error';
 import { activeAuth } from './auth';
 import { applicationOrigin } from './auth-config';
 import { draftLine } from './pos-cart';
-import { storedOrder } from './pos-order';
+import {
+  confirmationCommand,
+  confirmSavedOrder,
+  orderVersion as version,
+} from './order-confirmation';
+import { orderDetails } from './pos-order';
 
 const currency = z.enum(['MXN', 'USD']);
 const uuid = z.uuid().transform((id) => id.toLowerCase());
@@ -26,14 +31,9 @@ const edit = z.strictObject({
 });
 const scopeSchema = z.object({ p_tenant_id: uuid, p_branch_id: uuid });
 type Scope = z.infer<typeof scopeSchema>;
-type Permission = 'orders.read' | 'orders.create';
+type Permission = 'orders.read' | 'orders.create' | 'orders.confirm';
 type DatabaseError = { code: string; message: string };
 
-const version = z
-  .string()
-  .regex(/^[1-9][0-9]*$/)
-  .transform(Number)
-  .pipe(z.number().int().positive());
 const time = z.iso.datetime({ offset: true });
 const cursored = z.object({ id: uuid, at: time });
 const listRow = z.object({
@@ -103,7 +103,7 @@ async function authorize(
     p_branch_id: request.headers.get('X-Branch-Id'),
   });
   if (!scope.success) return apiError('VALIDATION_FAILED', requestId);
-  if (permission === kind.write) {
+  if (permission !== kind.read) {
     const origin = applicationOrigin();
     if (!origin) return apiError('DEPENDENCY_UNAVAILABLE', requestId);
     if (request.headers.get('Origin') !== origin)
@@ -258,20 +258,23 @@ export async function orderDetail(request: Request, rawId: string) {
   const authorized = await authorize(request, requestId, kind.read, true);
   if (authorized instanceof Response) return authorized;
   const { api, scope } = authorized;
-  const { data, error } = await api.rpc('pos_order_draft', {
+  const { data, error } = await api.rpc('pos_order_detail', {
     ...scope,
     p_order_id: id.data,
   });
   if (error) return databaseFailure(error, requestId);
   if (data === null) return apiError('NOT_FOUND', requestId);
-  const draft = storedOrder.extend({ version }).safeParse(data);
-  if (!draft.success) return apiError('DEPENDENCY_UNAVAILABLE', requestId);
+  const draft = orderDetails.safeParse(data);
+  const revision = version.safeParse(draft.data?.version);
+  if (!draft.success || !revision.success)
+    return apiError('DEPENDENCY_UNAVAILABLE', requestId);
   const { lines: quoted, currency: unit, ...order } = draft.data;
   try {
     const totals = quoteCart(unit, quoted);
     return success(
       {
         ...order,
+        version: revision.data,
         currency: unit,
         subtotal: totals.subtotal,
         tax: totals.tax,
@@ -347,4 +350,40 @@ export async function editOrder(request: Request, rawId: string) {
         requestId,
       )
     : apiError('DEPENDENCY_UNAVAILABLE', requestId);
+}
+
+export async function confirmOrder(request: Request, rawId: string) {
+  const requestId = requestIdFor(request);
+  const id = uuid.safeParse(rawId);
+  if (!id.success) return apiError('NOT_FOUND', requestId);
+  const authorized = await authorize(
+    request,
+    requestId,
+    'orders.confirm',
+    true,
+  );
+  if (authorized instanceof Response) return authorized;
+  const key = uuid.safeParse(request.headers.get('Idempotency-Key'));
+  if (!key.success) return apiError('VALIDATION_FAILED', requestId);
+  const body = await readJson(request, requestId);
+  if (body.error) return body.error;
+  const command = confirmationCommand.safeParse(body.data);
+  if (!command.success) return apiError('VALIDATION_FAILED', requestId);
+  const result = await confirmSavedOrder(
+    authorized.api,
+    authorized.scope,
+    id.data,
+    command.data.expectedVersion,
+    key.data,
+  );
+  if (result.error) return apiError(result.error, requestId);
+  return Response.json(
+    { ...result.data, requestId },
+    {
+      headers: {
+        'Cache-Control': 'private, no-store',
+        'X-Request-Id': requestId,
+      },
+    },
+  );
 }

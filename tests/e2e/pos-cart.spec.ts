@@ -1,14 +1,18 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { expect, test } from '@playwright/test';
 
 const api = process.env.SUPABASE_URL;
 const apikey = process.env.SUPABASE_PUBLISHABLE_KEY;
+const stockDb = process.env.TAVORA_E2E_DB_URL;
+const execFileAsync = promisify(execFile);
 
 test('quotes a published variant and retrieves a saved POS draft', async ({
   page,
   request,
 }) => {
   test.skip(!api || !apikey, 'Requires isolated Supabase');
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const suffix = crypto.randomUUID().slice(0, 12);
   const email = `pos-quote-${suffix}@example.test`;
   const password = 'Tavora-Pos-Draft-2026!';
@@ -158,7 +162,7 @@ test('quotes a published variant and retrieves a saved POS draft', async ({
     page.getByRole('list', { name: 'Partidas guardadas' }),
   ).toContainText('Latte · Grande × 2');
   await page
-    .getByRole('link', { name: 'Volver a los borradores recientes' })
+    .getByRole('link', { name: 'Volver a los pedidos recientes' })
     .click();
   const saved = (await rpc('pos_order_drafts', branch)) as { id: string }[];
   expect(saved).toHaveLength(1);
@@ -338,4 +342,173 @@ test('quotes a published variant and retrieves a saved POS draft', async ({
       })
     ).status(),
   ).toBe(422);
+
+  if (!stockDb) return;
+  const db = new URL(stockDb);
+  if (
+    !['127.0.0.1', 'localhost'].includes(db.hostname) ||
+    !['127.0.0.1', 'localhost'].includes(new URL(api!).hostname)
+  )
+    throw new Error('Stock fixtures require a local Supabase stack');
+
+  const bottle = await rpc('create_catalog_item', {
+    ...tenant,
+    p_kind: 'products',
+    p_name: 'Agua E2E',
+    p_parent_id: category,
+    p_sku: 'BOTELLA',
+    p_type: 'stocked',
+  });
+  const bottleVariant = (await rpc('create_catalog_item', {
+    ...tenant,
+    p_kind: 'variants',
+    p_name: 'Botella',
+    p_parent_id: bottle,
+    p_sku: 'BOTELLA-G',
+  })) as string;
+  const bottleStart = new Date(Date.now() + 4500).toISOString();
+  await rpc('schedule_variant_revision', {
+    ...tenant,
+    p_variant_id: bottleVariant,
+    p_branch_id: null,
+    p_expected_version: 1,
+    p_effective_at: bottleStart,
+    p_currency: 'MXN',
+    p_amount: '20.00',
+  });
+  await rpc('schedule_variant_revision', {
+    ...branch,
+    p_variant_id: bottleVariant,
+    p_expected_version: 2,
+    p_effective_at: bottleStart,
+    p_channel: 'pos',
+    p_enabled: true,
+  });
+  await expect
+    .poll(
+      async () =>
+        (
+          await call('publish_variant', {
+            ...branch,
+            p_variant_id: bottleVariant,
+            p_expected_version: 3,
+            p_tax_rule: rule,
+            p_channel: 'pos',
+          })
+        ).status(),
+      { timeout: 15_000 },
+    )
+    .toBe(200);
+  try {
+    await execFileAsync('psql', [
+      stockDb,
+      '-v',
+      'ON_ERROR_STOP=1',
+      '-v',
+      'tenant=' + company.tenantId,
+      '-v',
+      'branch=' + company.branchId,
+      '-v',
+      'variant=' + bottleVariant,
+      '-f',
+      'tests/integration/pos-stock-fixture.sql',
+    ]);
+  } catch {
+    throw new Error('Unable to seed the disposable POS stock fixture');
+  }
+
+  function writeKey() {
+    return { ...write, 'Idempotency-Key': crypto.randomUUID() };
+  }
+
+  async function stockDraft() {
+    const response = await page.request.post(path, {
+      headers: writeKey(),
+      data: {
+        ...data,
+        lines: [
+          {
+            id: crypto.randomUUID(),
+            variantId: bottleVariant,
+            quantity: '1',
+            modifierIds: [],
+          },
+        ],
+      },
+    });
+    expect(response.status(), await response.text()).toBe(201);
+    return ((await response.json()) as { data: { id: string } }).data.id;
+  }
+
+  function confirmUrl(id: string) {
+    return path + '/' + id + '/confirm';
+  }
+
+  const apiOrder = await stockDraft();
+  const confirmHeaders = writeKey();
+  const command = { expectedVersion: 1 };
+  const forged = await page.request.post(confirmUrl(apiOrder), {
+    headers: { ...confirmHeaders, Origin: 'https://example.test' },
+    data: command,
+  });
+  expect(forged.status()).toBe(403);
+  const wrongBranch = await page.request.post(confirmUrl(apiOrder), {
+    headers: { ...confirmHeaders, ...otherHeaders },
+    data: command,
+  });
+  expect(wrongBranch.status()).toBe(404);
+  const confirmation = await page.request.post(confirmUrl(apiOrder), {
+    headers: confirmHeaders,
+    data: command,
+  });
+  expect(confirmation.status(), await confirmation.text()).toBe(200);
+  const receipt = {
+    orderId: apiOrder,
+    status: 'confirmed',
+    version: 2,
+    requestId: headers['X-Request-Id'],
+  };
+  expect(await confirmation.json()).toEqual(receipt);
+  const confirmationRetry = await page.request.post(confirmUrl(apiOrder), {
+    headers: confirmHeaders,
+    data: command,
+  });
+  expect(await confirmationRetry.json()).toEqual(receipt);
+  const rejectedEdit = await page.request.patch(path + '/' + apiOrder, {
+    headers: writeKey(),
+    data: change,
+  });
+  expect(rejectedEdit.status()).toBe(404);
+  const confirmedDetail = await page.request.get(path + '/' + apiOrder, {
+    headers,
+  });
+  expect((await confirmedDetail.json()).data).toMatchObject({
+    id: apiOrder,
+    status: 'confirmed',
+    folio: 'POS-1',
+    total: '23.20',
+  });
+
+  const browserOrder = await stockDraft();
+  await page.goto('/pos?pedido=' + browserOrder);
+  await page.getByText('Confirmar pedido', { exact: true }).click();
+  await page.getByRole('button', { name: 'Confirmar y reservar' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Pedido confirmado' }),
+  ).toBeVisible();
+  await expect(page.getByText('Folio POS-2', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Folio POS-2', { exact: true })).toBeVisible();
+
+  const competitors = [await stockDraft(), await stockDraft()];
+  const results = await Promise.all(
+    competitors.map((id) =>
+      page.request.post(confirmUrl(id), { headers: writeKey(), data: command }),
+    ),
+  );
+  expect(results.map((response) => response.status()).sort()).toEqual([
+    200, 409,
+  ]);
+  const conflict = results.find((response) => response.status() === 409);
+  expect((await conflict?.json())?.code).toBe('STOCK_CONFLICT');
 });

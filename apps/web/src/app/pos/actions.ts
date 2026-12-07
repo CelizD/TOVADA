@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { activeAuth } from '../../lib/auth';
 import { currentBranchContext } from '../../lib/branch-context';
+import { confirmSavedOrder, orderVersion } from '../../lib/order-confirmation';
 import { draftCart } from '../../lib/pos-cart';
 
 import { quoteInputs, type PosDraftEdit } from '../../lib/pos-order';
@@ -157,4 +158,66 @@ export async function savePosOrderDraft(
     error:
       'No se pudo verificar el guardado. Puedes reintentar con este carrito.',
   };
+}
+
+export async function confirmPosOrder(
+  tenant: string,
+  branch: string,
+  order: PosDraftEdit,
+  _previous: { error: string } | null,
+  form: FormData,
+): Promise<{ error: string }> {
+  const operation = z.uuid().safeParse(form.get('key'));
+  const version = orderVersion.safeParse(order.version);
+  if (!operation.success || !version.success)
+    return { error: 'Actualiza el pedido antes de confirmar.' };
+
+  const auth = await activeAuth();
+  if (!auth) return { error: 'Vuelve a iniciar sesión para confirmar.' };
+  const context = await currentBranchContext(auth);
+  if (
+    context.status !== 'selected' ||
+    context.branch.tenant_id !== tenant ||
+    context.branch.branch_id !== branch
+  )
+    return { error: 'La sucursal activa cambió. Vuelve al punto de venta.' };
+
+  const result = await confirmSavedOrder(
+    auth.client.schema('api'),
+    { p_tenant_id: tenant, p_branch_id: branch },
+    order.id,
+    version.data,
+    operation.data,
+  );
+  if (result.data) {
+    revalidatePath('/pos');
+    redirect('/pos?pedido=' + order.id);
+  }
+
+  switch (result.error) {
+    case 'FORBIDDEN':
+      return { error: 'No tienes permiso para confirmar en esta sucursal.' };
+    case 'STOCK_CONFLICT':
+      return {
+        error:
+          'Revisa las existencias y que cada partida tenga un saldo de reventa asignado en esta sucursal.',
+      };
+    case 'PRICE_CHANGED':
+      return {
+        error:
+          'Cambió el precio o la disponibilidad. Edita y guarda el borrador antes de confirmar.',
+      };
+    case 'VERSION_CONFLICT':
+    case 'INVALID_STATE':
+    case 'NOT_FOUND':
+      return {
+        error:
+          'El pedido cambió. Consulta su estado vigente antes de reintentar.',
+      };
+    default:
+      return {
+        error:
+          'No se pudo verificar la confirmación. Puedes reintentar desde este pedido.',
+      };
+  }
 }

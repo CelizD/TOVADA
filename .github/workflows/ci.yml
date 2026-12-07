@@ -145,6 +145,7 @@ jobs:
           export SUPABASE_PUBLISHABLE_KEY="$(jq -er '.PUBLISHABLE_KEY' <<< "$status")"
           export TAVORA_MAILPIT_URL="$(jq -er '.MAILPIT_URL' <<< "$status")"
           export TAVORA_AUTH_ORIGIN=http://127.0.0.1:3000
+          export TAVORA_E2E_DB_URL="$(jq -er '.DB_URL' <<< "$status")"
           export TAVORA_ORDER_CURSOR_SECRET="$(openssl rand -hex 32)"
           pnpm test:smoke auth.spec.ts onboarding.spec.ts branch-context.spec.ts catalog-drafts.spec.ts pos-cart.spec.ts
 

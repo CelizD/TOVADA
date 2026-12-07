@@ -2,12 +2,14 @@ import { quoteCart } from '@tavora/domain';
 import Link from 'next/link';
 import { z } from 'zod';
 import type { activeAuth } from '../../lib/auth';
-import { storedOrder } from '../../lib/pos-order';
+import { orderDetails } from '../../lib/pos-order';
+import { ConfirmOrder } from './confirm-order';
 
-const draftSummary = z.object({
+const orderSummary = z.object({
   id: z.uuid(),
   business_date: z.iso.date(),
-  status: z.literal('draft'),
+  status: z.enum(['draft', 'confirmed']),
+  folio: z.string().nullable(),
 });
 
 export async function PosOrderHistory({
@@ -38,23 +40,29 @@ export async function PosOrderHistory({
   if (order !== undefined) {
     const id = z.uuid().safeParse(order);
     const response = id.success
-      ? await api.rpc('pos_order_draft', { ...scope, p_order_id: id.data })
+      ? await api.rpc('pos_order_detail', { ...scope, p_order_id: id.data })
       : null;
-    const draft = storedOrder.safeParse(response?.data);
-    const editable =
-      draft.success &&
-      (
-        await api.rpc('has_permission', {
-          ...scope,
-          p_permission: 'orders.create',
-        })
-      ).data === true;
+    const draft = orderDetails.safeParse(response?.data);
+    const access =
+      draft.data?.status === 'draft'
+        ? await Promise.all(
+            ['orders.create', 'orders.confirm'].map((permission) =>
+              api.rpc('has_permission', { ...scope, p_permission: permission }),
+            ),
+          )
+        : [];
+    const editable = access[0]?.data === true;
+    const confirmable = editable && access[1]?.data === true;
     return (
       <section className="space-y-3">
         <Link className="underline" href="/pos">
-          Volver a los borradores recientes
+          Volver a los pedidos recientes
         </Link>
-        <h2>Pedido borrador</h2>
+        <h2>
+          {draft.data?.status === 'confirmed'
+            ? 'Pedido confirmado'
+            : 'Pedido borrador'}
+        </h2>
         {response?.error ? (
           <p role="alert">No se pudo consultar el borrador.</p>
         ) : !draft.success ? (
@@ -62,6 +70,14 @@ export async function PosOrderHistory({
         ) : (
           <>
             <DraftDetails draft={draft.data} />
+            {confirmable && (
+              <ConfirmOrder
+                key={draft.data.id + ':' + draft.data.version}
+                tenant={tenant}
+                branch={branch}
+                order={{ id: draft.data.id, version: draft.data.version }}
+              />
+            )}
             {editable && (
               <Link
                 className="underline"
@@ -76,11 +92,11 @@ export async function PosOrderHistory({
     );
   }
 
-  const response = await api.rpc('pos_order_drafts', scope);
-  const rows = draftSummary.array().safeParse(response.data);
+  const response = await api.rpc('pos_recent_orders', scope);
+  const rows = orderSummary.array().safeParse(response.data);
   return (
     <section className="space-y-3">
-      <h2>Pedidos borrador recientes</h2>
+      <h2>Pedidos recientes</h2>
       {response.error || !rows.success ? (
         <p role="alert">No se pudieron consultar los borradores.</p>
       ) : rows.data.length ? (
@@ -88,19 +104,20 @@ export async function PosOrderHistory({
           {rows.data.map((row) => (
             <li key={row.id}>
               <Link className="underline" href={`/pos?pedido=${row.id}`}>
-                {row.business_date} · {row.id}
+                {row.business_date} · {row.folio ?? row.id} ·{' '}
+                {row.status === 'confirmed' ? 'Confirmado' : 'Borrador'}
               </Link>
             </li>
           ))}
         </ul>
       ) : (
-        <p>La sucursal aún no tiene pedidos borrador.</p>
+        <p>La sucursal aún no tiene pedidos.</p>
       )}
     </section>
   );
 }
 
-function DraftDetails({ draft }: { draft: z.infer<typeof storedOrder> }) {
+function DraftDetails({ draft }: { draft: z.infer<typeof orderDetails> }) {
   let totals;
   try {
     totals = quoteCart(draft.currency, draft.lines);
@@ -112,6 +129,7 @@ function DraftDetails({ draft }: { draft: z.infer<typeof storedOrder> }) {
       <p>
         {draft.id} · {draft.businessDate} · Versión {draft.version}
       </p>
+      {draft.status === 'confirmed' && <p>Folio {draft.folio}</p>}
       <ul aria-label="Partidas guardadas" className="grid gap-2">
         {draft.lines.map((line, index) => (
           <li key={line.id}>
