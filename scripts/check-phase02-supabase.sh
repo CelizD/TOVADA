@@ -147,11 +147,19 @@ source scripts/check-phase03-permissions.sh
 onboarding_claims="$(node -e 'const jwt = require("node:fs").readFileSync(0, "utf8").trim(); process.stdout.write(Buffer.from(jwt.split(".")[1], "base64url").toString("utf8"))' <<<"$token_a")"
 psql "$db_url" -v ON_ERROR_STOP=1 -v onboarding_claims="$onboarding_claims" \
   -f tests/security/phase04-onboarding-rollback.sql
-unset onboarding_claims
 echo 'RD-04.01: late provisioning failure rolled back company, receipt and audit state'
 
 psql "$db_url" -v ON_ERROR_STOP=1 -f tests/security/phase04-operating-date.sql
 echo 'RD-04.02: cutoff, daylight saving and branch settings grants verified'
+
+psql "$db_url" -v ON_ERROR_STOP=1 -v audit_claims="$onboarding_claims" \
+  -f tests/security/phase04-configuration-audit.sql
+unset onboarding_claims
+jq -n --arg revision "${GITHUB_SHA:-$(git rev-parse HEAD)}" \
+  '{revision:$revision,environment:"disposable-supabase",actorAndScope:"passed",
+    redaction:"passed",appendOnly:"passed",atomicRollback:"passed",realChangesOnly:"passed"}' \
+  > security-evidence/configuration-audit.json
+echo 'RD-04.04: branch configuration audit, redaction and atomic rollback verified'
 
 jq -n \
   --arg cli "$(supabase --version)" \
