@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { startTransition, useActionState, useState } from 'react';
 import {
   catalogSections,
   type CatalogItem,
@@ -114,7 +114,15 @@ export function CatalogDraftForm({
   );
   const saved = result?.savedId;
   return (
-    <form action={submit} className="grid max-w-md gap-3">
+    <form
+      action={submit}
+      className="grid max-w-md gap-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        startTransition(() => submit(data));
+      }}
+    >
       <fieldset disabled={pending} className="grid gap-3">
         <legend className="font-semibold">{catalogSections[kind].label}</legend>
         <CatalogFields key={saved} kind={kind} parents={parents} />

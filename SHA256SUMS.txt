@@ -22,7 +22,7 @@ cab921cdc7f20bcf3e486af1831862ca48615f6f963c83d401fa28909c1d0967 *apps/web/src/a
 48bba5d52a8cc76da75e1c3aff209fb1e4d3f706c006a3df37c153236b9dfad3 *apps/web/src/app/auth/page.tsx
 cab0d248aaf4a16ee4fbe82205ddbfb7fc777fa04676968d1ca8bf3682d619e8 *apps/web/src/app/auth/reset/page.tsx
 40a7661638e61c6d2387478720e25aa689e075eda6961065efa08cd4ef7e5e57 *apps/web/src/app/catalog/[kind]/actions.ts
-3f4713b109bfd2037a4485e9b94d6703d974a56b0a484d8c68908ef8b857ba96 *apps/web/src/app/catalog/[kind]/form.tsx
+c5f5e59de45dcb7894145eb5435daeed0e869b88df92b7515254a809c6cca425 *apps/web/src/app/catalog/[kind]/form.tsx
 2b22c882b26bb12d825c2d072dc75e5060ac1ff4d3239ab6e06db244d7f429ae *apps/web/src/app/catalog/[kind]/page.tsx
 4ce195e343eae5546dc5b01baf07468ee83a8dbf48f6ada5ab359d29e2be6424 *apps/web/src/app/contexto/actions.ts
 e9547b9d4cb28ed0445a88e1f3e08fa8c92112d4471e347e8eda8fae375ebb5a *apps/web/src/app/contexto/form.tsx
