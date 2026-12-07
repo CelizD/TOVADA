@@ -21,8 +21,8 @@ cab921cdc7f20bcf3e486af1831862ca48615f6f963c83d401fa28909c1d0967 *apps/web/src/a
 685f6c4bcec815ce970f665b00babb19077efa36a4ff62ae09ba7e0eb53bc55f *apps/web/src/app/auth/mfa-form.tsx
 48bba5d52a8cc76da75e1c3aff209fb1e4d3f706c006a3df37c153236b9dfad3 *apps/web/src/app/auth/page.tsx
 cab0d248aaf4a16ee4fbe82205ddbfb7fc777fa04676968d1ca8bf3682d619e8 *apps/web/src/app/auth/reset/page.tsx
-b1270cec4ef65d2bebf494d81310398548455f4c84bd73fa6c280f03293a1786 *apps/web/src/app/catalog/[kind]/actions.ts
-fed8ccd10d3c74594e787c2909d624e7997fc64cda1c71848ab74afa5a2d0506 *apps/web/src/app/catalog/[kind]/form.tsx
+40a7661638e61c6d2387478720e25aa689e075eda6961065efa08cd4ef7e5e57 *apps/web/src/app/catalog/[kind]/actions.ts
+3f4713b109bfd2037a4485e9b94d6703d974a56b0a484d8c68908ef8b857ba96 *apps/web/src/app/catalog/[kind]/form.tsx
 2b22c882b26bb12d825c2d072dc75e5060ac1ff4d3239ab6e06db244d7f429ae *apps/web/src/app/catalog/[kind]/page.tsx
 4ce195e343eae5546dc5b01baf07468ee83a8dbf48f6ada5ab359d29e2be6424 *apps/web/src/app/contexto/actions.ts
 e9547b9d4cb28ed0445a88e1f3e08fa8c92112d4471e347e8eda8fae375ebb5a *apps/web/src/app/contexto/form.tsx
@@ -178,7 +178,7 @@ c76f049dc4b4797ac649ffed84c29b4ff7cbee669a13209f15b1ea8964fb949e *supabase/migra
 c3e72c9a1c265438c608c1a690b92bf64f15a9b5b42fe883cc2a0fe4bdc2153c *tests/e2e/accessibility.spec.ts
 1a9127f73d4d465db3d464d063dcaddf680563424416224db6feb746de0a1b08 *tests/e2e/auth.spec.ts
 619edc1db758c22c795fa6673aaad158fa316dd70187be1dd21bdb8b3c8dce21 *tests/e2e/branch-context.spec.ts
-f3892beb8fc95be722b9960677f59e0de5be3822595a9538ec32544e2989366a *tests/e2e/catalog-drafts.spec.ts
+364f136193de819047ca05ad1718a194eacf61d4ee3579f29b38b8a84cb54a8a *tests/e2e/catalog-drafts.spec.ts
 f956605ea669dc952d95930ec1cd85cc9ae0b661625764b9074ec3cb74725f30 *tests/e2e/onboarding.spec.ts
 b6624dcb97c301b3dbc7bc581250925a30d36813db8ce6a3ec557778b0277e9a *tests/e2e/smoke.spec.ts
 1ceff04e774c5d5317d642e515e28a3f46c290a704fa5922b648578fec174146 *tests/integration/README.md

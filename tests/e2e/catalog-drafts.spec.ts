@@ -90,6 +90,12 @@ test('creates catalog drafts and rejects a SKU already used by a product', async
   await expect(main.getByRole('alert')).toHaveText(
     'Ese SKU ya está reservado en esta empresa.',
   );
+  await expect(
+    main.getByRole('textbox', { name: 'Nombre', exact: true }),
+  ).toHaveValue('Grande');
+  await expect(
+    main.getByRole('combobox', { name: 'Producto', exact: true }),
+  ).not.toHaveValue('');
   await main.getByRole('textbox', { name: 'SKU' }).fill('latte-g');
   await submit.click();
   await expect(main.getByText('Grande · LATTE-G · Borrador')).toBeVisible();

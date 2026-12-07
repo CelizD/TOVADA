@@ -14,34 +14,33 @@ const catalogInput = z.object({
   description: z.string().trim().max(500),
 });
 
-type Draft = { [Field in keyof z.infer<typeof catalogInput>]: string };
-export type CatalogResult =
-  | { error: string; values: Draft }
-  | { saved: true }
-  | null;
+export type CatalogResult = {
+  error?: string;
+  savedId?: string;
+} | null;
 
 export async function createCatalogItem(
   kind: CatalogKind,
   tenantId: string,
-  _previous: CatalogResult,
+  previous: CatalogResult,
   form: FormData,
 ): Promise<CatalogResult> {
-  const values = {
-    name: String(form.get('name') ?? '').slice(0, 101),
-    parentId: String(form.get('parentId') ?? '').slice(0, 37),
-    sku: String(form.get('sku') ?? '').slice(0, 65),
-    type: String(form.get('type') ?? '').slice(0, 9),
-    description: String(form.get('description') ?? '').slice(0, 501),
-  };
-  const input = catalogInput.safeParse(values);
+  const fail = (error: string): CatalogResult => ({ ...previous, error });
+  const input = catalogInput.safeParse({
+    name: form.get('name'),
+    parentId: form.get('parentId') ?? '',
+    sku: form.get('sku') ?? '',
+    type: form.get('type') ?? '',
+    description: form.get('description') ?? '',
+  });
   if (!catalogKind.safeParse(kind).success || !input.success) {
-    return { error: 'Revisa los campos del formulario.', values };
+    return fail('Revisa los campos del formulario.');
   }
   const auth = await activeAuth();
-  if (!auth) return { error: 'Vuelve a iniciar sesión para guardar.', values };
+  if (!auth) return fail('Vuelve a iniciar sesión para guardar.');
   const context = await currentBranchContext(auth);
   if (context.status !== 'selected' || context.branch.tenant_id !== tenantId) {
-    return { error: 'La empresa activa cambió. Recarga la página.', values };
+    return fail('La empresa activa cambió. Recarga la página.');
   }
 
   const { name, parentId, sku, type, description } = input.data;
@@ -57,24 +56,17 @@ export async function createCatalogItem(
       p_description: description || null,
     });
   if (error?.code === 'PT409')
-    return { error: 'Ese SKU ya está reservado en esta empresa.', values };
+    return fail('Ese SKU ya está reservado en esta empresa.');
   if (error?.code === 'PT422')
-    return {
-      error: 'Revisa el SKU o el registro del que depende este borrador.',
-      values,
-    };
+    return fail('Revisa el SKU o el registro del que depende este borrador.');
   if (error?.code === '42501')
-    return {
-      error: 'Tu sesión o permisos cambiaron. Vuelve a Mi cuenta.',
-      values,
-    };
-  if (error || !z.uuid().safeParse(data).success)
-    return {
-      error:
-        'No se pudo confirmar el guardado. Consulta la lista antes de reintentar.',
-      values,
-    };
+    return fail('Tu sesión o permisos cambiaron. Vuelve a Mi cuenta.');
+  const item = z.uuid().safeParse(data);
+  if (error || !item.success)
+    return fail(
+      'No se pudo confirmar el guardado. Consulta la lista antes de reintentar.',
+    );
 
   revalidatePath(`/catalog/${kind}`);
-  return { saved: true };
+  return { savedId: item.data };
 }
