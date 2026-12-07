@@ -3,7 +3,8 @@
 - Fase 00: diseño aprobado; auditoría exhaustiva pendiente.
 - Fase 01: candidato de cierre técnico; aprobación formal pendiente.
 - Fase 02: integrada en `main` por el [PR #2](https://github.com/CelizD/TOVADA/pull/2).
-- Fase 03: cierre técnico verificado. RD-03.01 a RD-03.04, revocación y AT-X12 aprobados en [CI #55](https://github.com/CelizD/TOVADA/actions/runs/47737898031). El [acta de cierre](phase-03-closure.md) registra la evidencia y las condiciones de integración a `main`.
+- Fase 03: integrada en `main` por el [PR #3](https://github.com/CelizD/TOVADA/pull/3). Ver [acta de cierre](phase-03-closure.md).
+- Fase 04: RD-04.01–04 verificados en `feature/fase-4`. El [acta de cierre](phase-04-closure.md) reúne las pruebas. Integración a `main` pendiente.
 
 Validación de fase 02 en `main` por [CI #50](https://github.com/CelizD/TOVADA/actions/runs/47731744808), commit `773d9ea3662fd0ff2399c78e0071e6ee4ed7d7ca`.
 

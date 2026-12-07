@@ -50,6 +50,17 @@ export default async function AuthPage({
             <>
               <h1>Sesión activa</h1>
               <p>{auth.user.email}</p>
+              <nav className="flex flex-wrap gap-4" aria-label="Empresa">
+                <Link className="underline" href="/onboarding">
+                  Dar de alta una empresa
+                </Link>
+                <Link className="underline" href="/contexto">
+                  Elegir empresa y sucursal
+                </Link>
+                <Link className="underline" href="/settings/branches">
+                  Configuración de sucursales
+                </Link>
+              </nav>
               {verified ? (
                 <p>Autenticación de dos factores activa.</p>
               ) : (

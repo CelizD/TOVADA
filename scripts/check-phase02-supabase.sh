@@ -84,6 +84,15 @@ assert_json "$a_branch_b" 'length == 0' 'AT-X01 blocks tenant B branch ID for us
 assert_json "$b_tenants" 'length == 1 and .[0].slug == "auth-data-b"' 'Auth B tenant visibility'
 assert_json "$b_branches" 'length == 1 and .[0].code == "B1"' 'Auth B assigned branch only'
 
+a_contexts="$(get_api "$token_a" 'my_branch_contexts?select=tenant_name,branch_code')"
+b_contexts="$(get_api "$token_b" 'my_branch_contexts?select=tenant_name,branch_code')"
+a_wrong_branch="$(get_api "$token_a" 'my_branch_contexts?tenant_id=eq.10000000-0000-4000-8000-000000000001&branch_id=eq.30000000-0000-4000-8000-000000000002')"
+a_wrong_pair="$(get_api "$token_a" 'my_branch_contexts?tenant_id=eq.10000000-0000-4000-8000-000000000001&branch_id=eq.30000000-0000-4000-8000-000000000003')"
+assert_json "$a_contexts" 'length == 1 and .[0].tenant_name == "Tenant A" and .[0].branch_code == "A1"' 'RD-04.03 shows only the assigned context'
+assert_json "$b_contexts" 'length == 1 and .[0].tenant_name == "Tenant B" and .[0].branch_code == "B1"' 'RD-04.03 isolates the second company'
+assert_json "$a_wrong_branch" 'length == 0' 'AT-32 denies an unassigned branch in the same company'
+assert_json "$a_wrong_pair" 'length == 0' 'RD-04.03 denies a branch paired with a different company'
+
 anon_body="$evidence_dir/anon.json"
 anon_status="$(curl --silent --show-error --output "$anon_body" --write-out '%{http_code}' \
   "$api_url/rest/v1/my_tenants?select=id" \
@@ -127,11 +136,30 @@ psql "$db_url" -v ON_ERROR_STOP=1 -c \
   "UPDATE core.memberships SET status='revoked' WHERE id='20000000-0000-4000-8000-000000000002'"
 b_after_revoke="$(get_api "$token_b" 'my_tenants?select=id')"
 assert_json "$b_after_revoke" 'length == 0' 'Membership revocation takes effect for an existing Auth token'
+b_contexts_after_revoke="$(get_api "$token_b" 'my_branch_contexts?select=branch_id')"
+assert_json "$b_contexts_after_revoke" 'length == 0' 'RD-04.03 invalidates a previously available context after revocation'
 
 # RD-03.02 reuses the two synthetic identities from this disposable stack.
 psql "$db_url" -v ON_ERROR_STOP=1 -c \
   "UPDATE core.memberships SET status='active' WHERE id='20000000-0000-4000-8000-000000000002'"
 source scripts/check-phase03-permissions.sh
+
+onboarding_claims="$(node -e 'const jwt = require("node:fs").readFileSync(0, "utf8").trim(); process.stdout.write(Buffer.from(jwt.split(".")[1], "base64url").toString("utf8"))' <<<"$token_a")"
+psql "$db_url" -v ON_ERROR_STOP=1 -v onboarding_claims="$onboarding_claims" \
+  -f tests/security/phase04-onboarding-rollback.sql
+echo 'RD-04.01: late provisioning failure rolled back company, receipt and audit state'
+
+psql "$db_url" -v ON_ERROR_STOP=1 -f tests/security/phase04-operating-date.sql
+echo 'RD-04.02: cutoff, daylight saving and branch settings grants verified'
+
+psql "$db_url" -v ON_ERROR_STOP=1 -v audit_claims="$onboarding_claims" \
+  -f tests/security/phase04-configuration-audit.sql
+unset onboarding_claims
+jq -n --arg revision "${GITHUB_SHA:-$(git rev-parse HEAD)}" \
+  '{revision:$revision,environment:"disposable-supabase",actorAndScope:"passed",
+    redaction:"passed",appendOnly:"passed",atomicRollback:"passed",realChangesOnly:"passed"}' \
+  > security-evidence/configuration-audit.json
+echo 'RD-04.04: branch configuration audit, redaction and atomic rollback verified'
 
 jq -n \
   --arg cli "$(supabase --version)" \

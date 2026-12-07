@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { activeAuth, authClient, recoveryRedirect } from '../../lib/auth';
+import { clearBranchContext } from '../../lib/branch-context';
 
 const emailSchema = z.string().trim().max(254).email();
 const existingPassword = z.string().min(1).max(256);
@@ -26,6 +27,7 @@ export async function login(form: FormData) {
   if (error || !data.user?.email_confirmed_at) {
     redirect('/auth?status=invalid');
   }
+  await clearBranchContext();
   redirect('/auth');
 }
 
@@ -33,6 +35,7 @@ export async function logout() {
   const client = await authClient();
   const result = await client?.auth.signOut({ scope: 'local' });
   if (!result || result.error) redirect('/auth?status=logout-error');
+  await clearBranchContext();
   redirect('/auth');
 }
 
@@ -49,6 +52,7 @@ export async function revokeAllSessions() {
   }
   const { error } = await auth.client.auth.signOut({ scope: 'global' });
   if (error) redirect('/auth?status=logout-error');
+  await clearBranchContext();
   redirect('/auth?status=revoked');
 }
 
