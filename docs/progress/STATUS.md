@@ -5,7 +5,7 @@
 - Fase 02: integrada en `main` por el [PR #2](https://github.com/CelizD/TOVADA/pull/2).
 - Fase 03: integrada en `main` por el [PR #3](https://github.com/CelizD/TOVADA/pull/3). Ver [acta de cierre](phase-03-closure.md).
 - Fase 04: integrada en `main` por el [PR #4](https://github.com/CelizD/TOVADA/pull/4), con [CI #70](https://github.com/CelizD/TOVADA/actions/runs/47779897471) aprobado. Ver [acta de cierre](phase-04-closure.md).
-- Fase 05: RD-05.01 validado en [CI #74](https://github.com/CelizD/TOVADA/actions/runs/47784871914), RD-05.02 en [CI #75](https://github.com/CelizD/TOVADA/actions/runs/47786241810) y las revisiones de precio y disponibilidad en [CI #76](https://github.com/CelizD/TOVADA/actions/runs/47787671452). Archivado, publicación y listas de precios en validación en `feature/fase-5`. Los casos de venta histórica, disponibilidad al confirmar y sustitución de ingredientes dependen de la integración con POS y recetas. Ver [guía de prueba](phase-05-catalog-modifiers.md) y [publicación y archivado](phase-05-catalog-lifecycle.md).
+- Fase 05: candidato de cierre técnico en [PR #5](https://github.com/CelizD/TOVADA/pull/5), con [CI #95](https://github.com/CelizD/TOVADA/actions/runs/47830414647) aprobado. Cierre definitivo pendiente de AT-08 a AT-11 según evidencia disponible. Ver [acta candidata](phase-05-closure.md).
 
 Validación de fase 02 en `main` por [CI #50](https://github.com/CelizD/TOVADA/actions/runs/47731744808), commit `773d9ea3662fd0ff2399c78e0071e6ee4ed7d7ca`.
 
