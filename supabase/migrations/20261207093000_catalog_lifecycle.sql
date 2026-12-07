@@ -159,6 +159,10 @@ REVOKE ALL ON FUNCTION api.change_catalog_lifecycle(uuid,text,uuid,bigint,text) 
 GRANT EXECUTE ON FUNCTION api.change_catalog_lifecycle(uuid,text,uuid,bigint,text) TO authenticated;
 
 -- Archived products retain revision history but cannot receive or resolve operating settings.
+GRANT tavora_catalog_writer TO postgres;
+GRANT CREATE ON SCHEMA catalog TO tavora_catalog_writer;
+SET ROLE tavora_catalog_writer;
+
 CREATE OR REPLACE FUNCTION catalog.schedule_variant_revision(
   p_tenant_id uuid, p_variant_id uuid, p_branch_id uuid, p_expected_version bigint,
   p_effective_at timestamptz, p_currency text, p_amount text, p_channel text, p_enabled boolean
@@ -235,6 +239,10 @@ EXCEPTION WHEN unique_violation THEN
   RAISE EXCEPTION 'catalog_revision_effective_conflict' USING ERRCODE = 'PT409';
 END;
 $$;
+
+RESET ROLE;
+REVOKE CREATE ON SCHEMA catalog FROM tavora_catalog_writer;
+REVOKE tavora_catalog_writer FROM postgres;
 
 CREATE OR REPLACE FUNCTION api.resolve_variant_settings(
   p_tenant_id uuid, p_variant_id uuid, p_branch_id uuid, p_currency text, p_channel text, p_at timestamptz
