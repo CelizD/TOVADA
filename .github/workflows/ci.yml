@@ -63,9 +63,7 @@ jobs:
           version: 3.5.0
 
       - name: Start isolated Supabase Auth and Data API
-        # PostgREST starts before project migrations create the custom `api` schema.
-        # The following reset creates it immediately; health is asserted by the HTTP tests.
-        run: supabase start --ignore-health-check --exclude realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+        run: supabase start --exclude realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 
       - name: Replay versioned Supabase migrations
         run: |

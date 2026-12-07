@@ -44,7 +44,7 @@ unset auth_a auth_b
 seed_sql="$evidence_dir/seed.sql"
 sed -e "s/__USER_A__/$user_a/g" -e "s/__USER_B__/$user_b/g" \
   tests/integration/supabase-auth-data-seed.sql > "$seed_sql"
-supabase db query --file "$seed_sql"
+psql "$db_url" -v ON_ERROR_STOP=1 -f "$seed_sql"
 rm -f "$seed_sql"
 
 get_api() {
@@ -123,7 +123,7 @@ if [[ "$write_status" =~ ^2 ]]; then
   exit 1
 fi
 
-supabase db query \
+psql "$db_url" -v ON_ERROR_STOP=1 -c \
   "UPDATE core.memberships SET status='revoked' WHERE id='20000000-0000-4000-8000-000000000002'"
 b_after_revoke="$(get_api "$token_b" 'my_tenants?select=id')"
 assert_json "$b_after_revoke" 'length == 0' 'Membership revocation takes effect for an existing Auth token'
