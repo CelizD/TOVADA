@@ -77,6 +77,9 @@ jobs:
           sudo -u postgres psql -v ON_ERROR_STOP=1 --single-transaction -d tavora_phase02_test < supabase/migrations/core-rls.sql.draft
           sudo -u postgres psql -v ON_ERROR_STOP=1 -d tavora_phase02_test < tests/security/core-rls.sql
 
+      - name: Validate phase 02 backup and restore isolation
+        run: bash scripts/check-phase02-restore.sh
+
       - name: TypeScript validation
         run: pnpm typecheck
 
