@@ -36,7 +36,10 @@ type Permission =
   | 'orders.read'
   | 'orders.create'
   | 'orders.confirm'
-  | 'payments.capture';
+  | 'payments.capture'
+  | 'refunds.request'
+  | 'refunds.approve'
+  | 'refunds.execute';
 type DatabaseError = { code: string; message: string };
 
 const time = z.iso.datetime({ offset: true });
@@ -52,7 +55,7 @@ const listRow = z.object({
 const maxBody = 256 * 1024;
 const kind = { read: 'orders.read', write: 'orders.create' } as const;
 
-function requestIdFor(request: Request) {
+export function requestIdFor(request: Request) {
   return (
     uuid.safeParse(request.headers.get('X-Request-Id')).data ??
     crypto.randomUUID()
@@ -79,7 +82,7 @@ function databaseFailure(error: DatabaseError, requestId: string) {
   }
 }
 
-function success(
+export function success(
   data: unknown,
   requestId: string,
   status = 200,
@@ -97,10 +100,10 @@ function success(
   );
 }
 
-async function authorize(
+export async function authorize(
   request: Request,
   requestId: string,
-  permission: Permission,
+  permission: Permission | null,
   hideScope: boolean,
 ) {
   const scope = scopeSchema.safeParse({
@@ -108,7 +111,7 @@ async function authorize(
     p_branch_id: request.headers.get('X-Branch-Id'),
   });
   if (!scope.success) return apiError('VALIDATION_FAILED', requestId);
-  if (permission !== kind.read) {
+  if (permission !== null && permission !== kind.read) {
     const origin = applicationOrigin();
     if (!origin) return apiError('DEPENDENCY_UNAVAILABLE', requestId);
     if (request.headers.get('Origin') !== origin)
@@ -126,17 +129,19 @@ async function authorize(
   if (branch.error) return apiError('DEPENDENCY_UNAVAILABLE', requestId);
   if (!branch.data)
     return apiError(hideScope ? 'NOT_FOUND' : 'FORBIDDEN', requestId);
-  const access = await api.rpc('has_permission', {
-    ...scope.data,
-    p_permission: permission,
-  });
-  if (access.error) return apiError('DEPENDENCY_UNAVAILABLE', requestId);
-  if (access.data !== true) return apiError('FORBIDDEN', requestId);
+  if (permission !== null) {
+    const access = await api.rpc('has_permission', {
+      ...scope.data,
+      p_permission: permission,
+    });
+    if (access.error) return apiError('DEPENDENCY_UNAVAILABLE', requestId);
+    if (access.data !== true) return apiError('FORBIDDEN', requestId);
+  }
 
   return { api, scope: scope.data };
 }
 
-async function readJson(request: Request, requestId: string) {
+export async function readJson(request: Request, requestId: string) {
   const media = request.headers
     .get('Content-Type')
     ?.split(';')[0]

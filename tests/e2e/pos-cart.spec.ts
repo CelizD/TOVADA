@@ -619,6 +619,116 @@ test('quotes a published variant and retrieves a saved POS draft', async ({
     ],
   });
 
+  const refundUrl =
+    '/api/v1/payments/' + capturedBody.data.paymentId + '/refunds';
+  const refund = { amount: '4.00', currency: 'MXN', reason: 'Producto dañado' };
+  const refundHeaders = writeKey();
+  const forgedRefund = await page.request.post(refundUrl, {
+    headers: { ...refundHeaders, Origin: 'https://example.test' },
+    data: refund,
+  });
+  expect(forgedRefund.status()).toBe(403);
+  const foreignRefund = await page.request.post(refundUrl, {
+    headers: { ...refundHeaders, ...otherHeaders },
+    data: refund,
+  });
+  expect(foreignRefund.status()).toBe(404);
+  const wrongCurrency = await page.request.post(refundUrl, {
+    headers: writeKey(),
+    data: { ...refund, currency: 'USD' },
+  });
+  expect(wrongCurrency.status()).toBe(422);
+  const fractionalRefund = await page.request.post(refundUrl, {
+    headers: writeKey(),
+    data: { ...refund, amount: '4.001' },
+  });
+  expect(fractionalRefund.status()).toBe(422);
+  const requestedRefund = await page.request.post(refundUrl, {
+    headers: refundHeaders,
+    data: refund,
+  });
+  expect(requestedRefund.status(), await requestedRefund.text()).toBe(201);
+  const requestedBody = await requestedRefund.json();
+  expect(requestedBody.data).toMatchObject({
+    status: 'requested',
+    version: 1,
+    approvalRequired: true,
+    amount: '4.00',
+    refundableRemaining: '6.00',
+  });
+  const refundReplay = await page.request.post(refundUrl, {
+    headers: refundHeaders,
+    data: refund,
+  });
+  expect(refundReplay.status()).toBe(201);
+  expect(await refundReplay.json()).toEqual(requestedBody);
+  const changedRefund = await page.request.post(refundUrl, {
+    headers: refundHeaders,
+    data: { ...refund, amount: '5.00' },
+  });
+  expect(changedRefund.status()).toBe(409);
+  expect((await changedRefund.json()).code).toBe('IDEMPOTENCY_CONFLICT');
+  const excessiveRefund = await page.request.post(refundUrl, {
+    headers: writeKey(),
+    data: { ...refund, amount: '6.01' },
+  });
+  expect(excessiveRefund.status()).toBe(422);
+  expect((await excessiveRefund.json()).code).toBe('REFUND_LIMIT');
+
+  const refundId = requestedBody.data.refundId as string;
+  const refundPath = '/api/v1/refunds/' + refundId;
+  const refundDetail = await page.request.get(refundPath, { headers });
+  expect((await refundDetail.json()).data).toMatchObject({
+    refundId,
+    status: 'requested',
+    version: 1,
+    amount: '4.00',
+  });
+  expect(
+    (await page.request.get(refundPath, { headers: otherHeaders })).status(),
+  ).toBe(404);
+  // Approval and execution require step-up (aal2); this browser session is aal1.
+  const stepUp = await page.request.post(refundPath + '/decision', {
+    headers: writeKey(),
+    data: { expectedVersion: 1, decision: 'approve' },
+  });
+  expect(stepUp.status()).toBe(403);
+  expect((await stepUp.json()).code).toBe('FORBIDDEN');
+  const noExecution = await page.request.post(refundPath + '/execute', {
+    headers: writeKey(),
+    data: { expectedVersion: 1, cashSessionId: cashSession.sessionId },
+  });
+  expect(noExecution.status()).toBe(403);
+  const staleCancel = await page.request.post(refundPath + '/cancel', {
+    headers: writeKey(),
+    data: { expectedVersion: 9 },
+  });
+  expect(staleCancel.status()).toBe(409);
+  expect((await staleCancel.json()).code).toBe('VERSION_CONFLICT');
+  const cancelHeaders = writeKey();
+  const cancelled = await page.request.post(refundPath + '/cancel', {
+    headers: cancelHeaders,
+    data: { expectedVersion: 1 },
+  });
+  expect(cancelled.status(), await cancelled.text()).toBe(200);
+  expect((await cancelled.json()).data).toMatchObject({
+    refundId,
+    status: 'cancelled',
+    version: 2,
+  });
+  const cancelledAgain = await page.request.post(refundPath + '/cancel', {
+    headers: cancelHeaders,
+    data: { expectedVersion: 1 },
+  });
+  expect(cancelledAgain.status()).toBe(200);
+  const releasedRefund = await page.request.post(refundUrl, {
+    headers: writeKey(),
+    data: { ...refund, amount: '10.00' },
+  });
+  expect(releasedRefund.status(), await releasedRefund.text()).toBe(201);
+  expect((await releasedRefund.json()).data.refundableRemaining).toBe('0.00');
+  expect((await page.request.get(refundPath, { headers })).status()).toBe(200);
+
   const browserOrder = await stockDraft();
   await page.goto('/pos?pedido=' + browserOrder);
   await page.getByText('Confirmar pedido', { exact: true }).click();

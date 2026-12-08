@@ -205,6 +205,238 @@ paths:
         '415': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
         '503': {$ref: '#/components/responses/Error'}
+  /payments/{id}/refunds:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+    post:
+      operationId: requestCashRefund
+      summary: Solicitar devolución de efectivo
+      description: Requiere refunds.request. Toda devolución exige aprobación salvo política aprobada y vigente; no existe approvalId, la aprobación se liga al refundId. Moneda igual a la del pago; sin devoluciones FX. lines es opcional y se calcula desde el snapshot del pedido. Pendiente de aprobación humana del contrato (decisión 5 de RD-07.03).
+      parameters:
+        - $ref: '#/components/parameters/Idempotency'
+        - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [amount, currency, reason]
+              properties:
+                amount: {type: string, pattern: '^[0-9]{1,14}(\.[0-9]{1,2})?$'}
+                currency: {$ref: '#/components/schemas/Currency'}
+                reason: {type: string, minLength: 3, maxLength: 240}
+                lines:
+                  type: array
+                  maxItems: 100
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [orderLineId, quantity]
+                    properties:
+                      orderLineId: {$ref: '#/components/schemas/Id'}
+                      quantity: {type: string, pattern: '^[0-9]{1,14}(\.[0-9]{1,6})?$'}
+      responses:
+        '201':
+          description: Solicitud persistida o resultado original de reintento.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/RefundRequested'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /refunds/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+    get:
+      operationId: getCashRefund
+      summary: Consultar una devolución
+      description: Requiere refunds.request, refunds.approve o refunds.execute en la sucursal.
+      responses:
+        '200':
+          description: Estado de la devolución.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/RefundDetail'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /refunds/{id}/decision:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+    post:
+      operationId: decideCashRefund
+      summary: Aprobar o rechazar una devolución
+      description: Requiere refunds.approve con MFA (aal2). El aprobador no puede ser el solicitante. Rechazar libera la reserva.
+      parameters:
+        - $ref: '#/components/parameters/Idempotency'
+        - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expectedVersion, decision]
+              properties:
+                expectedVersion: {type: integer, minimum: 1, maximum: 9007199254740991}
+                decision: {type: string, enum: [approve, reject]}
+                note: {type: string, minLength: 1, maxLength: 240}
+      responses:
+        '200':
+          description: Decisión persistida o resultado original de reintento.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/RefundDecision'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /refunds/{id}/execute:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+    post:
+      operationId: executeCashRefund
+      summary: Ejecutar una devolución aprobada
+      description: Requiere refunds.execute con MFA (aal2) y turno abierto de la misma moneda; el efectivo sale de ese turno. No repone inventario ni genera asientos (RD-07.04).
+      parameters:
+        - $ref: '#/components/parameters/Idempotency'
+        - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expectedVersion, cashSessionId]
+              properties:
+                expectedVersion: {type: integer, minimum: 1, maximum: 9007199254740991}
+                cashSessionId: {$ref: '#/components/schemas/Id'}
+      responses:
+        '200':
+          description: Devolución completada o recibo original de reintento.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/RefundExecuted'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /refunds/{id}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+    post:
+      operationId: cancelCashRefund
+      summary: Cancelar una solicitud de devolución
+      description: Requiere refunds.request. Solo en estado requested o approved; libera la reserva.
+      parameters:
+        - $ref: '#/components/parameters/Idempotency'
+        - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expectedVersion]
+              properties:
+                expectedVersion: {type: integer, minimum: 1, maximum: 9007199254740991}
+      responses:
+        '200':
+          description: Cancelación persistida o resultado original de reintento.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/RefundDecision'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
 components:
   securitySchemes:
     session:
@@ -253,6 +485,71 @@ components:
         status: {type: string, const: captured}
         version: {type: integer, const: 1}
         cashSessionVersion: {type: integer, minimum: 1}
+    RefundStatus: {type: string, enum: [requested, approved, rejected, cancelled, completed, uncertain]}
+    RefundLine:
+      type: object
+      required: [orderLineId, quantity, amount, tax]
+      properties:
+        orderLineId: {$ref: '#/components/schemas/Id'}
+        quantity: {type: string}
+        amount: {$ref: '#/components/schemas/Money'}
+        tax: {$ref: '#/components/schemas/Money'}
+    RefundRequested:
+      type: object
+      required: [refundId, paymentId, orderId, status, version, currency, amount, approvalRequired, refundableRemaining, lines]
+      properties:
+        refundId: {$ref: '#/components/schemas/Id'}
+        paymentId: {$ref: '#/components/schemas/Id'}
+        orderId: {$ref: '#/components/schemas/Id'}
+        status: {$ref: '#/components/schemas/RefundStatus'}
+        version: {type: integer, minimum: 1}
+        currency: {$ref: '#/components/schemas/Currency'}
+        amount: {$ref: '#/components/schemas/Money'}
+        approvalRequired: {type: boolean}
+        refundableRemaining: {$ref: '#/components/schemas/Money'}
+        lines: {type: array, items: {$ref: '#/components/schemas/RefundLine'}}
+    RefundDecision:
+      type: object
+      required: [refundId, status, version]
+      properties:
+        refundId: {$ref: '#/components/schemas/Id'}
+        status: {$ref: '#/components/schemas/RefundStatus'}
+        version: {type: integer, minimum: 1}
+    RefundExecuted:
+      type: object
+      required: [refundId, paymentId, orderId, status, version, sessionId, currency, amount, sessionVersion]
+      properties:
+        refundId: {$ref: '#/components/schemas/Id'}
+        paymentId: {$ref: '#/components/schemas/Id'}
+        orderId: {$ref: '#/components/schemas/Id'}
+        status: {type: string, const: completed}
+        version: {type: integer, minimum: 1}
+        sessionId: {$ref: '#/components/schemas/Id'}
+        currency: {$ref: '#/components/schemas/Currency'}
+        amount: {$ref: '#/components/schemas/Money'}
+        sessionVersion: {type: integer, minimum: 1}
+    RefundDetail:
+      type: object
+      required: [refundId, paymentId, orderId, status, version, currency, amount, autoApproved, sessionId, lines]
+      properties:
+        refundId: {$ref: '#/components/schemas/Id'}
+        paymentId: {$ref: '#/components/schemas/Id'}
+        orderId: {$ref: '#/components/schemas/Id'}
+        status: {$ref: '#/components/schemas/RefundStatus'}
+        version: {type: integer, minimum: 1}
+        currency: {$ref: '#/components/schemas/Currency'}
+        amount: {$ref: '#/components/schemas/Money'}
+        autoApproved: {type: boolean}
+        sessionId: {oneOf: [{$ref: '#/components/schemas/Id'}, {type: 'null'}]}
+        lines:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/RefundLine'
+              - type: object
+                required: [disposition]
+                properties:
+                  disposition: {type: string}
     Id: {type: string, format: uuid}
     Currency: {type: string, enum: [MXN, USD]}
     Decimal:
