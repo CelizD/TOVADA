@@ -35,3 +35,9 @@ CI #117 (`dd0d3d7`) siguió fallando solamente en Prettier para `cash-checkout.t
 CI #118 (`05f6707`) produjo el diff exacto de Prettier: cuatro párrafos JSX deben distribuir sus expresiones en líneas separadas. Se aplicó exactamente el parche del runner. No se alteró lógica ni se debilitó CI; nueva validación pendiente.
 
 CI #119 (`892d632`) terminó con fallo en dos intentos; GitHub no devolvió pasos, artefactos ni logs recuperables (`BlobNotFound`). No se puede atribuir el fallo al código ni acreditar la corrección hasta ejecutar el pipeline. Se solicita una ejecución nueva sin cambios funcionales ni relajación de puertas.
+
+CI #120 (`7527be6`) aprobado tras cambio de visibilidad a público: 48 pasos exitosos, incluyendo formato, SQL, E2E, accesibilidad y escaneo de contenedor. https://github.com/CelizD/TOVADA/actions/runs/47986677073
+
+## Sexto corte: cotización multimoneda (FX)
+
+FE-003/050/051, BRD-005/039, SECX-060, TF-13: cálculo puro en unidades menores y tasa dirigida (moneda del pedido por unidad recibida), hasta diez decimales como límite candidato; cambio en la moneda recibida y redondeo half-up una sola vez. Rechaza pares iguales, tasas inválidas, cambios inválidos, sobreaplicación y cero redondeado. Smoke Node 24.22.3: 15 aserciones aprobadas; Vitest, Node 22 y CI completo pendientes. Integra la licencia de main mediante merge no destructivo. No se registra ni aplica un pago FX: fuente, vigencia, permisos, tasa persistida, cambio de moneda, conciliación y aprobación contable siguen pendientes. No se habilita un proveedor ni producción.
