@@ -19,3 +19,7 @@ CI #112 (`30e71f2`): onboarding y las pruebas de caja RD-07.01 aprobaron; tambi�
 ## Tercer corte: concurrencia de captura
 
 CI #113 (`eedc6ad`) aprobado, 48 pasos exitosos; ver https://github.com/CelizD/TOVADA/actions/runs/47972176273. Se incorpora prueba concurrente con dos conexiones al Supabase desechable: mismo identificador y payload retorna el recibo idéntico; claves distintas y dos cajas compiten por el mismo saldo, solo una captura se consolida. Se comprueba suma exacta, dos recibos, dos movimientos y dos eventos. `bash -n` aprobado; ejecución PostgreSQL pendiente en CI. FX, HTTP/POS y proveedor continúan pendientes. Sin efectos productivos.
+
+## Cuarto corte: contrato HTTP efectivo
+
+CI #114 (`79f802a`) aprobado, 48 pasos; concurrencia y reintentos independientes verificados. `POST /api/v1/orders/{id}/payments` acepta solo efectivo en la moneda del pedido, importe recibido y aplicado exactos, turno, versión del pedido y clave de idempotencia; autorización y Origin, errores canónicos y contrato OpenAPI. Migración incremental agrega versión esperada al hash y la valida bajo el lock del pedido, conserva hashes y RPC anterior. E2E de origen, sucursal, versión, importes, replay, sobrepago y saldo de caja. Pruebas integrales pendientes en CI; sin cliente PostgreSQL/Docker ni dependencias del monorepo en esta sesión. UI de cobro, consulta de recibo, FX, proveedor y cierre permanecen pendientes. Sin producción ni cobros reales.

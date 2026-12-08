@@ -515,6 +515,110 @@ test('quotes a published variant and retrieves a saved POS draft', async ({
     total: '23.20',
   });
 
+  const { stdout: registerOutput } = await execFileAsync('psql', [
+    stockDb,
+    '-qAt',
+    '-v',
+    'ON_ERROR_STOP=1',
+    '-v',
+    'tenant=' + company.tenantId,
+    '-v',
+    'branch=' + company.branchId,
+    '-f',
+    'tests/integration/pos-cash-fixture.sql',
+  ]);
+  const cashSession = (await rpc('open_cash_session', {
+    ...branch,
+    p_register_id: registerOutput.trim(),
+    p_opening_amounts: { MXN: '10.00', USD: '0.00' },
+    p_operation_id: crypto.randomUUID(),
+  })) as { sessionId: string };
+  const paymentUrl = path + '/' + apiOrder + '/payments';
+  const paymentHeaders = writeKey();
+  const payment = {
+    method: 'cash',
+    cashSessionId: cashSession.sessionId,
+    currency: 'MXN',
+    amount: '10.00',
+    received: '20.00',
+    expectedVersion: 2,
+  };
+  const forgedPayment = await page.request.post(paymentUrl, {
+    headers: { ...paymentHeaders, Origin: 'https://example.test' },
+    data: payment,
+  });
+  expect(forgedPayment.status()).toBe(403);
+  const foreignPayment = await page.request.post(paymentUrl, {
+    headers: { ...paymentHeaders, ...otherHeaders },
+    data: payment,
+  });
+  expect(foreignPayment.status()).toBe(404);
+  const stalePayment = await page.request.post(paymentUrl, {
+    headers: paymentHeaders,
+    data: { ...payment, expectedVersion: 1 },
+  });
+  expect(stalePayment.status()).toBe(409);
+  expect((await stalePayment.json()).code).toBe('VERSION_CONFLICT');
+  const invalidPayment = await page.request.post(paymentUrl, {
+    headers: paymentHeaders,
+    data: { ...payment, amount: '10.001' },
+  });
+  expect(invalidPayment.status()).toBe(422);
+  const captured = await page.request.post(paymentUrl, {
+    headers: paymentHeaders,
+    data: payment,
+  });
+  expect(captured.status(), await captured.text()).toBe(201);
+  const capturedBody = await captured.json();
+  expect(capturedBody.data).toMatchObject({
+    orderId: apiOrder,
+    status: 'captured',
+    version: 1,
+    cashSessionVersion: 2,
+    applied: '10.00',
+    change: '10.00',
+    remaining: '13.20',
+  });
+  const capturedRetry = await page.request.post(paymentUrl, {
+    headers: paymentHeaders,
+    data: payment,
+  });
+  expect(capturedRetry.status()).toBe(201);
+  expect(await capturedRetry.json()).toEqual(capturedBody);
+  const changedPayment = await page.request.post(paymentUrl, {
+    headers: paymentHeaders,
+    data: { ...payment, expectedVersion: 1 },
+  });
+  expect(changedPayment.status()).toBe(409);
+  expect((await changedPayment.json()).code).toBe('IDEMPOTENCY_CONFLICT');
+  const excessivePayment = await page.request.post(paymentUrl, {
+    headers: writeKey(),
+    data: { ...payment, amount: '13.21' },
+  });
+  expect(excessivePayment.status()).toBe(409);
+  expect((await excessivePayment.json()).code).toBe('INVALID_STATE');
+  const finalPayment = await page.request.post(paymentUrl, {
+    headers: writeKey(),
+    data: { ...payment, amount: '13.20' },
+  });
+  expect(finalPayment.status(), await finalPayment.text()).toBe(201);
+  expect((await finalPayment.json()).data).toMatchObject({
+    remaining: '0.00',
+    change: '6.80',
+    cashSessionVersion: 3,
+  });
+  const cashState = await rpc('cash_session_state', {
+    ...branch,
+    p_cash_session_id: cashSession.sessionId,
+  });
+  expect(cashState).toMatchObject({
+    version: '3',
+    balances: [
+      { currency: 'MXN', opening: '10.00', available: '33.20' },
+      { currency: 'USD', opening: '0.00', available: '0.00' },
+    ],
+  });
+
   const browserOrder = await stockDraft();
   await page.goto('/pos?pedido=' + browserOrder);
   await page.getByText('Confirmar pedido', { exact: true }).click();
