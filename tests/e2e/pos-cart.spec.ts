@@ -630,6 +630,37 @@ test('quotes a published variant and retrieves a saved POS draft', async ({
   await page.reload();
   await expect(page.getByText('Folio POS-2', { exact: true })).toBeVisible();
 
+  const checkout = page.getByRole('heading', { name: 'Cobro en efectivo' });
+  await expect(checkout).toBeVisible();
+  await expect(page.getByText('Saldo pendiente: 23.20 MXN')).toBeVisible();
+  await page.getByLabel('Caja abierta').selectOption(cashSession.sessionId);
+  await page.getByLabel('Importe a cobrar').fill('10.00');
+  await page.getByLabel('Efectivo recibido').fill('20.00');
+  await expect(page.getByText('Cambio previsto: 10.00 MXN')).toBeVisible();
+  const browserPaymentUrl = '**/api/v1/orders/' + browserOrder + '/payments';
+  await page.route(browserPaymentUrl, async (route) => {
+    const response = await route.fetch();
+    expect(response.status()).toBe(201);
+    await route.abort();
+  });
+  await page.getByRole('button', { name: 'Registrar cobro' }).click();
+  await expect(
+    page.getByText('Respuesta no confirmada.', { exact: false }),
+  ).toBeVisible();
+  await page.unroute(browserPaymentUrl);
+  await page.reload();
+  await expect(page.getByText('Saldo pendiente: 13.20 MXN')).toBeVisible();
+  await page.getByRole('button', { name: 'Reintentar cobro' }).click();
+  await expect(page.getByText('Cobro registrado: 10.00 MXN')).toBeVisible();
+  await page.getByLabel('Efectivo recibido').fill('15.00');
+  await page.getByRole('button', { name: 'Registrar cobro' }).click();
+  await expect(page.getByText('Pedido pagado.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Saldo pendiente: 0.00 MXN')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Registrar cobro' }),
+  ).toHaveCount(0);
+
   const competitors = [await stockDraft(), await stockDraft()];
   const results = await Promise.all(
     competitors.map((id) =>
