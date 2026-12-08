@@ -26,3 +26,14 @@ Reembolsabilidad de propinas (cash_payments no la separa), bloqueo por propietar
 
 ## Próximo
 Corte 2: HTTP `/api/v1/payments/{id}/refunds`, OpenAPI y E2E. Luego UI POS, consulta de estados inciertos y cierre documental.
+
+## Corte 2: HTTP, OpenAPI y E2E (RD-07.03)
+- Fecha UTC: 2026-12-08. Base: `main` `7521e8e` (PR #10, CI aprobado).
+- Contrato aprobado por el propietario: rutas `decision`, `execute` y `cancel` como extensión de la especificación; `approvalId` se omite (la aprobación se liga al `refundId`). Desviación a registrar en la API Specification al cerrar la fase.
+- Rutas: `POST /api/v1/payments/{id}/refunds`, `GET /api/v1/refunds/{id}`, `POST /api/v1/refunds/{id}/decision|execute|cancel`. Todas validan sucursal, permiso (`refunds.request|approve|execute`), `Origin`, `Idempotency-Key` y JSON estricto; el GET exige acceso a devoluciones en SQL. La moneda se contrasta con el pago antes de mutar.
+- Errores: `REFUND_LIMIT`, `FORBIDDEN` (incluye MFA y autoaprobación), `VERSION_CONFLICT`, `IDEMPOTENCY_CONFLICT`, `INVALID_STATE`, `NOT_FOUND`, `VALIDATION_FAILED`. `APPROVAL_REQUIRED` queda sin uso.
+- Archivos: `apps/web/src/lib/order-refund.ts`, `refunds-api.ts`, cinco `route.ts`, `orders-api.ts` (exporta helpers; `authorize` admite permiso nulo para lecturas), `docs/api/orders-v1.openapi.yaml`, `tests/unit/order-refund.test.ts`, `tests/e2e/pos-cart.spec.ts`.
+- Ejecutado localmente: `pnpm lint`, `pnpm typecheck`, `pnpm test` (46 pruebas), `pnpm format:check` y `pnpm build` aprobados (Node 22.23.5).
+- NO EJECUTADO: E2E (requiere Next + Supabase) y SQL en Supabase real; pendientes de CI. El E2E cubre solicitud, replay, conflicto, límite, detalle, cancelación y la negativa de aprobar/ejecutar con sesión AAL1; el camino feliz con AAL2 solo está cubierto en SQL.
+- Sin migraciones nuevas. Sin producción ni reembolsos reales.
+- Siguiente: corte 3 (UI POS).
