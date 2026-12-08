@@ -178,6 +178,8 @@ echo 'AT-11: the published alternative ingredient replaces the original in POS r
 psql "$db_url" -v ON_ERROR_STOP=1 -v catalog_claims_a="$onboarding_claims" -v catalog_claims_b="$catalog_claims_b" -f tests/security/phase07-cash-sessions.sql
 echo 'RD-07.01: one active shift, idempotency, signed cash movements and per-currency balances verified'
 TAVORA_TEST_DB_URL="$db_url" TAVORA_TEST_CASH_CLAIMS="$onboarding_claims" bash scripts/check-phase07-cash-race.sh
+psql "$db_url" -v ON_ERROR_STOP=1 -v catalog_claims_a="$onboarding_claims" -v catalog_claims_b="$catalog_claims_b" -f tests/security/phase07-cash-payments.sql
+echo 'RD-07.02: cash capture, exact change, scoped receipts and durable idempotency verified'
 unset onboarding_claims catalog_claims_b catalog_token_b
 echo 'RD-06.01 and RD-06.02: POS quote, draft snapshots, idempotency and tenant scope verified'
 echo 'RD-05.01–04: catalog drafts, modifiers, price revisions, archive and publication guards verified'
