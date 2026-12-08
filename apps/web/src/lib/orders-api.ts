@@ -11,6 +11,7 @@ import {
   orderVersion as version,
 } from './order-confirmation';
 import { orderDetails } from './pos-order';
+import { cashPaymentCommand, captureCashPayment } from './order-payment';
 
 const currency = z.enum(['MXN', 'USD']);
 const uuid = z.uuid().transform((id) => id.toLowerCase());
@@ -31,7 +32,11 @@ const edit = z.strictObject({
 });
 const scopeSchema = z.object({ p_tenant_id: uuid, p_branch_id: uuid });
 type Scope = z.infer<typeof scopeSchema>;
-type Permission = 'orders.read' | 'orders.create' | 'orders.confirm';
+type Permission =
+  | 'orders.read'
+  | 'orders.create'
+  | 'orders.confirm'
+  | 'payments.capture';
 type DatabaseError = { code: string; message: string };
 
 const time = z.iso.datetime({ offset: true });
@@ -386,4 +391,32 @@ export async function confirmOrder(request: Request, rawId: string) {
       },
     },
   );
+}
+
+export async function payOrder(request: Request, rawId: string) {
+  const requestId = requestIdFor(request);
+  const id = uuid.safeParse(rawId);
+  if (!id.success) return apiError('NOT_FOUND', requestId);
+  const authorized = await authorize(
+    request,
+    requestId,
+    'payments.capture',
+    true,
+  );
+  if (authorized instanceof Response) return authorized;
+  const key = uuid.safeParse(request.headers.get('Idempotency-Key'));
+  if (!key.success) return apiError('VALIDATION_FAILED', requestId);
+  const body = await readJson(request, requestId);
+  if (body.error) return body.error;
+  const command = cashPaymentCommand.safeParse(body.data);
+  if (!command.success) return apiError('VALIDATION_FAILED', requestId);
+  const result = await captureCashPayment(
+    authorized.api,
+    authorized.scope,
+    id.data,
+    key.data,
+    command.data,
+  );
+  if (result.error) return apiError(result.error, requestId);
+  return success(result.data, requestId, 201);
 }

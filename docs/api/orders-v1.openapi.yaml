@@ -154,6 +154,57 @@ paths:
         '415': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
         '503': {$ref: '#/components/responses/Error'}
+  /orders/{id}/payments:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+    post:
+      operationId: captureCashPayment
+      summary: Registrar efectivo en un pedido confirmado
+      description: Requiere payments.capture y caja abierta de la sucursal. Solo efectivo en la moneda del pedido; reintento con la misma clave conserva el recibo. expectedVersion corresponde al pedido confirmado.
+      parameters:
+        - $ref: '#/components/parameters/Idempotency'
+        - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [method, amount, received, currency, expectedVersion, cashSessionId]
+              properties:
+                method: {type: string, const: cash}
+                amount: {type: string, pattern: '^[0-9]{1,14}(\.[0-9]{1,2})?$'}
+                received: {type: string, pattern: '^[0-9]{1,14}(\.[0-9]{1,2})?$'}
+                currency: {$ref: '#/components/schemas/Currency'}
+                expectedVersion: {type: integer, minimum: 1, maximum: 9007199254740991}
+                cashSessionId: {$ref: '#/components/schemas/Id'}
+      responses:
+        '201':
+          description: Captura persistida o recibo original de reintento.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/CashPaymentReceipt'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
 components:
   securitySchemes:
     session:
@@ -187,6 +238,21 @@ components:
       required: true
       schema: {type: string, format: uri}
   schemas:
+    CashPaymentReceipt:
+      type: object
+      required: [paymentId, orderId, sessionId, currency, received, applied, change, remaining, status, version, cashSessionVersion]
+      properties:
+        paymentId: {$ref: '#/components/schemas/Id'}
+        orderId: {$ref: '#/components/schemas/Id'}
+        sessionId: {$ref: '#/components/schemas/Id'}
+        currency: {$ref: '#/components/schemas/Currency'}
+        received: {$ref: '#/components/schemas/Money'}
+        applied: {$ref: '#/components/schemas/Money'}
+        change: {$ref: '#/components/schemas/Money'}
+        remaining: {$ref: '#/components/schemas/Money'}
+        status: {type: string, const: captured}
+        version: {type: integer, const: 1}
+        cashSessionVersion: {type: integer, minimum: 1}
     Id: {type: string, format: uuid}
     Currency: {type: string, enum: [MXN, USD]}
     Decimal:
