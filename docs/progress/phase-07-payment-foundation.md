@@ -15,3 +15,7 @@ CI #110 (`410bddf`) aprobado para el primer corte. Migración incremental `20261
 CI #111 (`0548c7e`) falló en `phase04-onboarding-rollback.sql`: el nuevo trigger usaba un objetivo explícito de conflicto que requería SELECT sobre `core.role_permissions`. Se conserva `ON CONFLICT DO NOTHING` sin objetivo y no se amplían los privilegios del aprovisionador; nueva validación integral pendiente.
 
 CI #112 (`30e71f2`): onboarding y las pruebas de caja RD-07.01 aprobaron; también se ejecutó el bloque de captura parcial/final, reintentos y conciliación. El segundo bloque de prueba (caja cerrada) falló al analizar un delimitador SQL `$` en vez de `$$`. Se corrigen ambos delimitadores sin cambiar las aserciones ni la migración; nueva ejecución pendiente.
+
+## Tercer corte: concurrencia de captura
+
+CI #113 (`eedc6ad`) aprobado, 48 pasos exitosos; ver https://github.com/CelizD/TOVADA/actions/runs/47972176273. Se incorpora prueba concurrente con dos conexiones al Supabase desechable: mismo identificador y payload retorna el recibo idéntico; claves distintas y dos cajas compiten por el mismo saldo, solo una captura se consolida. Se comprueba suma exacta, dos recibos, dos movimientos y dos eventos. `bash -n` aprobado; ejecución PostgreSQL pendiente en CI. FX, HTTP/POS y proveedor continúan pendientes. Sin efectos productivos.
