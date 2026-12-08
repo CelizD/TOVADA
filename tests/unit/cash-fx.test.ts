@@ -63,7 +63,5 @@ test('rejects invalid rate, change, overpayment and rounded zero', () => {
   expect(() =>
     quoteForeignCash({ ...input, tendered: '0.01', rate: '0.01' }),
   ).toThrow();
-  expect(() =>
-    quoteForeignCash({ ...input, tenderCurrency: 'MXN' }),
-  ).toThrow();
+  expect(() => quoteForeignCash({ ...input, tenderCurrency: 'MXN' })).toThrow();
 });

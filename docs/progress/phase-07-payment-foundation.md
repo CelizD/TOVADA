@@ -41,3 +41,5 @@ CI #120 (`7527be6`) aprobado tras cambio de visibilidad a público: 48 pasos exi
 ## Sexto corte: cotización multimoneda (FX)
 
 FE-003/050/051, BRD-005/039, SECX-060, TF-13: cálculo puro en unidades menores y tasa dirigida (moneda del pedido por unidad recibida), hasta diez decimales como límite candidato; cambio en la moneda recibida y redondeo half-up una sola vez. Rechaza pares iguales, tasas inválidas, cambios inválidos, sobreaplicación y cero redondeado. Smoke Node 24.22.3: 15 aserciones aprobadas; Vitest, Node 22 y CI completo pendientes. Integra la licencia de main mediante merge no destructivo. No se registra ni aplica un pago FX: fuente, vigencia, permisos, tasa persistida, cambio de moneda, conciliación y aprobación contable siguen pendientes. No se habilita un proveedor ni producción.
+
+CI #123 (`65279c3`) aprobó migraciones, validaciones SQL, TypeScript y ESLint. Falló exclusivamente Prettier en `tests/unit/cash-fx.test.ts`: la última aserción debe ocupar una línea. Se aplica exactamente el diff del runner; no se cambian lógica, pruebas ni puertas. Validación integral pendiente.
