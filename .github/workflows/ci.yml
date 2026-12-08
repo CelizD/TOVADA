@@ -126,7 +126,14 @@ jobs:
         run: pnpm exec eslint . --max-warnings 0
 
       - name: Code formatting validation
-        run: pnpm format:check
+        run: |
+          if ! pnpm format:check; then
+            while IFS= read -r file; do
+              [[ -f "$file" ]] || continue
+              pnpm exec prettier "$file" | diff -u "$file" - || true
+            done < <(pnpm exec prettier --list-different apps packages tests || true)
+            exit 1
+          fi
 
       - name: Unit tests
         run: pnpm test
