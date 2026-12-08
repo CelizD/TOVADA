@@ -153,7 +153,7 @@ RESET ROLE;
 UPDATE sales.cash_sessions SET status='closed',closed_at=statement_timestamp()
 WHERE id=current_setting('test.payment_session')::uuid;
 SET LOCAL ROLE authenticated;
-DO $
+DO $$
 BEGIN
   PERFORM api.capture_cash_payment(current_setting('test.payment_tenant')::uuid,
     current_setting('test.payment_branch')::uuid,current_setting('test.payment_order')::uuid,
@@ -162,7 +162,7 @@ BEGIN
 EXCEPTION WHEN SQLSTATE 'PT409' THEN
   IF SQLERRM<>'cash_session_not_open' THEN RAISE; END IF;
 END;
-$;
+$$;
 RESET ROLE;
 SET LOCAL request.jwt.claims = :'catalog_claims_b';
 SET LOCAL ROLE authenticated;
