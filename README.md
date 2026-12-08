@@ -1,6 +1,6 @@
 # TAVORA
 
-Aplicación gastronómica multiempresa. La Fase 04 integrada cubre identidad, empresas, sucursales y configuración operativa. La rama `feature/fase-5` agrega el catálogo. Requiere Node 22 y pnpm 10.11.0.
+Aplicación gastronómica multiempresa. `main` integra hasta la Fase 06: identidad, empresas, sucursales y configuración operativa (fases 02–04), catálogo (Fase 05, integración parcial) y POS con pedidos (Fase 06, integración técnica; aceptación pendiente). Consulta el [estado del proyecto](docs/progress/STATUS.md). Requiere Node 22 y pnpm 10.11.0.
 
 ```sh
 corepack enable
@@ -20,7 +20,7 @@ pnpm start
 
 El flujo de cuenta, alta, selector y configuración requiere Supabase con las migraciones aplicadas. Las pruebas integradas de GitHub Actions arrancan su propio Supabase desechable. Configura `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` en el entorno del servidor. Para la recuperación de contraseña configura también `TAVORA_AUTH_ORIGIN` con el origen de la aplicación.
 
-Para probar el catálogo localmente, consulta la [guía de prueba de la Fase 05](docs/progress/phase-05-catalog-modifiers.md). Consulta también el [estado del proyecto](docs/progress/STATUS.md) y el [acta de la Fase 04](docs/progress/phase-04-closure.md).
+Para probar el catálogo localmente, consulta la [guía de prueba de la Fase 05](docs/progress/phase-05-catalog-modifiers.md); para el POS, la [guía de la Fase 06](docs/progress/phase-06-pos-cart.md). Consulta también el [acta de la Fase 04](docs/progress/phase-04-closure.md).
 
 ## Licencia
 
