@@ -8,7 +8,8 @@ BEGIN
   INSERT INTO core.role_permissions (tenant_id,role_id,permission_id,created_by)
   SELECT NEW.tenant_id,NEW.id,id,NEW.created_by FROM core.permissions
   WHERE code IN ('cash.read','cash.open','cash.adjust','payments.capture')
-  ON CONFLICT (tenant_id,role_id,permission_id) DO NOTHING;
+  -- A conflict target would require SELECT on role_permissions for the insert-only onboarder.
+  ON CONFLICT DO NOTHING;
   RETURN NULL;
 END;
 $$;
