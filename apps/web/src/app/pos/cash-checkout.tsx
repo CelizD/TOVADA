@@ -54,17 +54,17 @@ export function CashCheckout({
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
   const [cashSession, setCashSession] = useState(sessions[0]?.id ?? '');
-  const selectedSession = sessions.some((session) => session.id === cashSession)
-    ? cashSession
-    : (sessions[0]?.id ?? '');
+  const selected = sessions.find((session) => session.id === cashSession);
+  const selectedSession = selected?.id ?? sessions[0]?.id ?? '';
   const [amount, setAmount] = useState(outstanding);
   const [received, setReceived] = useState(outstanding);
-  const remaining =
+  let remaining = outstanding;
+  if (
     receipt &&
     parseMoney(currency, receipt.remaining).minor <
       parseMoney(currency, outstanding).minor
-      ? receipt.remaining
-      : outstanding;
+  )
+    remaining = receipt.remaining;
 
   useEffect(() => {
     try {
@@ -170,6 +170,8 @@ export function CashCheckout({
     }
   }
 
+  const disabled =
+    !ready || !online || pending || (!attempt && change === null);
   return (
     <section className="space-y-3 rounded border p-4">
       <h3>Cobro en efectivo</h3>
@@ -233,9 +235,7 @@ export function CashCheckout({
           <button
             type="submit"
             className="min-h-11 rounded bg-primary p-2 text-primary-foreground disabled:opacity-50"
-            disabled={
-              !ready || !online || pending || (!attempt && change === null)
-            }
+            disabled={disabled}
           >
             {pending
               ? 'Verificando…'

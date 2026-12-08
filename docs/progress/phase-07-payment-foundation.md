@@ -27,3 +27,5 @@ CI #114 (`79f802a`) aprobado, 48 pasos; concurrencia y reintentos independientes
 ## Quinto corte: interfaz POS de efectivo
 
 CI #115 (`ca6c5bc`) aprobado: 48 pasos, contrato HTTP e integración verificados. Se incorpora modelo de lectura por pedido confirmado y sucursal, cajas abiertas de la moneda y total aplicado. POS muestra saldo, selección de caja, importe recibido, cambio exacto y recibo confirmado. Conserva payload y UUID en sessionStorage antes de enviar; recuperación explícita con la misma clave tras pérdida de respuesta, bloquea nuevos cobros sin conexión. E2E simula respuesta perdida tras confirmación real, reintento, segundo cobro, recarga y saldo cero. Pendiente ejecución CI del corte, recuperación fuera de la pestaña, FX, proveedor y devolución. No producción ni pagos reales.
+
+CI #116 (`4cc3de5`) aprobó migraciones, pruebas SQL, TypeScript y ESLint; falló únicamente la puerta de formato de `cash-checkout.tsx`. Se simplifican expresiones y presentación sin cambiar el comportamiento del cobro; revalidación integral pendiente. Prettier no está instalado en el entorno local de esta sesión.
