@@ -33,3 +33,5 @@ CI #116 (`4cc3de5`) aprobó migraciones, pruebas SQL, TypeScript y ESLint; fall�
 CI #117 (`dd0d3d7`) siguió fallando solamente en Prettier para `cash-checkout.tsx`. Se agrega diagnóstico de diferencias al paso de formato: sigue fallando si el formato no coincide, sin modificar archivos ni relajar la puerta. La corrección exacta se aplicará con la diferencia del runner.
 
 CI #118 (`05f6707`) produjo el diff exacto de Prettier: cuatro párrafos JSX deben distribuir sus expresiones en líneas separadas. Se aplicó exactamente el parche del runner. No se alteró lógica ni se debilitó CI; nueva validación pendiente.
+
+CI #119 (`892d632`) terminó con fallo en dos intentos; GitHub no devolvió pasos, artefactos ni logs recuperables (`BlobNotFound`). No se puede atribuir el fallo al código ni acreditar la corrección hasta ejecutar el pipeline. Se solicita una ejecución nueva sin cambios funcionales ni relajación de puertas.
