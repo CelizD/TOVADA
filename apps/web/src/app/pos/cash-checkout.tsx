@@ -175,11 +175,17 @@ export function CashCheckout({
   return (
     <section className="space-y-3 rounded border p-4">
       <h3>Cobro en efectivo</h3>
-      <p aria-live="polite">Saldo pendiente: {remaining} {currency}</p>
+      <p aria-live="polite">
+        Saldo pendiente: {remaining} {currency}
+      </p>
       {receipt && (
         <div role="status">
-          <p>Cobro registrado: {receipt.applied} {currency}</p>
-          <p>Cambio: {receipt.change} {currency}</p>
+          <p>
+            Cobro registrado: {receipt.applied} {currency}
+          </p>
+          <p>
+            Cambio: {receipt.change} {currency}
+          </p>
         </div>
       )}
       {!online && (
@@ -228,7 +234,9 @@ export function CashCheckout({
                 />
               </label>
               {change !== null && (
-                <p>Cambio previsto: {change} {currency}</p>
+                <p>
+                  Cambio previsto: {change} {currency}
+                </p>
               )}
             </>
           )}
