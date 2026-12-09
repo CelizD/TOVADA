@@ -821,6 +821,188 @@ test('quotes a published variant and retrieves a saved POS draft', async ({
   ).toBeVisible();
   await expect(page.getByText('Máximo reembolsable: 10.00 MXN')).toBeVisible();
 
+  // RD-07.04 cut A2: shift close (server-confirmed expected cash, difference with reason, lost response).
+  const shiftPath = '/api/v1/cash-sessions/' + cashSession.sessionId;
+  const shiftState = await page.request.get(shiftPath, { headers });
+  expect(shiftState.status()).toBe(200);
+  const shiftBody = (await shiftState.json()).data as {
+    status: string;
+    version: number;
+    balances: { currency: string; opening: string; available: string }[];
+    closures: unknown;
+  };
+  expect(shiftBody).toMatchObject({ status: 'open', closures: null });
+  const mxn = shiftBody.balances.find((item) => item.currency === 'MXN')!;
+  const usd = shiftBody.balances.find((item) => item.currency === 'USD')!;
+  expect(mxn.opening).toBe('10.00');
+  expect(usd.available).toBe('0.00');
+  const availableMinor = BigInt(mxn.available.replace('.', ''));
+  expect(availableMinor).toBeGreaterThan(1000n);
+  const minorText = (minor: bigint) =>
+    (minor < 0n ? '-' : '') +
+    (minor < 0n ? -minor : minor)
+      .toString()
+      .padStart(3, '0')
+      .replace(/(\d\d)$/, '.$1');
+  const countedMinor = availableMinor - 50n;
+  const closeUrl = shiftPath + '/close';
+  const closeBody = {
+    expectedVersion: shiftBody.version,
+    counts: [
+      {
+        currency: 'MXN',
+        counted: minorText(countedMinor),
+        reason: 'Billete roto',
+      },
+      { currency: 'USD', counted: '0.00' },
+    ],
+  };
+  const closeHeaders = writeKey();
+  expect(
+    (
+      await page.request.post(closeUrl, {
+        headers: { ...closeHeaders, Origin: 'https://example.test' },
+        data: closeBody,
+      })
+    ).status(),
+  ).toBe(403);
+  expect(
+    (
+      await page.request.post(closeUrl, {
+        headers: { ...closeHeaders, ...otherHeaders },
+        data: closeBody,
+      })
+    ).status(),
+  ).toBe(404);
+  expect(
+    (await page.request.get(shiftPath, { headers: otherHeaders })).status(),
+  ).toBe(404);
+  const unkeyed = { ...closeHeaders } as Record<string, string>;
+  delete unkeyed['Idempotency-Key'];
+  expect(
+    (
+      await page.request.post(closeUrl, { headers: unkeyed, data: closeBody })
+    ).status(),
+  ).toBe(422);
+  const staleClose = await page.request.post(closeUrl, {
+    headers: closeHeaders,
+    data: { ...closeBody, expectedVersion: shiftBody.version + 5 },
+  });
+  expect(staleClose.status()).toBe(409);
+  expect((await staleClose.json()).code).toBe('VERSION_CONFLICT');
+  const noReason = await page.request.post(closeUrl, {
+    headers: closeHeaders,
+    data: {
+      ...closeBody,
+      counts: [
+        { currency: 'MXN', counted: minorText(countedMinor) },
+        closeBody.counts[1],
+      ],
+    },
+  });
+  expect(noReason.status()).toBe(422);
+  const missingCurrency = await page.request.post(closeUrl, {
+    headers: closeHeaders,
+    data: { ...closeBody, counts: [closeBody.counts[0]] },
+  });
+  expect(missingCurrency.status()).toBe(422);
+  expect((await page.request.get(shiftPath, { headers })).status()).toBe(200);
+
+  await page.goto('/pos');
+  const shiftPanel = page.locator('section[aria-labelledby="shift-title"]');
+  await expect(
+    shiftPanel.getByRole('heading', { name: 'Turno de caja' }),
+  ).toBeVisible();
+  const shiftCard = shiftPanel.getByRole('listitem').filter({
+    has: page.getByRole('heading', { name: 'Caja POS-E2E · abierta' }),
+  });
+  await expect(shiftCard).toBeVisible();
+  await expect(
+    shiftCard.getByText(
+      'efectivo disponible según el sistema ' + mxn.available,
+    ),
+  ).toBeVisible();
+  await shiftCard
+    .getByLabel('Efectivo contado MXN')
+    .fill(minorText(countedMinor));
+  await expect(shiftCard.getByText('Diferencia MXN: -0.50')).toBeVisible();
+  await shiftCard.getByLabel('Efectivo contado USD').fill('0');
+  await shiftCard.getByRole('button', { name: 'Cerrar turno' }).click();
+  await expect(
+    shiftPanel.getByText('Explica el motivo de cada diferencia', {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await shiftCard
+    .getByLabel('Motivo de la diferencia MXN')
+    .fill('Billete roto');
+  const shiftAudit = await new AxeBuilder({ page })
+    .include('section[aria-labelledby="shift-title"]')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(shiftAudit.violations).toEqual([]);
+  const closeRoute = '**/api/v1/cash-sessions/*/close';
+  await page.route(closeRoute, async (route) => {
+    const response = await route.fetch();
+    expect(response.status()).toBe(200);
+    await route.abort();
+  });
+  await shiftCard.getByRole('button', { name: 'Cerrar turno' }).click();
+  await expect(
+    page.getByText('Respuesta no confirmada.', { exact: false }),
+  ).toBeVisible();
+  await page.unroute(closeRoute);
+  await page.reload();
+  await expect(
+    page.getByText('Operación pendiente de confirmar', { exact: false }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Reintentar operación' }).click();
+  await expect(page.getByText('Listo: turno cerrado.')).toBeVisible();
+  await expect(
+    page.getByText(
+      'MXN: esperado ' +
+        mxn.available +
+        ', contado ' +
+        minorText(countedMinor) +
+        ', diferencia -0.50',
+    ),
+  ).toBeVisible();
+  const closedState = await page.request.get(shiftPath, { headers });
+  expect((await closedState.json()).data).toMatchObject({
+    status: 'closed',
+    closures: [
+      {
+        currency: 'MXN',
+        expected: mxn.available,
+        counted: minorText(countedMinor),
+        difference: '-0.50',
+      },
+      {
+        currency: 'USD',
+        expected: '0.00',
+        counted: '0.00',
+        difference: '0.00',
+      },
+    ],
+  });
+  const afterClose = await page.request.post(closeUrl, {
+    headers: writeKey(),
+    data: { ...closeBody, expectedVersion: shiftBody.version + 1 },
+  });
+  expect(afterClose.status()).toBe(409);
+  expect((await afterClose.json()).code).toBe('INVALID_STATE');
+  await page.reload();
+  const closedCard = shiftPanel.getByRole('listitem').filter({
+    has: page.getByRole('heading', { name: 'Caja POS-E2E · cerrada' }),
+  });
+  await expect(closedCard).toBeVisible();
+  await closedCard.getByLabel('Fondo inicial MXN').fill('100');
+  await closedCard.getByRole('button', { name: 'Abrir turno' }).click();
+  await expect(page.getByText('Listo: turno abierto.')).toBeVisible();
+  await expect(
+    shiftPanel.getByRole('heading', { name: 'Caja POS-E2E · abierta' }),
+  ).toBeVisible();
+
   const competitors = [await stockDraft(), await stockDraft()];
   const results = await Promise.all(
     competitors.map((id) =>

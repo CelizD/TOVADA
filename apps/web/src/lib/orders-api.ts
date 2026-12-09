@@ -37,6 +37,8 @@ type Permission =
   | 'orders.create'
   | 'orders.confirm'
   | 'payments.capture'
+  | 'cash.open'
+  | 'cash.close'
   | 'refunds.request'
   | 'refunds.approve'
   | 'refunds.execute';
