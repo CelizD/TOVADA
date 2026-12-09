@@ -29,3 +29,5 @@ Aprobados provisionalmente por el propietario el 2026-12-09, pendientes de valid
 Aprobado provisionalmente por el propietario el 2026-12-09, pendiente de validación operativa: [ADR-020](ADR-020-dining-tables-and-reservations.md) (mesas, sesiones de mesa, reservaciones, traslape con permiso y tolerancia de no-show). No equivale a aceptación de la fase 08.
 
 Aprobado provisionalmente por el propietario el 2026-12-09, pendiente de validación operativa: [ADR-021](ADR-021-kitchen-display-system.md) (estaciones, tickets emitidos al confirmar, estados de preparación y consumo mínimo). No equivale a aceptación de la fase 09.
+
+Propuesto el 2026-12-09, pendiente de aprobación expresa del propietario: [ADR-022](ADR-022-inventory-administration-and-ledger.md) (administración de inventario, libro de movimientos y valoración). El propietario aprobó el plan de la fase 10, no las decisiones técnicas del ADR.

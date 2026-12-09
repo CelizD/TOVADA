@@ -52,7 +52,9 @@ type Permission =
   | 'stations.manage'
   | 'kds.read'
   | 'kds.operate'
-  | 'kds.recover';
+  | 'kds.recover'
+  | 'warehouses.manage'
+  | 'stock.manage';
 type DatabaseError = { code: string; message: string };
 
 const time = z.iso.datetime({ offset: true });
