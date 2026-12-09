@@ -237,7 +237,13 @@ BEGIN
   PERFORM pg_temp.expect('42501','reconciliation_forbidden',format($q$SELECT api.cash_reconciliation(%L,%L)$q$,t,b));
 END;
 $$;
+RESET ROLE;
+INSERT INTO sales.cash_registers (tenant_id,branch_id,code)
+VALUES (current_setting('test.tenant')::uuid,current_setting('test.branch')::uuid,'CL-ZERO');
+SELECT set_config('test.reg_cl_zero',id::text,true) FROM sales.cash_registers WHERE code='CL-ZERO'
+  AND tenant_id=current_setting('test.tenant')::uuid;
 SELECT pg_temp.act('a');
+SET LOCAL ROLE authenticated;
 DO $$
 DECLARE
   t uuid := current_setting('test.tenant')::uuid;
@@ -258,7 +264,14 @@ BEGIN
     'reasonRequiredAbove','7.00','effectiveFrom',v->'effectiveFrom')) THEN
     RAISE EXCEPTION 'Current close policies are wrong: %',api.current_cash_close_policies(t,b);
   END IF;
+  -- A shift opened with a zero USD drawer has no ledger lines for USD: amounts still need two decimals.
+  PERFORM api.open_cash_session(t,b,current_setting('test.reg_cl_zero')::uuid,
+    '{"MXN":"10.00","USD":"0"}',gen_random_uuid());
   rec := api.cash_reconciliation(t,b);
+  IF EXISTS (SELECT FROM jsonb_array_elements(rec) r WHERE r->>'ledger' !~ '^-?[0-9]+[.][0-9]{2}$'
+    OR r->>'subledger' !~ '^-?[0-9]+[.][0-9]{2}$' OR r->>'difference' !~ '^-?[0-9]+[.][0-9]{2}$') THEN
+    RAISE EXCEPTION 'Reconciliation amounts must have two decimals: %',rec;
+  END IF;
   IF jsonb_array_length(rec)<2 OR EXISTS (SELECT FROM jsonb_array_elements(rec) r WHERE (r->>'reconciled')<>'true') THEN
     RAISE EXCEPTION 'Reconciliation is not clean: %',rec;
   END IF;
