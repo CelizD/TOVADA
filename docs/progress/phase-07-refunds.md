@@ -46,3 +46,12 @@ Corte 2: HTTP `/api/v1/payments/{id}/refunds`, OpenAPI y E2E. Luego UI POS, cons
 - Hallazgo: un aprobador con sesión AAL1 no tiene acceso a devoluciones en SQL (el resumen devuelve `refund_forbidden`); la interfaz lo trata como paso de verificación pendiente.
 - Pruebas locales (Node 22): lint, typecheck, test (49), build y prueba SQL en PostgreSQL 16 con auth simulado (31 migraciones desde cero) aprobados. E2E de panel (solicitud con respuesta perdida, reintento, recarga, axe, cancelación) añadido a `pos-cart.spec.ts`: NO EJECUTADO localmente; pendiente de CI.
 - No cubierto: aprobar/entregar desde la interfaz con AAL2 (E2E) y segundo usuario; selección de líneas; estados inciertos (corte 4). Decisión abierta: propietario único no puede aprobar su propia solicitud.
+
+## Corte 4: estados inciertos, opción A (RD-07.03)
+- Fecha UTC: 2026-12-09. Base: `main` `aabe276` (PR #12). Decisión del propietario: opción A (contrato y conciliación sin proveedor real, sin migración).
+- Hallazgo: para efectivo `uncertain` no ocurre (la entrega es una transacción única y la respuesta perdida se cubre con idempotencia). El estado existe en el `CHECK` de `sales.refunds`, pero el trigger no permite transiciones hacia o desde `uncertain`/`failed`; las reservas ya lo cuentan como saldo retenido.
+- `packages/integrations/src/refund-adapter.ts`: contrato `RefundAdapter` (`refund`, `lookupRefund` con el mismo `operationId` como clave), `submitRefund` (un error o timeout es `uncertain`, nunca reenvía), `reconcileUncertainRefund` (solo consulta la operación original, máximo 10 consultas, sin acceso a `refund` por tipo) y `resolveRefundObservation` (el éxito exige referencia del proveedor).
+- Pruebas `tests/unit/refund-adapter.test.ts` con doble de pruebas: timeout y resolución, falla definitiva, consultas acotadas, éxito sin evidencia rechazado, entradas inválidas y 300 corridas aleatorias con semilla fija (invariantes: un solo envío, solo se consulta la operación original, éxito solo con evidencia). `fast-check` no está instalado; añadirlo requiere aprobación de dependencia.
+- Local (Node 22): test (55), lint y tsc `--incremental false` en todos los paquetes aprobados. CI pendiente.
+- Pendiente (depende de ADR-011): reembolso por proveedor real, transiciones SQL hacia/desde `uncertain`, webhooks firmados y reconciliación durable en el worker. No se afirma AT-X07 verificado para proveedor.
+- Riesgo a revisar en el corte 5: una devolución `requested`/`approved` retiene saldo sin vencimiento; verificar quién puede cancelarla si el solicitante ya no está.
