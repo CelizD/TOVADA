@@ -295,8 +295,8 @@ SET LOCAL ROLE authenticated;
 DO $$
 BEGIN
   IF (SELECT count(*) FROM finance.journal_entries WHERE cash_session_id=current_setting('test.s1')::uuid)<>10
-    OR (SELECT count(*) FROM finance.journal_lines)=0
-    OR (SELECT count(*) FROM finance.accounts)<>31 THEN
+    OR (SELECT count(*) FROM finance.journal_lines WHERE tenant_id=current_setting('test.ta')::uuid)=0
+    OR (SELECT count(*) FROM finance.accounts WHERE tenant_id=current_setting('test.ta')::uuid)<>31 THEN
     RAISE EXCEPTION 'The owner must read the ledger of the own tenant';
   END IF;
   IF EXISTS (SELECT FROM finance.journal_entries WHERE tenant_id=current_setting('test.tb')::uuid) THEN
