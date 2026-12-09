@@ -35,6 +35,8 @@ export async function RefundSection({
     </p>
   );
 
+  // Stale requests are cancelled before reading; a failure here never blocks the panel.
+  await api.rpc('expire_stale_refunds', scope);
   const response = await api.rpc('order_cash_refund_overview', {
     ...scope,
     p_order_id: orderId,

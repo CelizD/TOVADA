@@ -31,6 +31,10 @@ WITH onboard AS (
     'Cash refund tests','cash-refund-a','Centro','MXN','America/Tijuana','04:00') info
 )
 SELECT set_config('test.tenant',info->>'tenantId',true),set_config('test.branch',info->>'branchId',true) FROM onboard;
+-- ADR-019: a USD movement needs the manual rate in force (registered through the real path).
+SELECT api.record_exchange_rate(current_setting('test.tenant')::uuid,current_setting('test.branch')::uuid,'USD',
+  '18.5000000000',statement_timestamp()-interval '1 hour',statement_timestamp()+interval '6 days',
+  'Prueba sintética',gen_random_uuid());
 
 DO $$
 DECLARE
@@ -686,6 +690,108 @@ BEGIN
   IF owner_name IS DISTINCT FROM 'tavora_refund_writer' THEN
     RAISE EXCEPTION 'Overview owner is %',owner_name;
   END IF;
+END;
+$$;
+
+-- RD-07.03 open decisions: approval ceiling per currency (set after MFA) and request expiry.
+SELECT pg_temp.act('b');
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+  t uuid := current_setting('test.tenant')::uuid;
+  b uuid := current_setting('test.branch')::uuid;
+BEGIN
+  PERFORM pg_temp.expect('42501','refund_policy_forbidden',format(
+    $q$SELECT api.set_refund_policy(%L,%L,'MXN','50.00',24)$q$,t,b));
+  PERFORM pg_temp.expect('42501','refund_forbidden',format($q$SELECT api.current_refund_policies(%L,%L)$q$,t,b));
+  PERFORM pg_temp.expect('42501','refund_forbidden',format($q$SELECT api.expire_stale_refunds(%L,%L)$q$,t,b));
+END;
+$$;
+SELECT pg_temp.act('a');
+DO $$
+DECLARE
+  t uuid := current_setting('test.tenant')::uuid;
+  b uuid := current_setting('test.branch')::uuid;
+BEGIN
+  -- AAL1: step-up permission is not granted.
+  PERFORM pg_temp.expect('42501','refund_policy_forbidden',format(
+    $q$SELECT api.set_refund_policy(%L,%L,'MXN','50.00',24)$q$,t,b));
+END;
+$$;
+SELECT pg_temp.act('a2');
+DO $$
+DECLARE
+  t uuid := current_setting('test.tenant')::uuid;
+  b uuid := current_setting('test.branch')::uuid;
+  v jsonb;
+  w jsonb;
+  req jsonb;
+  rid uuid;
+  n integer;
+BEGIN
+  PERFORM pg_temp.expect('PT422','refund_policy_invalid',format(
+    $q$SELECT api.set_refund_policy(%L,%L,'EUR','50.00',24)$q$,t,b));
+  PERFORM pg_temp.expect('PT422','refund_policy_invalid',format(
+    $q$SELECT api.set_refund_policy(%L,%L,'MXN','-1',24)$q$,t,b));
+  PERFORM pg_temp.expect('PT422','refund_policy_invalid',format(
+    $q$SELECT api.set_refund_policy(%L,%L,'MXN','50.001',24)$q$,t,b));
+  PERFORM pg_temp.expect('PT422','refund_policy_invalid',format(
+    $q$SELECT api.set_refund_policy(%L,%L,'MXN','50.00',0)$q$,t,b));
+  PERFORM pg_temp.expect('PT422','refund_policy_invalid',format(
+    $q$SELECT api.set_refund_policy(%L,%L,'MXN','50.00',721)$q$,t,b));
+  v := api.set_refund_policy(t,b,'MXN','50.00',1);
+  w := api.set_refund_policy(t,b,'MXN','50.00',1);
+  IF v->>'policyId'<>w->>'policyId' OR v->>'autoApproveUpTo'<>'50.00' OR (v->>'expiresAfterHours')::int<>1 THEN
+    RAISE EXCEPTION 'Policy is not idempotent by content: % / %',v,w;
+  END IF;
+  IF api.current_refund_policies(t,b)<>jsonb_build_array(jsonb_build_object('currency','MXN',
+    'autoApproveUpTo','50.00','expiresAfterHours',1,'effectiveFrom',v->'effectiveFrom')) THEN
+    RAISE EXCEPTION 'Current policies are wrong: %',api.current_refund_policies(t,b);
+  END IF;
+  -- Nothing is stale yet.
+  IF api.expire_stale_refunds(t,b)<>0 THEN RAISE EXCEPTION 'Nothing should expire yet'; END IF;
+  FOR n IN 1..4 LOOP
+    IF (api.cash_payment_refund_state(t,b,current_setting('test.p' || n)::uuid)->>'refundableRemaining')::numeric>=1
+      AND api.cash_payment_refund_state(t,b,current_setting('test.p' || n)::uuid)->>'paymentStatus'<>'refunded' THEN
+      req := api.request_cash_refund(t,b,current_setting('test.p' || n)::uuid,'1.00','Expiración de prueba',NULL,gen_random_uuid());
+      EXIT;
+    END IF;
+  END LOOP;
+  IF req IS NULL THEN RAISE EXCEPTION 'No payment with refundable balance left: %',
+    api.cash_payment_refund_state(t,b,current_setting('test.p1')::uuid); END IF;
+  rid := (req->>'refundId')::uuid;
+  PERFORM set_config('test.exp_refund',rid::text,true);
+END;
+$$;
+RESET ROLE;
+ALTER TABLE sales.refunds DISABLE TRIGGER USER;
+UPDATE sales.refunds SET created_at=statement_timestamp()-interval '2 hours' WHERE id=current_setting('test.exp_refund')::uuid;
+ALTER TABLE sales.refunds ENABLE TRIGGER USER;
+SELECT pg_temp.act('a2');
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+  t uuid := current_setting('test.tenant')::uuid;
+  b uuid := current_setting('test.branch')::uuid;
+BEGIN
+  IF api.expire_stale_refunds(t,b)<>1 THEN RAISE EXCEPTION 'The stale request did not expire'; END IF;
+  IF api.expire_stale_refunds(t,b)<>0 THEN RAISE EXCEPTION 'Expiry is not idempotent'; END IF;
+  IF api.cash_refund_detail(t,b,current_setting('test.exp_refund')::uuid)->>'status' IS DISTINCT FROM 'cancelled' THEN
+    RAISE EXCEPTION 'Expired refund state is wrong';
+  END IF;
+  -- Never-expire policy: no hours means no expiry.
+  PERFORM api.set_refund_policy(t,b,'MXN','50.00',NULL);
+  IF api.expire_stale_refunds(t,b)<>0 THEN RAISE EXCEPTION 'Policy without hours must not expire anything'; END IF;
+END;
+$$;
+RESET ROLE;
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM ops.audit_events WHERE tenant_id=current_setting('test.tenant')::uuid
+      AND action='refund.policy')<>2 THEN RAISE EXCEPTION 'Policy audit missing or duplicated'; END IF;
+  IF NOT EXISTS (SELECT FROM ops.audit_events WHERE tenant_id=current_setting('test.tenant')::uuid
+      AND action='refund.cancel' AND resource_id=current_setting('test.exp_refund')::uuid
+      AND (changes#>>'{after,expired}')='true') THEN RAISE EXCEPTION 'Expiry audit missing'; END IF;
 END;
 $$;
 ROLLBACK;

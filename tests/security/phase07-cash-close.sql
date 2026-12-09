@@ -27,6 +27,10 @@ WITH onboard AS (
     'Cash close tests','cash-close-a','Centro','MXN','America/Tijuana','04:00') info
 )
 SELECT set_config('test.tenant',info->>'tenantId',true),set_config('test.branch',info->>'branchId',true) FROM onboard;
+-- ADR-019: a USD movement needs the manual rate in force (registered through the real path).
+SELECT api.record_exchange_rate(current_setting('test.tenant')::uuid,current_setting('test.branch')::uuid,'USD',
+  '18.5000000000',statement_timestamp()-interval '1 hour',statement_timestamp()+interval '6 days',
+  'Prueba sintética',gen_random_uuid());
 RESET ROLE;
 INSERT INTO sales.cash_registers (tenant_id,branch_id,code)
 SELECT current_setting('test.tenant')::uuid,current_setting('test.branch')::uuid,c
@@ -219,4 +223,71 @@ BEGIN
   END IF;
 END;
 $$;
+
+-- RD-07.04 cut C: reason threshold write path and cash reconciliation against ledger account 1100.
+SELECT pg_temp.act('b');
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+  t uuid := current_setting('test.tenant')::uuid;
+  b uuid := current_setting('test.branch')::uuid;
+BEGIN
+  PERFORM pg_temp.expect('42501','cash_close_policy_forbidden',format($q$SELECT api.set_cash_close_policy(%L,%L,'MXN','5.00')$q$,t,b));
+  PERFORM pg_temp.expect('42501','cash_close_policy_forbidden',format($q$SELECT api.current_cash_close_policies(%L,%L)$q$,t,b));
+  PERFORM pg_temp.expect('42501','reconciliation_forbidden',format($q$SELECT api.cash_reconciliation(%L,%L)$q$,t,b));
+END;
+$$;
+SELECT pg_temp.act('a');
+DO $$
+DECLARE
+  t uuid := current_setting('test.tenant')::uuid;
+  b uuid := current_setting('test.branch')::uuid;
+  v jsonb;
+  w jsonb;
+  rec jsonb;
+BEGIN
+  PERFORM pg_temp.expect('PT422','cash_close_policy_invalid',format($q$SELECT api.set_cash_close_policy(%L,%L,'EUR','5.00')$q$,t,b));
+  PERFORM pg_temp.expect('PT422','cash_close_policy_invalid',format($q$SELECT api.set_cash_close_policy(%L,%L,'MXN','-1')$q$,t,b));
+  PERFORM pg_temp.expect('PT422','cash_close_policy_invalid',format($q$SELECT api.set_cash_close_policy(%L,%L,'MXN','5.001')$q$,t,b));
+  v := api.set_cash_close_policy(t,b,'MXN','7.00');
+  w := api.set_cash_close_policy(t,b,'MXN','7.00');
+  IF v->>'policyId'<>w->>'policyId' OR v->>'reasonRequiredAbove'<>'7.00' THEN
+    RAISE EXCEPTION 'Close policy is not idempotent by content: % / %',v,w;
+  END IF;
+  IF NOT api.current_cash_close_policies(t,b) @> jsonb_build_array(jsonb_build_object('currency','MXN',
+    'reasonRequiredAbove','7.00','effectiveFrom',v->'effectiveFrom')) THEN
+    RAISE EXCEPTION 'Current close policies are wrong: %',api.current_cash_close_policies(t,b);
+  END IF;
+  rec := api.cash_reconciliation(t,b);
+  IF jsonb_array_length(rec)<2 OR EXISTS (SELECT FROM jsonb_array_elements(rec) r WHERE (r->>'reconciled')<>'true') THEN
+    RAISE EXCEPTION 'Reconciliation is not clean: %',rec;
+  END IF;
+END;
+$$;
+RESET ROLE;
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM ops.audit_events WHERE tenant_id=current_setting('test.tenant')::uuid
+      AND action='cash.close_policy')<>1 THEN RAISE EXCEPTION 'Close policy audit missing or duplicated'; END IF;
+END;
+$$;
+-- A drift between subledger and ledger is detected (simulated with a superuser-only tamper, then undone by rollback).
+SET CONSTRAINTS ALL IMMEDIATE;
+ALTER TABLE finance.journal_lines DISABLE TRIGGER USER;
+UPDATE finance.journal_lines SET original_amount=original_amount+1.00,debit=debit+1.00
+WHERE id=(SELECT l.id FROM finance.journal_lines l JOIN finance.accounts a ON a.id=l.account_id AND a.code='1100'
+  WHERE l.tenant_id=current_setting('test.tenant')::uuid AND l.debit>0 AND l.currency='MXN' LIMIT 1);
+ALTER TABLE finance.journal_lines ENABLE TRIGGER USER;
+SET CONSTRAINTS ALL DEFERRED;
+SELECT pg_temp.act('a');
+SET LOCAL ROLE authenticated;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT FROM jsonb_array_elements(api.cash_reconciliation(current_setting('test.tenant')::uuid,
+    current_setting('test.branch')::uuid)) r WHERE (r->>'reconciled')='false' AND r->>'currency'='MXN') THEN
+    RAISE EXCEPTION 'Reconciliation did not flag a ledger drift';
+  END IF;
+END;
+$$;
+RESET ROLE;
 ROLLBACK;

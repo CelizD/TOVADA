@@ -1003,6 +1003,99 @@ test('quotes a published variant and retrieves a saved POS draft', async ({
     shiftPanel.getByRole('heading', { name: 'Caja POS-E2E · abierta' }),
   ).toBeVisible();
 
+  // RD-07.04 cut B: manual exchange rate (ADR-019): contract, isolation, idempotency and panel.
+  const ratesPath = '/api/v1/exchange-rates';
+  const emptyRates = await page.request.get(ratesPath, { headers });
+  expect(emptyRates.status()).toBe(200);
+  expect((await emptyRates.json()).data).toEqual([]);
+  const rateFrom = new Date(Date.now() - 3600 * 1000).toISOString();
+  const rateUntil = new Date(Date.now() + 3 * 24 * 3600 * 1000).toISOString();
+  const rateBody = {
+    currency: 'USD',
+    rate: '18.5',
+    effectiveFrom: rateFrom,
+    validUntil: rateUntil,
+    source: 'Tasa del día',
+  };
+  const rateHeaders = writeKey();
+  // A tenant the user does not belong to (the "other" company above is the user's own).
+  const unknownScope = {
+    'X-Tenant-Id': crypto.randomUUID(),
+    'X-Branch-Id': crypto.randomUUID(),
+  };
+  expect(
+    (
+      await page.request.post(ratesPath, {
+        headers: { ...rateHeaders, Origin: 'https://example.test' },
+        data: rateBody,
+      })
+    ).status(),
+  ).toBe(403);
+  expect(
+    (
+      await page.request.post(ratesPath, {
+        headers: { ...rateHeaders, ...unknownScope },
+        data: rateBody,
+      })
+    ).status(),
+  ).toBe(404);
+  for (const bad of [
+    { ...rateBody, rate: '0' },
+    { ...rateBody, currency: 'MXN' },
+    {
+      ...rateBody,
+      validUntil: new Date(Date.now() + 9 * 24 * 3600 * 1000).toISOString(),
+    },
+    { ...rateBody, tenantId: company.tenantId },
+  ]) {
+    expect(
+      (
+        await page.request.post(ratesPath, { headers: writeKey(), data: bad })
+      ).status(),
+    ).toBe(422);
+  }
+  const recorded = await page.request.post(ratesPath, {
+    headers: rateHeaders,
+    data: rateBody,
+  });
+  expect(recorded.status()).toBe(201);
+  const recordedBody = await recorded.json();
+  expect(recordedBody.data).toMatchObject({
+    currency: 'USD',
+    rate: '18.5000000000',
+  });
+  const rateReplay = await page.request.post(ratesPath, {
+    headers: rateHeaders,
+    data: rateBody,
+  });
+  expect(rateReplay.status()).toBe(201);
+  expect(await rateReplay.json()).toEqual(recordedBody);
+  const changedRate = await page.request.post(ratesPath, {
+    headers: rateHeaders,
+    data: { ...rateBody, rate: '19' },
+  });
+  expect(changedRate.status()).toBe(409);
+  expect((await changedRate.json()).code).toBe('IDEMPOTENCY_CONFLICT');
+  const currentRates = await page.request.get(ratesPath, { headers });
+  expect((await currentRates.json()).data).toMatchObject([
+    { currency: 'USD', rate: '18.5000000000', source: 'Tasa del día' },
+  ]);
+  expect(
+    (await page.request.get(ratesPath, { headers: unknownScope })).status(),
+  ).toBe(404);
+  await page.goto('/pos');
+  const fxPanel = page.locator('section[aria-labelledby="fx-title"]');
+  await expect(
+    fxPanel.getByText('Tasa vigente: 18.5000000000 MXN por USD', {
+      exact: false,
+    }),
+  ).toBeVisible();
+  const fxAudit = await new AxeBuilder({ page })
+    .include('section[aria-labelledby="fx-title"]')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(fxAudit.violations).toEqual([]);
+
   const competitors = [await stockDraft(), await stockDraft()];
   const results = await Promise.all(
     competitors.map((id) =>

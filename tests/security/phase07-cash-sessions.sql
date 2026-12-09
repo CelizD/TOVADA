@@ -7,6 +7,10 @@ WITH onboard AS (
 )
 SELECT set_config('test.cash_tenant',info->>'tenantId',true),
   set_config('test.cash_branch',info->>'branchId',true) FROM onboard;
+-- ADR-019: a USD movement needs the manual rate in force (registered through the real path).
+SELECT api.record_exchange_rate(current_setting('test.cash_tenant')::uuid,current_setting('test.cash_branch')::uuid,'USD',
+  '18.5000000000',statement_timestamp()-interval '1 hour',statement_timestamp()+interval '6 days',
+  'Prueba sintética',gen_random_uuid());
 RESET ROLE;
 WITH register AS (
   INSERT INTO sales.cash_registers (tenant_id,branch_id,code)

@@ -69,7 +69,7 @@ Corte 2: HTTP `/api/v1/payments/{id}/refunds`, OpenAPI y E2E. Luego UI POS, cons
 - Migraciones y estado por ambiente: `20261207133000_cash_refunds.sql` y `20261208120000_cash_refund_overview.sql`, aplicadas solo en Supabase aislado del CI y en PostgreSQL local; ningún ambiente productivo ni remoto tocado
 - Comandos ejecutados y resultados: CI de los cuatro PR aprobado ([#10](https://github.com/CelizD/TOVADA/actions/runs/48111444312), [#11](https://github.com/CelizD/TOVADA/actions/runs/48153422931), [#12](https://github.com/CelizD/TOVADA/actions/runs/48197139275), [#13](https://github.com/CelizD/TOVADA/actions/runs/48215329716)); local: lint, tsc `--incremental false`, test (56), format:check, build
 - Pruebas omitidas y motivo: E2E de aprobar y entregar con AAL2 (falta segundo usuario con TOTP); proveedor real (ADR-011); selección de líneas en la interfaz (fuera de alcance acordado); vencimiento de reservas (sin política)
-- Decisiones/ADR y aprobaciones: [ADR-018](../adr/ADR-018-refund-contract-extension.md) proposed
+- Decisiones/ADR y aprobaciones: [ADR-018](../adr/ADR-018-refund-contract-extension.md) approved provisional (propietario, 2026-12-09)
 - Riesgos, defectos y bloqueadores: propietario único no puede aprobar su propia solicitud; propinas; residuos de redondeo (ADR-005); reservas sin vencimiento; `uncertain`/`failed` sin transiciones SQL
 - Cambios locales ajenos preservados: ninguno
 - Próxima tarea y dependencias: RD-07.04 (conciliar cierres y asientos mínimos) y decisiones abiertas; reembolso por proveedor tras ADR-011
@@ -89,3 +89,13 @@ Corte 2: HTTP `/api/v1/payments/{id}/refunds`, OpenAPI y E2E. Luego UI POS, cons
 | AT-X07 devolución parcial repetida | SQL y concurrencia | límite verificado; "reversión exacta" depende de RD-07.04 |
 | BRD-043 devolución física | — | fuera de alcance (fase 10) |
 | FT-19 / FT-20 | SQL | verificados para efectivo |
+
+### Decisiones abiertas de RD-07.03 (2026-12-09, aprobación provisional del propietario)
+
+Migración `20261209140000_refund_policy_and_expiry.sql`; prueba `tests/security/phase07-cash-refunds.sql` (bloque final); rutas `PUT/GET /api/v1/refund-policies`, `POST /api/v1/refund-policies/expire`; `tests/unit/refund-policy.test.ts`.
+
+- **Propietario único.** La segregación se mantiene (nadie aprueba su propia solicitud por encima del tope). Un aprobador con segundo factor (AAL2) puede fijar un tope de autoaprobación por moneda (`sales.set_refund_policy`, auditado como `refund.policy`, idempotente por contenido); hasta el tope se autoaprueba, por encima hace falta otro aprobador. Sin política el tope es 0.
+- **Vencimiento.** `request_expires_after_hours` (1–720, nulo = nunca). Las solicitudes pedidas o aprobadas vencidas se cancelan como una cancelación normal y auditada (`expired: true`) antes de cada comando de devolución y al abrir el panel (`SKIP LOCKED`, idempotente).
+- **Propinas.** No hay propina separada en los pagos en efectivo; el máximo reembolsable es el monto aplicado.
+- **Residuo de redondeo.** Se conserva la regla por línea de ADR-005, pendiente de validación contable.
+- **Verificado localmente:** suite SQL de devoluciones (rc=0), 73 pruebas unitarias, typecheck, lint, formato. **No ejecutado:** CI (solo corre en PR) y E2E de aprobar/ejecutar con AAL2 real (TOTP), que sigue sin cubrirse.
