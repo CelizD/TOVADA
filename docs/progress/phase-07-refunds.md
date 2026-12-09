@@ -37,3 +37,12 @@ Corte 2: HTTP `/api/v1/payments/{id}/refunds`, OpenAPI y E2E. Luego UI POS, cons
 - NO EJECUTADO: E2E (requiere Next + Supabase) y SQL en Supabase real; pendientes de CI. El E2E cubre solicitud, replay, conflicto, límite, detalle, cancelación y la negativa de aprobar/ejecutar con sesión AAL1; el camino feliz con AAL2 solo está cubierto en SQL.
 - Sin migraciones nuevas. Sin producción ni reembolsos reales.
 - Siguiente: corte 3 (UI POS).
+
+## Corte 3: interfaz POS de devoluciones (RD-07.03)
+- Fecha UTC: 2026-12-09. Base: `main` `bdc3ab3` (PR #11). Decisiones aprobadas por el propietario: migración de resumen de solo lectura; parámetro `next` validado en `/auth`; selección de líneas fuera de este corte (solo importe y motivo).
+- Migración incremental `20261208120000_cash_refund_overview.sql`: `sales.order_cash_refund_overview` (propietario `tavora_refund_writer`, SECURITY DEFINER) y envoltorio `api.order_cash_refund_overview` (INVOKER). Devuelve pagos con saldo reembolsable confirmado por el servidor (UX-33), devoluciones con `requestedByMe` y turnos abiertos; sin texto libre. Aislamiento por `has_refund_access`; solo concede lectura mínima de `cash_registers` (id, código). Prueba SQL añadida a `phase07-cash-refunds.sql`.
+- UI: `RefundSection` (servidor) y `RefundPanel` (cliente) bajo el cobro de pedidos confirmados. Solicitar, aprobar/rechazar, entregar efectivo (caja abierta de la misma moneda) y cancelar. Conserva la clave de idempotencia en `sessionStorage` para recuperar respuestas perdidas; bloquea acciones sin conexión; mensajes canónicos sin eco de texto del servidor.
+- Segundo factor: aprobar y entregar exigen AAL2; con sesión AAL1 `has_permission` es falso, por lo que la interfaz no ofrece esas acciones y muestra un enlace a `/auth?next=/pos?pedido=<id>`; `safeReturnPath` solo admite `/pos?pedido=<uuid>`.
+- Hallazgo: un aprobador con sesión AAL1 no tiene acceso a devoluciones en SQL (el resumen devuelve `refund_forbidden`); la interfaz lo trata como paso de verificación pendiente.
+- Pruebas locales (Node 22): lint, typecheck, test (49), build y prueba SQL en PostgreSQL 16 con auth simulado (31 migraciones desde cero) aprobados. E2E de panel (solicitud con respuesta perdida, reintento, recarga, axe, cancelación) añadido a `pos-cart.spec.ts`: NO EJECUTADO localmente; pendiente de CI.
+- No cubierto: aprobar/entregar desde la interfaz con AAL2 (E2E) y segundo usuario; selección de líneas; estados inciertos (corte 4). Decisión abierta: propietario único no puede aprobar su propia solicitud.

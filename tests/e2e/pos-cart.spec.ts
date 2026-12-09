@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { expect, test } from '@playwright/test';
@@ -770,6 +771,55 @@ test('quotes a published variant and retrieves a saved POS draft', async ({
   await expect(
     page.getByRole('button', { name: 'Registrar cobro' }),
   ).toHaveCount(0);
+
+  // RD-07.03 cut 3: refund panel (server-confirmed maximum, lost response, cancellation).
+  await expect(
+    page.getByRole('heading', { name: 'Devoluciones en efectivo' }),
+  ).toBeVisible();
+  await expect(page.getByText('Máximo reembolsable: 10.00 MXN')).toBeVisible();
+  await expect(
+    page.getByText('No hay devoluciones activas en este pedido.'),
+  ).toBeVisible();
+  await page.getByLabel('Importe a devolver').fill('3.00');
+  await page.getByLabel('Motivo').fill('Producto dañado');
+  const refundRoute = '**/api/v1/payments/*/refunds';
+  await page.route(refundRoute, async (route) => {
+    const response = await route.fetch();
+    expect(response.status()).toBe(201);
+    await route.abort();
+  });
+  await page.getByRole('button', { name: 'Solicitar devolución' }).click();
+  await expect(
+    page.getByText('Respuesta no confirmada.', { exact: false }),
+  ).toBeVisible();
+  await page.unroute(refundRoute);
+  await page.reload();
+  await expect(
+    page.getByText('Operación pendiente de confirmar', { exact: false }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Reintentar operación' }).click();
+  await expect(
+    page.getByText('Listo: devolución solicitada por 3.00 MXN.'),
+  ).toBeVisible();
+  await expect(
+    page.getByText('3.00 MXN · Pendiente de aprobación'),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByText('3.00 MXN · Pendiente de aprobación'),
+  ).toBeVisible();
+  await expect(page.getByText('Máximo reembolsable: 7.00 MXN')).toBeVisible();
+  const refundAudit = await new AxeBuilder({ page })
+    .include('section[aria-labelledby="refund-title"]')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(refundAudit.violations).toEqual([]);
+  await page.getByRole('button', { name: 'Cancelar solicitud' }).click();
+  await expect(page.getByText('Listo: solicitud cancelada.')).toBeVisible();
+  await expect(
+    page.getByText('No hay devoluciones activas en este pedido.'),
+  ).toBeVisible();
+  await expect(page.getByText('Máximo reembolsable: 10.00 MXN')).toBeVisible();
 
   const competitors = [await stockDraft(), await stockDraft()];
   const results = await Promise.all(

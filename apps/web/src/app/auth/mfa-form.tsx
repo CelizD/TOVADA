@@ -7,7 +7,13 @@ import {
   type EnrollmentState,
 } from './mfa-actions';
 
-export function MfaCodeForm({ factorId }: { factorId: string }) {
+export function MfaCodeForm({
+  factorId,
+  next,
+}: {
+  factorId: string;
+  next?: string | null;
+}) {
   const [error, submit, pending] = useActionState(
     (_previous: string | null, form: FormData) => verifyMfa(form),
     null,
@@ -15,6 +21,7 @@ export function MfaCodeForm({ factorId }: { factorId: string }) {
   return (
     <form action={submit} className="grid max-w-sm gap-3">
       <input type="hidden" name="factor" value={factorId} />
+      {next && <input type="hidden" name="next" value={next} />}
       <label htmlFor="mfa-code">Código del autenticador</label>
       <input
         className="rounded border p-2"
