@@ -68,8 +68,9 @@ a9348210b74d99783fa585ea3366e5a723f316194cadb3c12d94c5934a528805 *apps/web/src/a
 9cb973a1f25c10cca2764f912c4bfadf3d35e869f09e45e89161c83efd145c83 *apps/web/src/app/pos/cart.tsx
 39139a37c8630eecd01c67ecad7b5f4764872bf3a1888a04ab295f7d4e526f9c *apps/web/src/app/pos/cash-checkout-section.tsx
 e547ee54cfb5192b35f47c9c6edd363d7051d20a60bbfb8b8e8701f4e7143107 *apps/web/src/app/pos/cash-checkout.tsx
+6dba631df7fc5ec08629b21a89654880e4c1dfe7c14ef56990a95e2af8912798 *apps/web/src/app/pos/cash-control-panel.tsx
 acc7db10ddb7b4109db8de7c5a6453a4828c3c9e1b131c4f36795397b8fbe314 *apps/web/src/app/pos/cash-shift-panel.tsx
-d24050d326d26c318ec9bbfc83ffa044c7bfa8e8fff135269969dccb025b2a11 *apps/web/src/app/pos/cash-shift-section.tsx
+f8e2b1ab13791f91cda3080a99780d85d1fc7132f0de906325cafe242db7c3e8 *apps/web/src/app/pos/cash-shift-section.tsx
 c693bd6ed7847255d0725377982cb7e0e8edf64f3dbb8dbfa833e7ea1e65071e *apps/web/src/app/pos/confirm-order.tsx
 6fb5019f8dfbaaa2a92cc74af972953a9dc47405382b31ff76bd5fd7734088dd *apps/web/src/app/pos/exchange-rate-panel.tsx
 af696ef54cf85e423486fb498f3877f676f2e6be7bd6fe8c4ed86d34753e5a96 *apps/web/src/app/pos/order-history.tsx
@@ -108,7 +109,7 @@ a00c4882d9b0f791095b50e8778b8a7028966f2cc32bb7b4895d04ec28eb9088 *apps/web/src/l
 ee51a8f1951d64450476495533db96168ab6392c3fd3ed52ef1c46b37d2ec6e8 *apps/web/src/lib/auth.ts
 eed1c612677336158d09ad6dea5b36a5f1aa8cf4395a228503158490e5a0001e *apps/web/src/lib/branch-context.ts
 a590f240ef8252097f6eaf328cf119002749839e3c7c7b3acaa1de8d49c0bdcd *apps/web/src/lib/cash-reconciliation-api.ts
-f2a28abb786900924a6b5e256dd1fcb7cf5ccd5200fe7c6f2c5013f42a7d9923 *apps/web/src/lib/cash-reconciliation.ts
+44a92e60c9df11f0ea2d4d61ea8cbb51621bd4f0ffa2781ac41c1a820a6dac39 *apps/web/src/lib/cash-reconciliation.ts
 eb430568d1ae830ff52be56d4f9bc42470d4322a18e0df6ea4a8614b47144e2b *apps/web/src/lib/cash-session-api.ts
 d2716ffc2e825cfa6e0eda9b22686627d1a86ef121a0fd439b92020a8c059377 *apps/web/src/lib/cash-session.ts
 1e36888471ec831bb1e68dcb0b102eef8bb0fe8ecf1f70269d57a1e89d2a0760 *apps/web/src/lib/cash-shift-ui.ts
@@ -194,7 +195,7 @@ f55138fcca6bbe1881bcc062b8b7274161f6264e0c58fe62dd32b745ddca129e *docs/progress/
 48ba99b4ce3b664324fb30a0876a4b9c07898bf2be536b662d5ddc1ff0c27aeb *docs/progress/phase-06-pos-lots.md
 c3ea9d2ebd2100847c038ced479c73ace13fe78f998c5c65f319f0d98c62b474 *docs/progress/phase-06-pos-recipe.md
 f6a153729eb13a6e8e7368c4af5d964a15260043ac9fc9c717a74e4c9c78e135 *docs/progress/phase-06-pos-touch.md
-d84be23ac3599214561e7b3209b0d329fbd6c0e0628c28a28a05fa4c72333d15 *docs/progress/phase-07-cash-close.md
+a535d8b5fd8cc0d2624a7a31576a19d5e11cddc0b758e08349d2b129c64f4124 *docs/progress/phase-07-cash-close.md
 6dd962a9cc0ba20150c1d3f8ed9ca4eabaf87fef1007233641cbdb7f445a826d *docs/progress/phase-07-cash-sessions.md
 e8b3952cc3249c5c79bceeaa41d9aeb44dc11ecfc8d7fe27db559de451baeeba *docs/progress/phase-07-payment-foundation.md
 7024dfb418447b6f961ba4541ad226922d646344cc07480bccfa74fa28cbcd18 *docs/progress/phase-07-refunds.md
@@ -294,7 +295,7 @@ c3e72c9a1c265438c608c1a690b92bf64f15a9b5b42fe883cc2a0fe4bdc2153c *tests/e2e/acce
 619edc1db758c22c795fa6673aaad158fa316dd70187be1dd21bdb8b3c8dce21 *tests/e2e/branch-context.spec.ts
 d68f2f31d1a5aa6dc9215b673bad8bbea2b4279470adc1743558830286d4a1c0 *tests/e2e/catalog-drafts.spec.ts
 f956605ea669dc952d95930ec1cd85cc9ae0b661625764b9074ec3cb74725f30 *tests/e2e/onboarding.spec.ts
-4260fed152923637ecfae195912023d3a9788a1f7dc0612bd90012bfebe79ccd *tests/e2e/pos-cart.spec.ts
+96f63f09f10ca438b419762e557957939e45dcbd2395681738b54bedfbaa6dc9 *tests/e2e/pos-cart.spec.ts
 b6624dcb97c301b3dbc7bc581250925a30d36813db8ce6a3ec557778b0277e9a *tests/e2e/smoke.spec.ts
 1ceff04e774c5d5317d642e515e28a3f46c290a704fa5922b648578fec174146 *tests/integration/README.md
 536323ca158f9c48bc94d7ce4baa2c0b2f99f562b124fedaa1531f8ead055de6 *tests/integration/auth-fixture.sql

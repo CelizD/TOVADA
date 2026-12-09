@@ -1,6 +1,11 @@
 import type { activeAuth } from '../../lib/auth';
+import {
+  readCashReconciliation,
+  readCloseReasonPolicies,
+} from '../../lib/cash-reconciliation';
 import { readShiftOverview } from '../../lib/cash-session';
 import { readCurrentRates } from '../../lib/exchange-rate';
+import { CashControlPanel } from './cash-control-panel';
 import { CashShiftPanel } from './cash-shift-panel';
 import { ExchangeRatePanel } from './exchange-rate-panel';
 
@@ -24,9 +29,12 @@ export async function CashShiftSection({
   if (result.error)
     return <p role="alert">No se pudo consultar el turno de caja.</p>;
   const scope = { p_tenant_id: tenant, p_branch_id: branch };
-  const [rates, post] = await Promise.all([
-    readCurrentRates(auth.client.schema('api'), scope),
-    auth.client.schema('api').rpc('has_permission', {
+  const api = auth.client.schema('api');
+  const [rates, policies, reconciliation, post] = await Promise.all([
+    readCurrentRates(api, scope),
+    readCloseReasonPolicies(api, scope),
+    readCashReconciliation(api, scope),
+    api.rpc('has_permission', {
       ...scope,
       p_permission: 'finance.post',
     }),
@@ -47,6 +55,19 @@ export async function CashShiftSection({
           branch={branch}
           rates={rates.data}
           canPost={post.data === true}
+        />
+      )}
+      {policies.error === 'FORBIDDEN' &&
+      reconciliation.error === 'FORBIDDEN' ? null : policies.error &&
+        policies.error !== 'FORBIDDEN' ? (
+        <p role="alert">No se pudo consultar el control de caja.</p>
+      ) : (
+        <CashControlPanel
+          tenant={tenant}
+          branch={branch}
+          policies={policies.error ? null : policies.data}
+          reconciliation={reconciliation.error ? null : reconciliation.data}
+          canSetPolicy={post.data === true}
         />
       )}
     </>

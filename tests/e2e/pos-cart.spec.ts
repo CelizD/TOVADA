@@ -1096,6 +1096,69 @@ test('quotes a published variant and retrieves a saved POS draft', async ({
     .analyze();
   expect(fxAudit.violations).toEqual([]);
 
+  // RD-07.04 cut C: reason threshold and reconciliation panel (API contract and screen).
+  const policyPath = '/api/v1/cash-close-policies';
+  const policyHeaders = { ...write };
+  expect(
+    (
+      await page.request.put(policyPath, {
+        headers: { ...policyHeaders, Origin: 'https://example.test' },
+        data: { currency: 'MXN', reasonRequiredAbove: '5.00' },
+      })
+    ).status(),
+  ).toBe(403);
+  expect(
+    (
+      await page.request.put(policyPath, {
+        headers: { ...policyHeaders, ...unknownScope },
+        data: { currency: 'MXN', reasonRequiredAbove: '5.00' },
+      })
+    ).status(),
+  ).toBe(404);
+  expect(
+    (
+      await page.request.put(policyPath, {
+        headers: policyHeaders,
+        data: { currency: 'MXN', reasonRequiredAbove: '-1' },
+      })
+    ).status(),
+  ).toBe(422);
+  const setPolicy = await page.request.put(policyPath, {
+    headers: policyHeaders,
+    data: { currency: 'MXN', reasonRequiredAbove: '5.00' },
+  });
+  expect(setPolicy.status()).toBe(200);
+  expect((await setPolicy.json()).data).toMatchObject({
+    currency: 'MXN',
+    reasonRequiredAbove: '5.00',
+  });
+  const reconcile = await page.request.get('/api/v1/cash-reconciliation', {
+    headers,
+  });
+  expect(reconcile.status()).toBe(200);
+  expect(
+    (await reconcile.json()).data.every(
+      (row: { reconciled: boolean }) => row.reconciled,
+    ),
+  ).toBe(true);
+  await page.goto('/pos');
+  const controlPanel = page.locator(
+    'section[aria-labelledby="cash-control-title"]',
+  );
+  await expect(
+    controlPanel.getByText(
+      'MXN: motivo obligatorio si la diferencia supera 5.00',
+    ),
+  ).toBeVisible();
+  await expect(
+    controlPanel.getByRole('heading', { name: /Conciliación con el libro/ }),
+  ).toBeVisible();
+  const controlAudit = await new AxeBuilder({ page })
+    .include('section[aria-labelledby="cash-control-title"]')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(controlAudit.violations).toEqual([]);
+
   const competitors = [await stockDraft(), await stockDraft()];
   const results = await Promise.all(
     competitors.map((id) =>
