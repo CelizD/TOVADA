@@ -60,3 +60,7 @@ Migración `20261209150000_cash_close_policy_and_reconciliation.sql`; prueba `te
 - **Conciliación:** `finance.cash_reconciliation` compara, por turno y moneda, apertura + movimientos del subledger con la cuenta 1100 (finance.read). Un turno cerrado debe quedar en cero (el cierre vacía 1100); la prueba simula una deriva y comprueba que se marca.
 - **Permiso `cash.close` para cajeros:** es asignación de rol por administración (el permiso ya existe y el propietario lo recibe); no se concede por defecto a cajeros. Pendiente de decisión del propietario.
 - **No hay UI** para umbral ni conciliación todavía: solo API. **No ejecutado:** CI y E2E.
+
+### Interfaz de umbral y conciliación (2026-12-09)
+
+Panel «Control de caja» en el POS (`apps/web/src/app/pos/cash-control-panel.tsx`, montado por `cash-shift-section.tsx`): muestra el umbral de motivo por moneda, permite fijarlo con finance.post (PUT idempotente por contenido) y lista la conciliación subcuenta/libro con aviso de discrepancias (finance.read). Oculto sin permisos. Estados: sin umbral, sin turnos, discrepancia, error, sin conexión (botón deshabilitado). E2E de contrato y pantalla con axe añadido en `tests/e2e/pos-cart.spec.ts`; solo CI puede ejecutarlo.

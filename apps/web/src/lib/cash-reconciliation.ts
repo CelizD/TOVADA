@@ -22,6 +22,7 @@ const policy = z.object({
 });
 const storedPolicy = policy.extend({ policyId: z.uuid() });
 const policies = policy.array();
+export type CloseReasonPolicies = z.infer<typeof policies>;
 const reconciliation = z
   .object({
     sessionId: z.uuid(),
