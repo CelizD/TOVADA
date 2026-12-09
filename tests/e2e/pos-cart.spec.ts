@@ -1018,6 +1018,11 @@ test('quotes a published variant and retrieves a saved POS draft', async ({
     source: 'Tasa del día',
   };
   const rateHeaders = writeKey();
+  // A tenant the user does not belong to (the "other" company above is the user's own).
+  const unknownScope = {
+    'X-Tenant-Id': crypto.randomUUID(),
+    'X-Branch-Id': crypto.randomUUID(),
+  };
   expect(
     (
       await page.request.post(ratesPath, {
@@ -1029,7 +1034,7 @@ test('quotes a published variant and retrieves a saved POS draft', async ({
   expect(
     (
       await page.request.post(ratesPath, {
-        headers: { ...rateHeaders, ...otherHeaders },
+        headers: { ...rateHeaders, ...unknownScope },
         data: rateBody,
       })
     ).status(),
@@ -1076,7 +1081,7 @@ test('quotes a published variant and retrieves a saved POS draft', async ({
     { currency: 'USD', rate: '18.5000000000', source: 'Tasa del día' },
   ]);
   expect(
-    (await page.request.get(ratesPath, { headers: otherHeaders })).status(),
+    (await page.request.get(ratesPath, { headers: unknownScope })).status(),
   ).toBe(404);
   await page.goto('/pos');
   const fxPanel = page.locator('section[aria-labelledby="fx-title"]');
