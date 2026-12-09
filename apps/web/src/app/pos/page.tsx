@@ -7,6 +7,7 @@ import { currentBranchContext } from '../../lib/branch-context';
 import type { DraftLine, PosProduct } from '../../lib/pos-cart';
 import { storedOrder, type PosDraftEdit } from '../../lib/pos-order';
 import { CashShiftSection } from './cash-shift-section';
+import { DiningSection } from './dining-section';
 import { PosCart } from './cart';
 import { PosOrderHistory } from './order-history';
 
@@ -270,6 +271,7 @@ export default async function PosPage({
       {!edit && (
         <CashShiftSection auth={auth} tenant={tenant} branch={branch} />
       )}
+      {!edit && <DiningSection auth={auth} tenant={tenant} branch={branch} />}
       {!edit && (
         <PosOrderHistory
           auth={auth}

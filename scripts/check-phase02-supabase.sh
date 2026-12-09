@@ -191,6 +191,9 @@ echo 'RD-07.04 (cut A2): shift overview for the POS panel verified'
 TAVORA_TEST_DB_URL="$db_url" TAVORA_TEST_CASH_CLAIMS="$onboarding_claims" bash scripts/check-phase07-close-race.sh
 psql "$db_url" -v ON_ERROR_STOP=1 -v catalog_claims_a="$onboarding_claims" -v catalog_claims_b="$catalog_claims_b" -f tests/security/phase07-cash-ledger.sql
 echo 'RD-07.04 (cut B): cash ledger entries, manual FX rate, periods, immutability and tenant isolation verified'
+psql "$db_url" -v ON_ERROR_STOP=1 -v catalog_claims_a="$onboarding_claims" -v catalog_claims_b="$catalog_claims_b" -f tests/security/phase08-dining.sql
+echo 'RD-08.01 to RD-08.03: areas, tables, sessions, transfers, reservations, overlap override, no-show and isolation verified'
+TAVORA_TEST_DB_URL="$db_url" TAVORA_TEST_CASH_CLAIMS="$onboarding_claims" bash scripts/check-phase08-dining-race.sh
 unset onboarding_claims catalog_claims_b catalog_token_b
 echo 'RD-06.01 and RD-06.02: POS quote, draft snapshots, idempotency and tenant scope verified'
 echo 'RD-05.01–04: catalog drafts, modifiers, price revisions, archive and publication guards verified'

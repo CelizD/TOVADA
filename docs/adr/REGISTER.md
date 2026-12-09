@@ -25,3 +25,5 @@
 Aprobación expresa del propietario en esta sesión: ADR-001 a ADR-017 como base de diseño, sujetas a validaciones pendientes. No equivale a certificación ni autorización de producción.
 
 Aprobados provisionalmente por el propietario el 2026-12-09, pendientes de validación formal: [ADR-018](ADR-018-refund-contract-extension.md) (contrato de devoluciones de efectivo; falta técnico) y [ADR-019](ADR-019-cash-ledger-postings-and-fx.md) (asientos de caja, plan de cuentas operativo y fuente de FX; falta contador). No equivale a certificación contable ni fiscal.
+
+Aprobado provisionalmente por el propietario el 2026-12-09, pendiente de validación operativa: [ADR-020](ADR-020-dining-tables-and-reservations.md) (mesas, sesiones de mesa, reservaciones, traslape con permiso y tolerancia de no-show). No equivale a aceptación de la fase 08.

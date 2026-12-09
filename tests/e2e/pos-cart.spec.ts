@@ -1159,6 +1159,224 @@ test('quotes a published variant and retrieves a saved POS draft', async ({
     .analyze();
   expect(controlAudit.violations).toEqual([]);
 
+  // RD-08: floor plan, table sessions and reservations through the HTTP contract and the POS panel.
+  const dining = '/api/v1/dining';
+  expect(
+    (
+      await page.request.get(dining + '/floor', { headers: unknownScope })
+    ).status(),
+  ).toBe(404);
+  expect(
+    (
+      await page.request.post(dining + '/areas', {
+        headers: { ...writeKey(), Origin: 'https://example.test' },
+        data: { name: 'Salón' },
+      })
+    ).status(),
+  ).toBe(403);
+  const { 'Idempotency-Key': omitted, ...withoutKey } = write;
+  expect(omitted).toBeTruthy();
+  expect(
+    (
+      await page.request.post(dining + '/areas', {
+        headers: withoutKey,
+        data: { name: 'Salón' },
+      })
+    ).status(),
+  ).toBe(422);
+  const areaHeaders = writeKey();
+  const area = await page.request.post(dining + '/areas', {
+    headers: areaHeaders,
+    data: { name: 'Salón' },
+  });
+  expect(area.status()).toBe(201);
+  const areaId = (await area.json()).data.areaId as string;
+  const areaReplay = await page.request.post(dining + '/areas', {
+    headers: areaHeaders,
+    data: { name: 'Salón' },
+  });
+  expect((await areaReplay.json()).data.areaId).toBe(areaId);
+  const differentBody = await page.request.post(dining + '/areas', {
+    headers: areaHeaders,
+    data: { name: 'Otro nombre' },
+  });
+  expect(differentBody.status()).toBe(409);
+  expect((await differentBody.json()).code).toBe('IDEMPOTENCY_CONFLICT');
+  const tableIds: string[] = [];
+  for (const code of ['M1', 'M2', 'M3']) {
+    const created = await page.request.post(dining + '/tables', {
+      headers: writeKey(),
+      data: { areaId, code, capacity: 4 },
+    });
+    expect(created.status()).toBe(201);
+    tableIds.push((await created.json()).data.tableId as string);
+  }
+  const duplicateCode = await page.request.post(dining + '/tables', {
+    headers: writeKey(),
+    data: { areaId, code: 'M1', capacity: 4 },
+  });
+  expect(duplicateCode.status()).toBe(409);
+  const [m1, m2, m3] = tableIds as [string, string, string];
+  // Only one of two simultaneous openings of the same table wins.
+  const openings = await Promise.all(
+    [0, 1].map(() =>
+      page.request.post(dining + '/sessions', {
+        headers: writeKey(),
+        data: { tableId: m1, partySize: 2, serverId: null },
+      }),
+    ),
+  );
+  expect(openings.map((response) => response.status()).sort()).toEqual([
+    201, 409,
+  ]);
+  const opened = openings.find((response) => response.status() === 201);
+  const session = (await opened?.json()).data as {
+    sessionId: string;
+    version: number;
+  };
+  expect((await openings.find((r) => r.status() === 409)?.json())?.code).toBe(
+    'INVALID_STATE',
+  );
+  const when = new Date(Date.now() + 2 * 86_400_000);
+  const startAt = when.toISOString();
+  const endAt = new Date(when.getTime() + 2 * 3_600_000).toISOString();
+  const reservation = {
+    tableId: m2,
+    startAt,
+    endAt,
+    partySize: 2,
+    contactName: 'Ana Prueba',
+    contactPhone: '664 555 0100',
+    overrideReason: null,
+  };
+  const reserved = await page.request.post(dining + '/reservations', {
+    headers: writeKey(),
+    data: reservation,
+  });
+  expect(reserved.status()).toBe(201);
+  const reservationId = (await reserved.json()).data.reservationId as string;
+  const overlap = await page.request.post(dining + '/reservations', {
+    headers: writeKey(),
+    data: { ...reservation, contactName: 'Beto Prueba' },
+  });
+  expect(overlap.status()).toBe(409);
+  expect((await overlap.json()).code).toBe('INVALID_STATE');
+  expect(
+    (
+      await page.request.post(dining + '/reservations', {
+        headers: writeKey(),
+        data: { ...reservation, tableId: crypto.randomUUID() },
+      })
+    ).status(),
+  ).toBe(404);
+  expect(
+    (
+      await page.request.post(dining + '/reservations', {
+        headers: writeKey(),
+        data: { ...reservation, partySize: 9 },
+      })
+    ).status(),
+  ).toBe(422);
+  const confirmed = await page.request.post(
+    dining + '/reservations/' + reservationId + '/confirm',
+    { headers: writeKey(), data: { expectedVersion: 1 } },
+  );
+  expect(confirmed.status()).toBe(200);
+  const stale = await page.request.post(
+    dining + '/reservations/' + reservationId + '/confirm',
+    { headers: writeKey(), data: { expectedVersion: 1 } },
+  );
+  expect(stale.status()).toBe(409);
+  expect(['VERSION_CONFLICT', 'INVALID_STATE']).toContain(
+    (await stale.json()).code,
+  );
+  const tooEarly = await page.request.post(
+    dining + '/reservations/' + reservationId + '/no-show',
+    { headers: writeKey(), data: { expectedVersion: 2 } },
+  );
+  expect(tooEarly.status()).toBe(409);
+  const second = await page.request.post(dining + '/reservations', {
+    headers: writeKey(),
+    data: {
+      ...reservation,
+      tableId: m3,
+      startAt: new Date(when.getTime() + 3_600_000).toISOString(),
+      endAt: new Date(when.getTime() + 3 * 3_600_000).toISOString(),
+      contactName: 'Carla Prueba',
+    },
+  });
+  expect(second.status()).toBe(201);
+  const firstPage = await page.request.get(
+    dining + '/reservations?limit=1&from=' + new Date().toISOString(),
+    { headers },
+  );
+  expect(firstPage.status()).toBe(200);
+  const firstBody = await firstPage.json();
+  expect(firstBody.data).toHaveLength(1);
+  expect(typeof firstBody.meta.nextCursor).toBe('string');
+  const nextPage = await page.request.get(
+    dining +
+      '/reservations?limit=1&from=' +
+      new Date().toISOString() +
+      '&after=' +
+      firstBody.meta.nextCursor,
+    { headers },
+  );
+  expect((await nextPage.json()).data[0].id).not.toBe(firstBody.data[0].id);
+  expect(
+    (
+      await page.request.get(dining + '/reservations?after=no-cursor', {
+        headers,
+      })
+    ).status(),
+  ).toBe(422);
+  expect(
+    (
+      await page.request.get(dining + '/reservations/' + reservationId, {
+        headers: unknownScope,
+      })
+    ).status(),
+  ).toBe(404);
+  const policy = await page.request.put(dining + '/reservation-policy', {
+    headers: writeKey(),
+    data: { toleranceMinutes: 20 },
+  });
+  expect(policy.status()).toBe(200);
+  const currentPolicy = await page.request.get(dining + '/reservation-policy', {
+    headers,
+  });
+  expect((await currentPolicy.json()).data).toMatchObject({
+    toleranceMinutes: 20,
+    isDefault: false,
+  });
+
+  await page.goto('/pos');
+  const diningPanel = page.locator('section[aria-labelledby="dining-title"]');
+  await expect(
+    diningPanel.getByRole('heading', { name: 'Mesas y reservaciones' }),
+  ).toBeVisible();
+  await expect(
+    diningPanel.getByText('Mesa M1', { exact: false }).first(),
+  ).toBeVisible();
+  await expect(
+    diningPanel.getByRole('heading', { name: 'Agenda de reservaciones' }),
+  ).toBeVisible();
+  await expect(diningPanel.getByText('Ana Prueba').first()).toBeVisible();
+  const diningAudit = await new AxeBuilder({ page })
+    .include('section[aria-labelledby="dining-title"]')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(diningAudit.violations).toEqual([]);
+  await diningPanel.getByRole('button', { name: 'Cerrar mesa M1' }).click();
+  await expect(
+    diningPanel.getByText('Listo: mesa M1 cerrada; pasa a limpieza.'),
+  ).toBeVisible();
+  await diningPanel
+    .getByRole('button', { name: 'Marcar mesa M1 lista' })
+    .click();
+  await expect(diningPanel.getByText('Listo: mesa M1 lista.')).toBeVisible();
+  expect(session.version).toBe(1);
+
   const competitors = [await stockDraft(), await stockDraft()];
   const results = await Promise.all(
     competitors.map((id) =>
