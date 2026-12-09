@@ -661,14 +661,24 @@ SELECT pg_temp.expect('42501','refund_forbidden',
     current_setting('test.o1')));
 RESET ROLE;
 DO $$
+DECLARE
+  owner_name text;
+  api_definer boolean;
 BEGIN
+  SELECT pg_get_userbyid(p.proowner) INTO owner_name FROM pg_proc p
+  WHERE p.oid='sales.order_cash_refund_overview(uuid,uuid,uuid)'::regprocedure;
+  SELECT p.prosecdef INTO api_definer FROM pg_proc p
+  WHERE p.oid='api.order_cash_refund_overview(uuid,uuid,uuid)'::regprocedure;
   IF has_function_privilege('anon','api.order_cash_refund_overview(uuid,uuid,uuid)','EXECUTE')
-    OR has_function_privilege('anon','sales.order_cash_refund_overview(uuid,uuid,uuid)','EXECUTE')
-    OR NOT has_function_privilege('authenticated','api.order_cash_refund_overview(uuid,uuid,uuid)','EXECUTE')
-    OR (SELECT p.prosecdef FROM pg_proc p WHERE p.oid='api.order_cash_refund_overview(uuid,uuid,uuid)'::regprocedure)
-    OR (SELECT pg_get_userbyid(p.proowner) FROM pg_proc p
-      WHERE p.oid='sales.order_cash_refund_overview(uuid,uuid,uuid)'::regprocedure)<>'tavora_refund_writer' THEN
-    RAISE EXCEPTION 'Overview privileges or ownership wrong';
+    OR has_function_privilege('anon','sales.order_cash_refund_overview(uuid,uuid,uuid)','EXECUTE') THEN
+    RAISE EXCEPTION 'Overview is reachable by anon';
+  END IF;
+  IF NOT has_function_privilege('authenticated','api.order_cash_refund_overview(uuid,uuid,uuid)','EXECUTE') THEN
+    RAISE EXCEPTION 'Overview is not executable by authenticated';
+  END IF;
+  IF api_definer THEN RAISE EXCEPTION 'The API wrapper must be SECURITY INVOKER'; END IF;
+  IF owner_name IS DISTINCT FROM 'tavora_refund_writer' THEN
+    RAISE EXCEPTION 'Overview owner is %',owner_name;
   END IF;
 END;
 $$;
