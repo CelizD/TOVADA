@@ -1,4 +1,4 @@
-# Fase 07 / RD-07.04 — Cierre de turno de caja (corte A: SQL)
+# Fase 07 / RD-07.04 — Cierre de turno de caja (corte A: SQL; corte A2: HTTP, UI y concurrencia)
 
 - Fecha UTC: 2026-12-09
 - Rama y commit base: `ccr-f5e32433-j9qjqt`, `c2831d6` (main)
@@ -28,3 +28,14 @@ Migración incremental `20261208133000_cash_session_close.sql`:
 
 ## Próximo
 Corte A HTTP/UI (apertura y cierre de turno), concurrencia cierre/cobro; corte B (asientos) bloqueado por aprobación del plan de cuentas (ADR-019); corte C (conciliación).
+
+## Corte A2: concurrencia, HTTP y turno en el POS
+- Fecha UTC: 2026-12-09. Base: `main` en `95d259d` (PR #15). Estado: implementing (parcial).
+- Decisiones aprobadas por el usuario: (1) sin cierre ciego, el servidor devuelve esperado y diferencia tras el conteo; (2) política vacía, toda diferencia distinta de cero exige motivo; (3) la UI incluye apertura y cierre.
+- Migración incremental `20261209120000_cash_shift_overview.sql`: `api.cash_shift_overview` (INVOKER) sobre `sales.cash_shift_overview` (DEFINER, propietario `tavora_cash_writer`); cajas activas con su turno abierto y saldos calculados por el servidor; visible con `cash.open` o `cash.close`; tres políticas de lectura adicionales para esos permisos.
+- Rutas: `POST /api/v1/cash-sessions` (cash.open), `POST /api/v1/cash-sessions/{id}/close` (cash.close, `Idempotency-Key`, `expectedVersion`), `GET /api/v1/cash-sessions/{id}`. Origen verificado en escrituras, tenant oculto con 404, errores canónicos (409 `VERSION_CONFLICT` / `INVALID_STATE` / `IDEMPOTENCY_CONFLICT`, 422 `VALIDATION_FAILED`). OpenAPI actualizado.
+- UI `/pos`: panel «Turno de caja» (abrir con fondo por moneda; cerrar con conteo por moneda, diferencia en vista previa, motivo obligatorio si hay diferencia, resultado confirmado por el servidor, recuperación de respuesta perdida con la misma clave, bloqueo sin conexión). El cierre definitivo nunca se hace offline.
+- Pruebas: `tests/security/phase07-cash-shift-overview.sql`; `scripts/check-phase07-close-race.sh` (cobro sostiene el turno y el cierre pierde con `cash_version_conflict`; cierre sostiene el turno y el cobro es rechazado sin movimiento; reintento idéntico concurrente; cierre tardío rechazado; ningún movimiento posterior al cierre); `tests/unit/cash-session.test.ts` y `tests/unit/cash-shift-ui.test.ts`; E2E añadido a `tests/e2e/pos-cart.spec.ts` (403 por origen, 404 por tenant ajeno, 422, 409, motivo, respuesta perdida, cierre confirmado, reapertura y axe).
+- Local (PostgreSQL 16 con `auth` simulado, 33 migraciones desde cero): overview rc=0; carrera rc=0 y, al quitar el `FOR UPDATE` del cierre, la carrera falla (rc=1); `pnpm -r typecheck`, `lint`, `format:check`, 66 pruebas unitarias y `pnpm build` (con las tres rutas nuevas) correctos.
+- NO EJECUTADO: E2E de Playwright (requiere el stack de Supabase del CI), Supabase real y CI.
+- Abierto: sin UI de configuración del umbral (`cash_close_policies`), sin asignación de `cash.close` a roles de cajero, cierre ciego, USD en libro y asientos (corte B, ADR del plan de cuentas), conciliación (corte C).

@@ -437,6 +437,147 @@ paths:
         '415': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
         '503': {$ref: '#/components/responses/Error'}
+  /cash-sessions:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      operationId: openCashSession
+      summary: Abrir turno de caja
+      description: Requiere cash.open. Un solo turno abierto por caja; el fondo inicial es una cadena decimal por moneda (MXN, USD) con a lo sumo dos decimales.
+      parameters:
+        - $ref: '#/components/parameters/Idempotency'
+        - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [registerId, openingAmounts]
+              properties:
+                registerId: {$ref: '#/components/schemas/Id'}
+                openingAmounts:
+                  type: object
+                  additionalProperties: false
+                  minProperties: 1
+                  properties:
+                    MXN: {type: string, pattern: '^[0-9]{1,14}(\.[0-9]{1,2})?$'}
+                    USD: {type: string, pattern: '^[0-9]{1,14}(\.[0-9]{1,2})?$'}
+      responses:
+        '201':
+          description: Turno abierto o resultado original de reintento.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/CashSessionOpened'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /cash-sessions/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+    get:
+      operationId: getCashSession
+      summary: Consultar un turno de caja
+      description: Requiere cash.read en la sucursal. Los saldos disponibles los calcula el servidor (fondo más movimientos); un turno cerrado incluye su cierre por moneda.
+      responses:
+        '200':
+          description: Estado del turno.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/CashSession'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /cash-sessions/{id}/close:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+    post:
+      operationId: closeCashSession
+      summary: Cerrar turno de caja con conteo por moneda
+      description: Requiere cash.close. El cliente declara lo contado por moneda; el servidor calcula esperado (fondo más movimientos) y diferencia (contado menos esperado) y devuelve ambos tras el cierre. Una diferencia distinta de cero exige motivo salvo política aprobada con umbral; sin política vigente todo desvío exige motivo (422). Falla con 409 si la versión esperada no coincide o el turno ya está cerrado. El cierre es inmutable y no genera asientos (RD-07.04 corte B). No existe cierre ciego en esta versión.
+      parameters:
+        - $ref: '#/components/parameters/Idempotency'
+        - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expectedVersion, counts]
+              properties:
+                expectedVersion: {type: integer, minimum: 1}
+                counts:
+                  type: array
+                  minItems: 1
+                  maxItems: 2
+                  description: Una entrada por moneda del fondo inicial, sin repetir.
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [currency, counted]
+                    properties:
+                      currency: {$ref: '#/components/schemas/Currency'}
+                      counted: {type: string, pattern: '^[0-9]{1,14}(\.[0-9]{1,2})?$'}
+                      reason: {type: string, minLength: 3, maxLength: 240}
+      responses:
+        '200':
+          description: Turno cerrado o resultado original de reintento.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/CashSessionClosed'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
 components:
   securitySchemes:
     session:
@@ -470,6 +611,57 @@ components:
       required: true
       schema: {type: string, format: uri}
   schemas:
+    CashBalance:
+      type: object
+      required: [currency, opening, available]
+      properties:
+        currency: {$ref: '#/components/schemas/Currency'}
+        opening: {$ref: '#/components/schemas/Money'}
+        available: {$ref: '#/components/schemas/Money'}
+    CashClosure:
+      type: object
+      required: [currency, expected, counted, difference]
+      properties:
+        currency: {$ref: '#/components/schemas/Currency'}
+        expected: {$ref: '#/components/schemas/Money'}
+        counted: {$ref: '#/components/schemas/Money'}
+        difference: {type: string, pattern: '^-?[0-9]{1,14}\.[0-9]{2}$'}
+    CashSessionOpened:
+      type: object
+      required: [sessionId, status, version]
+      properties:
+        sessionId: {$ref: '#/components/schemas/Id'}
+        status: {type: string, enum: [open]}
+        version: {type: integer, minimum: 1}
+    CashSessionClosed:
+      type: object
+      required: [sessionId, status, version, closures]
+      properties:
+        sessionId: {$ref: '#/components/schemas/Id'}
+        status: {type: string, enum: [closed]}
+        version: {type: integer, minimum: 1}
+        closures:
+          type: array
+          items: {$ref: '#/components/schemas/CashClosure'}
+    CashSession:
+      type: object
+      required: [sessionId, registerId, status, version, businessDate, openedAt, balances, closures]
+      properties:
+        sessionId: {$ref: '#/components/schemas/Id'}
+        registerId: {$ref: '#/components/schemas/Id'}
+        status: {type: string, enum: [open, closed]}
+        version: {type: integer, minimum: 1}
+        businessDate: {type: string, format: date}
+        openedAt: {type: string, format: date-time}
+        balances:
+          type: array
+          nullable: true
+          items: {$ref: '#/components/schemas/CashBalance'}
+        closures:
+          type: array
+          nullable: true
+          description: Solo en turnos cerrados.
+          items: {$ref: '#/components/schemas/CashClosure'}
     CashPaymentReceipt:
       type: object
       required: [paymentId, orderId, sessionId, currency, received, applied, change, remaining, status, version, cashSessionVersion]
