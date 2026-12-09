@@ -15,6 +15,8 @@ a7720c54d6a109d6063937fac1c7766c44a1020cdbe43eb489ca2cb126fbbaa9 *apps/web/compo
 3764e959089c2624aca382469c560afcd73e7c1a50e2a8c1c525e9baf5dcc453 *apps/web/next.config.mjs
 45163e1e0a5c9e00e4750b87806cdd4b92a11fbd5dee56ab01bb74fd6e1ba4cc *apps/web/package.json
 f50058e0d309cdb3e7c25a1123337338641fb71e988572607d57f47209db1fd1 *apps/web/postcss.config.mjs
+7b82fc93ad2b5d5aae9ae76be02b032444a86ff2d8da5f2846f488672cb3b765 *apps/web/src/app/api/v1/cash-close-policies/route.ts
+450006b28332189007dc7a4caf86b6eb517b7deb7cc1c2d94f41495da06af7cb *apps/web/src/app/api/v1/cash-reconciliation/route.ts
 108cb3d95c52c68ddc2358c589f377de3017bd8bb1ef82e1c61bbefc96f177a9 *apps/web/src/app/api/v1/cash-sessions/[id]/close/route.ts
 eade7579da641de314f4f0d2d57b7fb91a75c79d27dc71d96932fd4ff2f47f29 *apps/web/src/app/api/v1/cash-sessions/[id]/route.ts
 85ec6261d4f4f3a02d14e1196b2a40b57b7f017a7b3d3e1455487776afca52af *apps/web/src/app/api/v1/cash-sessions/route.ts
@@ -25,6 +27,8 @@ a4b8de4eb01e64b3c488889b5c7b18e79ee6a17b6251775962ce63130d740665 *apps/web/src/a
 46f93622d7b4338fe95a1da01c9564858c1ee29363cd501195c21f7044c6382c *apps/web/src/app/api/v1/orders/[id]/route.ts
 fdc9e6a1798fd34a6fea8b3d9c6afa94850aa74af9095ed1bd76de6c3ed39f0d *apps/web/src/app/api/v1/orders/route.ts
 ca5f6dccf115c1f9e619dbc35986a2c1d47ca5951c967f9680ec48b59ab99d9d *apps/web/src/app/api/v1/payments/[id]/refunds/route.ts
+875050428a764c4bf83ca4c5d4a244f406a445dfc32e15d4ef6f2d89e804e2be *apps/web/src/app/api/v1/refund-policies/expire/route.ts
+760a1bf26b0dbc9d1ea97bcde432131dd3c814ed75131f10f1c2777333dfa50e *apps/web/src/app/api/v1/refund-policies/route.ts
 940b457a9a17894886a4baed66d39796220b82be8947ab8922ebe4b84bc637c7 *apps/web/src/app/api/v1/refunds/[id]/cancel/route.ts
 0b3de59a8cf7962811e6e88fdce42455f28b7dc8a66aa63581f03649fb06f49e *apps/web/src/app/api/v1/refunds/[id]/decision/route.ts
 9d1bed7de22c197e38659d0c1a31eab23cb588fc6060d28914fb5eb247acb206 *apps/web/src/app/api/v1/refunds/[id]/execute/route.ts
@@ -103,6 +107,8 @@ e157acb56110eccb105b497459b0bdfdbef7712d2e599cdee564e0def4f069ca *apps/web/src/c
 a00c4882d9b0f791095b50e8778b8a7028966f2cc32bb7b4895d04ec28eb9088 *apps/web/src/lib/auth-config.ts
 ee51a8f1951d64450476495533db96168ab6392c3fd3ed52ef1c46b37d2ec6e8 *apps/web/src/lib/auth.ts
 eed1c612677336158d09ad6dea5b36a5f1aa8cf4395a228503158490e5a0001e *apps/web/src/lib/branch-context.ts
+a590f240ef8252097f6eaf328cf119002749839e3c7c7b3acaa1de8d49c0bdcd *apps/web/src/lib/cash-reconciliation-api.ts
+f2a28abb786900924a6b5e256dd1fcb7cf5ccd5200fe7c6f2c5013f42a7d9923 *apps/web/src/lib/cash-reconciliation.ts
 eb430568d1ae830ff52be56d4f9bc42470d4322a18e0df6ea4a8614b47144e2b *apps/web/src/lib/cash-session-api.ts
 d2716ffc2e825cfa6e0eda9b22686627d1a86ef121a0fd439b92020a8c059377 *apps/web/src/lib/cash-session.ts
 1e36888471ec831bb1e68dcb0b102eef8bb0fe8ecf1f70269d57a1e89d2a0760 *apps/web/src/lib/cash-shift-ui.ts
@@ -118,6 +124,8 @@ f5f241bae21080ca3538aed8336f9a0fa152344a0737f2c0a9ea674aa62b5195 *apps/web/src/l
 4aa47dcd703426feb7c9f6da6d50717ce4ac1c68ea1b1bcd16f0fff25cfd2b86 *apps/web/src/lib/pos-cart.ts
 75dc247a29ff62c47a6c6d51e3b0e39ed0c3a5c7a28505333e553ae556d5b90f *apps/web/src/lib/pos-order.ts
 a586b76de797e7672c889a0e745876cefe8636b798b529bbeab898e245c6fcd9 *apps/web/src/lib/refund-overview.ts
+b37058c6a0f1911574b8ded5abea713268cbdf58148dfa9a9ee43d8380d481ad *apps/web/src/lib/refund-policy-api.ts
+61c1ac365a5fd134cf21b90eb803d938a581ed991716b35e7011ca3a09a5b465 *apps/web/src/lib/refund-policy.ts
 b4c1b8af6f6cd601172c65a1dd2875f6715c4bf3ff59c54b71d8476b2c6e7762 *apps/web/src/lib/refunds-api.ts
 9304a861c8673bee09e0f12de31773abbde503b02e59dfd74763ddec2e37cf05 *apps/web/src/lib/utils.ts
 9ce72868f48b551992a33ce16ad26932200292fdb14613c53fa57c7220a0fb1c *apps/web/src/middleware.ts
@@ -129,7 +137,7 @@ b4c1b8af6f6cd601172c65a1dd2875f6715c4bf3ff59c54b71d8476b2c6e7762 *apps/web/src/l
 46b2c7b2832767dd9e8e0a78578b5d9cd108a4b092a14c06ca5c317c219d31f3 *docs/adr/ADR-018-refund-contract-extension.md
 2535ce36e8451432ed65f5e65b1868baa32be818a7703042d366adfe4b61e41e *docs/adr/ADR-019-cash-ledger-postings-and-fx.md
 37d80943124adfed9766030061b6731563be7b9a8787f4fff52d3b24dfe12d6e *docs/adr/REGISTER.md
-662490ea7f7e09a1a02c2184751788c0a73f03df0bcb69b8b4f9c0aef93f1ddb *docs/api/orders-v1.openapi.yaml
+309c0151b744c3581309b1fa752230d8f2f4b70a543cf7a9579b0d11fa3ce604 *docs/api/orders-v1.openapi.yaml
 1b4b8a6bb48f190d496ef4da02390aec81dd4ea9807c964fca5674456f4c85f4 *docs/progress/AUDIT_v1.0.md
 6cab79cfc222609b6d75afbbbef6f3d3218f3b5810f848d7f43acb6ca71541c3 *docs/progress/DOCUMENTATION_v1.1_SHA256SUMS.historical.txt
 b9c4e272e528e0bc5da85539110205b33ed2f448ce5f2978e4f37429f9a424ca *docs/progress/SHA256SUMS.previous.txt
@@ -186,7 +194,7 @@ f55138fcca6bbe1881bcc062b8b7274161f6264e0c58fe62dd32b745ddca129e *docs/progress/
 48ba99b4ce3b664324fb30a0876a4b9c07898bf2be536b662d5ddc1ff0c27aeb *docs/progress/phase-06-pos-lots.md
 c3ea9d2ebd2100847c038ced479c73ace13fe78f998c5c65f319f0d98c62b474 *docs/progress/phase-06-pos-recipe.md
 f6a153729eb13a6e8e7368c4af5d964a15260043ac9fc9c717a74e4c9c78e135 *docs/progress/phase-06-pos-touch.md
-8f31a868ab554502cdda07cb83413073047caa22963f78dd8858b04cfa5dfdb0 *docs/progress/phase-07-cash-close.md
+d84be23ac3599214561e7b3209b0d329fbd6c0e0628c28a28a05fa4c72333d15 *docs/progress/phase-07-cash-close.md
 6dd962a9cc0ba20150c1d3f8ed9ca4eabaf87fef1007233641cbdb7f445a826d *docs/progress/phase-07-cash-sessions.md
 e8b3952cc3249c5c79bceeaa41d9aeb44dc11ecfc8d7fe27db559de451baeeba *docs/progress/phase-07-payment-foundation.md
 7024dfb418447b6f961ba4541ad226922d646344cc07480bccfa74fa28cbcd18 *docs/progress/phase-07-refunds.md
@@ -278,6 +286,8 @@ b391b792d7b4515ec06ef998710bdec8227798e59329d32be7da242125a0a909 *supabase/migra
 409a94c35627877bb55516fd12ea30b0d2b6d69c7246063f28f93a3b020eb7ec *supabase/migrations/20261208133000_cash_session_close.sql
 fc0197106abcc65a385f08a8271bb20695682286f496fa9f1c3fcf27001bcbb4 *supabase/migrations/20261209120000_cash_shift_overview.sql
 e4f615c848f197cb967bfcee6259c74ec4c1f63f13a4b6b9b8ab92a4ed82e36f *supabase/migrations/20261209133000_cash_ledger.sql
+dde46497a3b34e44ae74256c2690a41a358dc134be06138285bc3805c07d2043 *supabase/migrations/20261209140000_refund_policy_and_expiry.sql
+0440f808d0b53adef6cde0e9cc0031c2ced6992e9574421e93d07e4a7b4dd3c8 *supabase/migrations/20261209150000_cash_close_policy_and_reconciliation.sql
 0ea9b95aa6c6379550ba306dac2479bb59d251211464727e8623fae6ed41dbcb *supabase/migrations/README.md
 c3e72c9a1c265438c608c1a690b92bf64f15a9b5b42fe883cc2a0fe4bdc2153c *tests/e2e/accessibility.spec.ts
 1a9127f73d4d465db3d464d063dcaddf680563424416224db6feb746de0a1b08 *tests/e2e/auth.spec.ts
@@ -313,7 +323,7 @@ d9e929ca3b531c969d1cb521bfeb57dad33650b60b7a7e9a788d55f08c0bf7c8 *tests/security
 f71f572e9335a94256852b33fe8c40d097ad4bb6bd04400ed308f41d8268f203 *tests/security/phase06-pos-confirm.sql
 c180c5072adbf10a17451d6f02761355c3df063e44badb372d986ed387ddda0f *tests/security/phase06-pos-lots.sql
 89455ea495f9b215e614f4107f9a30310ad3e1b954a7a2faa8c125c17d226d4a *tests/security/phase06-pos-recipe.sql
-d5a76337d7afed9624098b011069ce307c841b23f9631343973d33a847bc495c *tests/security/phase07-cash-close.sql
+d09bdce6d330fdb8f5db6f119fe1dc8288f7d21c7fb11650a8bad5f9ca1aac3d *tests/security/phase07-cash-close.sql
 ea689eddb9c8bafba98c9ad2a1b57220e8523a1bc0f186bf5da1986b2e94f81c *tests/security/phase07-cash-ledger.sql
 cb16594a7bd3db51ea7fdf6775730422ead879403af103743d744600ea20bc82 *tests/security/phase07-cash-payments.sql
 5e1c308c18b63c5970b8e2bd84b075fa3d48a0d7101d2db29840e2d7eed81fb5 *tests/security/phase07-cash-refunds.sql
@@ -324,6 +334,7 @@ c9431fc2d2a3d5c74d7c46a3f0bf0653d7d989aefcceeaa2aa9f4a9f8847ceef *tests/security
 a374e91bce2dcd48e1fd9a308e5c9a28427d527ca4c1327231578ca5fed72d3c *tests/security/restore-isolation.sql
 b18632a2b374cba724c50ddb9b6a83babdc434992644727ce0f139bcdeda1cc3 *tests/unit/cash-fx.test.ts
 4062749f22c4cff281ce0fce42b66fadee25ef390088242d7149eeb01d699303 *tests/unit/cash-payment.test.ts
+d0585fc6045e9dc4db2d4c520ce00a66515f5b8f471eeb9304ce2a238bf50bea *tests/unit/cash-reconciliation.test.ts
 b0891018e308b87766d2ac3a54393f53f0d2dbd0fa5ff60c86f69ca508609e06 *tests/unit/cash-session.test.ts
 3b9252696ac828f2ac6b5ebcef13ffb6a3e2c792c739875376fa2a6eab8ff039 *tests/unit/cash-shift-ui.test.ts
 ae29178d23c2ad4a7244501cd2c2880f215564948a2dd8e975dcc522334b3314 *tests/unit/domain.test.ts
@@ -333,5 +344,6 @@ ff56b2f546d8d6cad4a38bc2f25e8257258d9289fd146ad2412e94534a055b0f *tests/unit/exc
 5a1f6f2ec1777d2f0e7a7bb66bdc0b0773627e39d5e0f3e5eaeaf903c8296c3b *tests/unit/quote.test.ts
 7e735d431ef83f3abed901acb8e13fd96cee1a7709f7afc6e69f9569fd1998ce *tests/unit/refund-adapter.test.ts
 b55b53594f511b5d5b6d58fecfde383f0e711f11020b25d79be8d12be5284488 *tests/unit/refund-overview.test.ts
+be14586afc36ececbc53430194402e702640a90aede8c6dbe2f02506a2b43806 *tests/unit/refund-policy.test.ts
 62dc80bdc796c89975279eeefd2612b0e8207c8205964bea89d8d8764366325f *tsconfig.base.json
 d19fa1478f630235034b71af5e4ce8498b4efc2f58a891d471ed3f26f1473121 *vitest.config.ts

@@ -754,6 +754,101 @@ paths:
         '415': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
         '503': {$ref: '#/components/responses/Error'}
+  /cash-close-policies:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    get:
+      operationId: listCashClosePolicies
+      summary: Umbral de motivo del cierre de caja por moneda
+      description: Requiere finance.post o cash.close. Sin política, toda diferencia distinta de cero exige motivo.
+      responses:
+        '200':
+          description: Políticas vigentes.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/CashClosePolicy'}}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+    put:
+      operationId: setCashClosePolicy
+      summary: Fijar el umbral de motivo del cierre de una moneda
+      description: Requiere finance.post. Crea una vigencia auditada; repetir el mismo valor no crea otra. Las diferencias hasta el umbral se aceptan sin motivo.
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [currency, reasonRequiredAbove]
+              properties:
+                currency: {type: string, enum: [MXN, USD]}
+                reasonRequiredAbove: {type: string, pattern: '^[0-9]{1,14}(\.[0-9]{1,2})?$'}
+      responses:
+        '200':
+          description: Política vigente.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/CashClosePolicy'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /cash-reconciliation:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    get:
+      operationId: listCashReconciliation
+      summary: Conciliación de la subcuenta de caja con la cuenta 1100 del libro
+      description: Requiere finance.read. Últimos 100 turnos con asientos, por moneda. Un turno cerrado debe quedar en cero; reconciled=false indica una discrepancia a investigar.
+      responses:
+        '200':
+          description: Filas por turno y moneda.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/CashReconciliationRow'}}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
 components:
   securitySchemes:
     session:
@@ -802,6 +897,26 @@ components:
           required: [policyId]
           properties:
             policyId: {$ref: '#/components/schemas/Id'}
+    CashClosePolicy:
+      type: object
+      required: [currency, reasonRequiredAbove, effectiveFrom]
+      properties:
+        policyId: {$ref: '#/components/schemas/Id'}
+        currency: {type: string, enum: [MXN, USD]}
+        reasonRequiredAbove: {type: string, pattern: '^[0-9]+\.[0-9]{2}$'}
+        effectiveFrom: {type: string, format: date-time}
+    CashReconciliationRow:
+      type: object
+      required: [sessionId, businessDate, status, currency, subledger, ledger, difference, reconciled]
+      properties:
+        sessionId: {$ref: '#/components/schemas/Id'}
+        businessDate: {type: string, format: date}
+        status: {type: string, enum: [open, closed]}
+        currency: {type: string, enum: [MXN, USD]}
+        subledger: {type: string, pattern: '^-?[0-9]+\.[0-9]{2}$'}
+        ledger: {type: string, pattern: '^-?[0-9]+\.[0-9]{2}$'}
+        difference: {type: string, pattern: '^-?[0-9]+\.[0-9]{2}$'}
+        reconciled: {type: boolean}
     ExchangeRate:
       type: object
       required: [rateId, currency, rate, effectiveFrom, validUntil]

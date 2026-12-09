@@ -51,3 +51,12 @@ Corte A HTTP/UI (apertura y cierre de turno), concurrencia cierre/cobro; corte B
 - Local (PostgreSQL 16 con `auth` simulado, 34 migraciones desde cero): las suites SQL de fase 05 a 07 y las cuatro carreras pasan. Cinco suites antiguas no corren en este arnés (`restore-isolation`, `phase04-onboarding-rollback`, `phase04-configuration-audit`, `phase03-audit`, `core-rls`) y fallan igual sin la migración nueva; las ejecuta el CI.
 - NO EJECUTADO: E2E de Playwright, Supabase real y CI.
 - Abierto: validación del contador, MFA para registrar tasas, reconocimiento de venta al cumplir, propinas, reversión de asientos (la estructura `reversal_of` existe sin función), cierre de periodos y reportes del libro.
+
+### Corte C (2026-12-09): umbral de motivo y conciliación
+
+Migración `20261209150000_cash_close_policy_and_reconciliation.sql`; prueba `tests/security/phase07-cash-close.sql` (bloque final); rutas `PUT/GET /api/v1/cash-close-policies` y `GET /api/v1/cash-reconciliation`; `tests/unit/cash-reconciliation.test.ts`.
+
+- **Umbral de motivo:** `sales.set_cash_close_policy` (finance.post, auditado como `cash.close_policy`, idempotente por contenido). Sin política, toda diferencia exige motivo (comportamiento previo conservado).
+- **Conciliación:** `finance.cash_reconciliation` compara, por turno y moneda, apertura + movimientos del subledger con la cuenta 1100 (finance.read). Un turno cerrado debe quedar en cero (el cierre vacía 1100); la prueba simula una deriva y comprueba que se marca.
+- **Permiso `cash.close` para cajeros:** es asignación de rol por administración (el permiso ya existe y el propietario lo recibe); no se concede por defecto a cajeros. Pendiente de decisión del propietario.
+- **No hay UI** para umbral ni conciliación todavía: solo API. **No ejecutado:** CI y E2E.
