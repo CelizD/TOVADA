@@ -89,3 +89,13 @@ Corte 2: HTTP `/api/v1/payments/{id}/refunds`, OpenAPI y E2E. Luego UI POS, cons
 | AT-X07 devolución parcial repetida | SQL y concurrencia | límite verificado; "reversión exacta" depende de RD-07.04 |
 | BRD-043 devolución física | — | fuera de alcance (fase 10) |
 | FT-19 / FT-20 | SQL | verificados para efectivo |
+
+### Decisiones abiertas de RD-07.03 (2026-12-09, aprobación provisional del propietario)
+
+Migración `20261209140000_refund_policy_and_expiry.sql`; prueba `tests/security/phase07-cash-refunds.sql` (bloque final); rutas `PUT/GET /api/v1/refund-policies`, `POST /api/v1/refund-policies/expire`; `tests/unit/refund-policy.test.ts`.
+
+- **Propietario único.** La segregación se mantiene (nadie aprueba su propia solicitud por encima del tope). Un aprobador con segundo factor (AAL2) puede fijar un tope de autoaprobación por moneda (`sales.set_refund_policy`, auditado como `refund.policy`, idempotente por contenido); hasta el tope se autoaprueba, por encima hace falta otro aprobador. Sin política el tope es 0.
+- **Vencimiento.** `request_expires_after_hours` (1–720, nulo = nunca). Las solicitudes pedidas o aprobadas vencidas se cancelan como una cancelación normal y auditada (`expired: true`) antes de cada comando de devolución y al abrir el panel (`SKIP LOCKED`, idempotente).
+- **Propinas.** No hay propina separada en los pagos en efectivo; el máximo reembolsable es el monto aplicado.
+- **Residuo de redondeo.** Se conserva la regla por línea de ADR-005, pendiente de validación contable.
+- **Verificado localmente:** suite SQL de devoluciones (rc=0), 73 pruebas unitarias, typecheck, lint, formato. **No ejecutado:** CI (solo corre en PR) y E2E de aprobar/ejecutar con AAL2 real (TOTP), que sigue sin cubrirse.

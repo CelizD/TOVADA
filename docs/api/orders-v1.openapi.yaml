@@ -650,6 +650,110 @@ paths:
         '415': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
         '503': {$ref: '#/components/responses/Error'}
+  /refund-policies:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    get:
+      operationId: listRefundPolicies
+      summary: Políticas de devolución vigentes por moneda
+      description: Requiere acceso a devoluciones. Devuelve el tope de autoaprobación y las horas de vencimiento vigentes.
+      responses:
+        '200':
+          description: Políticas vigentes.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/RefundPolicy'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+    put:
+      operationId: setRefundPolicy
+      summary: Fijar la política de devolución de una moneda
+      description: Requiere refunds.approve, que exige segundo factor (AAL2); con AAL1 responde 403. Crea una nueva vigencia auditada; repetir los mismos valores no crea otra. Hasta el tope de autoaprobación una solicitud puede aprobarla su propio autor; por encima sigue haciendo falta un segundo aprobador. expiresAfterHours nulo significa que nunca vence.
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [currency, autoApproveUpTo, expiresAfterHours]
+              properties:
+                currency: {type: string, enum: [MXN, USD]}
+                autoApproveUpTo: {type: string, pattern: '^[0-9]{1,14}(\.[0-9]{1,2})?$'}
+                expiresAfterHours: {type: [integer, 'null'], minimum: 1, maximum: 720}
+      responses:
+        '200':
+          description: Política vigente tras la operación.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/RefundPolicyStored'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /refund-policies/expire:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      operationId: expireStaleRefunds
+      summary: Cancelar solicitudes de devolución vencidas
+      description: Cancela, como una cancelación normal y auditada, las devoluciones solicitadas o aprobadas más antiguas que las horas de la política. Es idempotente; los comandos de devolución también la ejecutan antes de actuar.
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+      responses:
+        '200':
+          description: Cantidad cancelada.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: object
+                    required: [expired]
+                    properties:
+                      expired: {type: integer, minimum: 0}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
 components:
   securitySchemes:
     session:
@@ -683,6 +787,21 @@ components:
       required: true
       schema: {type: string, format: uri}
   schemas:
+    RefundPolicy:
+      type: object
+      required: [currency, autoApproveUpTo, expiresAfterHours, effectiveFrom]
+      properties:
+        currency: {type: string, enum: [MXN, USD]}
+        autoApproveUpTo: {type: string, pattern: '^[0-9]+\.[0-9]{2}$'}
+        expiresAfterHours: {type: [integer, 'null'], minimum: 1, maximum: 720}
+        effectiveFrom: {type: string, format: date-time}
+    RefundPolicyStored:
+      allOf:
+        - $ref: '#/components/schemas/RefundPolicy'
+        - type: object
+          required: [policyId]
+          properties:
+            policyId: {$ref: '#/components/schemas/Id'}
     ExchangeRate:
       type: object
       required: [rateId, currency, rate, effectiveFrom, validUntil]
