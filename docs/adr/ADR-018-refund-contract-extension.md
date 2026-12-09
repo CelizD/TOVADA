@@ -2,8 +2,8 @@
 
 - ID: ADR-018
 - Fecha: 2026-12-09
-- Estado: **proposed** (pendiente de aprobación formal; el propietario aprobó la dirección en la sesión de trabajo, sin formalizar este documento)
-- Aprobador: propietario + técnico (por registrar)
+- Estado: **approved (provisional)**. El propietario aprobó el contrato en la sesión de trabajo del 2026-12-09 «por ahora». Falta la aprobación del técnico y actualizar la API Specification.
+- Aprobador: propietario (provisional, 2026-12-09); técnico (pendiente)
 - Relacionados: API Specification §05, BRD-041/042/044, SECX-061/062, FE-042/094, ADR-008, ADR-009, ADR-011
 
 ## Contexto

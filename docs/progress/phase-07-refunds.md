@@ -69,7 +69,7 @@ Corte 2: HTTP `/api/v1/payments/{id}/refunds`, OpenAPI y E2E. Luego UI POS, cons
 - Migraciones y estado por ambiente: `20261207133000_cash_refunds.sql` y `20261208120000_cash_refund_overview.sql`, aplicadas solo en Supabase aislado del CI y en PostgreSQL local; ningún ambiente productivo ni remoto tocado
 - Comandos ejecutados y resultados: CI de los cuatro PR aprobado ([#10](https://github.com/CelizD/TOVADA/actions/runs/48111444312), [#11](https://github.com/CelizD/TOVADA/actions/runs/48153422931), [#12](https://github.com/CelizD/TOVADA/actions/runs/48197139275), [#13](https://github.com/CelizD/TOVADA/actions/runs/48215329716)); local: lint, tsc `--incremental false`, test (56), format:check, build
 - Pruebas omitidas y motivo: E2E de aprobar y entregar con AAL2 (falta segundo usuario con TOTP); proveedor real (ADR-011); selección de líneas en la interfaz (fuera de alcance acordado); vencimiento de reservas (sin política)
-- Decisiones/ADR y aprobaciones: [ADR-018](../adr/ADR-018-refund-contract-extension.md) proposed
+- Decisiones/ADR y aprobaciones: [ADR-018](../adr/ADR-018-refund-contract-extension.md) approved provisional (propietario, 2026-12-09)
 - Riesgos, defectos y bloqueadores: propietario único no puede aprobar su propia solicitud; propinas; residuos de redondeo (ADR-005); reservas sin vencimiento; `uncertain`/`failed` sin transiciones SQL
 - Cambios locales ajenos preservados: ninguno
 - Próxima tarea y dependencias: RD-07.04 (conciliar cierres y asientos mínimos) y decisiones abiertas; reembolso por proveedor tras ADR-011

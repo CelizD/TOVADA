@@ -39,3 +39,6 @@ Corte A HTTP/UI (apertura y cierre de turno), concurrencia cierre/cobro; corte B
 - Local (PostgreSQL 16 con `auth` simulado, 33 migraciones desde cero): overview rc=0; carrera rc=0 y, al quitar el `FOR UPDATE` del cierre, la carrera falla (rc=1); `pnpm -r typecheck`, `lint`, `format:check`, 66 pruebas unitarias y `pnpm build` (con las tres rutas nuevas) correctos.
 - NO EJECUTADO: E2E de Playwright (requiere el stack de Supabase del CI), Supabase real y CI.
 - Abierto: sin UI de configuración del umbral (`cash_close_policies`), sin asignación de `cash.close` a roles de cajero, cierre ciego, USD en libro y asientos (corte B, ADR del plan de cuentas), conciliación (corte C).
+
+## Corte B: propuesta
+[ADR-019](../adr/ADR-019-cash-ledger-postings-and-fx.md) (approved provisional por el propietario, 2026-12-09; validación del contador pendiente) fija las decisiones contables y de FX del corte B. Se implementa de forma configurable; no se usa con datos reales ni se certifica sin la validación del contador.
