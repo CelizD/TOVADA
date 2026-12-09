@@ -48,7 +48,11 @@ type Permission =
   | 'tables.assign'
   | 'reservations.read'
   | 'reservations.write'
-  | 'reservations.override';
+  | 'reservations.override'
+  | 'stations.manage'
+  | 'kds.read'
+  | 'kds.operate'
+  | 'kds.recover';
 type DatabaseError = { code: string; message: string };
 
 const time = z.iso.datetime({ offset: true });

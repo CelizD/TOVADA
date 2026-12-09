@@ -1638,6 +1638,386 @@ paths:
         '415': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
         '503': {$ref: '#/components/responses/Error'}
+  /kds/config:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    get:
+      operationId: getKitchenConfig
+      summary: Estaciones, rutas y asignaciones
+      description: Requiere stations.manage, kds.read o kds.operate. Quien no administra solo ve sus estaciones asignadas y sin lista de miembros.
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/KitchenConfig'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /kds/stations:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      operationId: createKitchenStation
+      summary: Crear una estación
+      description: Requiere stations.manage. La primera estación de la sucursal es la predeterminada; cualquier línea sin ruta va a ella.
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/KitchenStationCreate'}
+      responses:
+        '201':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/KitchenRevision'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /kds/stations/{id}/archive:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      operationId: archiveKitchenStation
+      summary: Archivar una estación
+      description: Requiere stations.manage. Falla con 409 si es la predeterminada, tiene rutas o tickets sin entregar.
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+        - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/Id'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ExpectedVersion'}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/KitchenRevision'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /kds/stations/{id}/members:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      operationId: assignKitchenStationMember
+      summary: Asignar o quitar a un miembro de la estación
+      description: Requiere stations.manage. Quien no está asignado no ve ni opera los tickets de la estación.
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+        - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/Id'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/KitchenMemberAssign'}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/KitchenRevision'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /kds/routes:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    put:
+      operationId: setKitchenRoute
+      summary: Enrutar una categoría a una estación
+      description: Requiere stations.manage. stationId nulo quita la ruta y la categoría vuelve a la estación predeterminada.
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/KitchenRouteSet'}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/KitchenRevision'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /kds/tickets:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    get:
+      operationId: listKitchenTickets
+      summary: Cola de tickets visibles
+      description: Requiere kds.read o kds.operate. Proyección saneada, sin cliente, pagos ni costos. Por omisión excluye entregados. El tiempo transcurrido lo calcula el servidor.
+      parameters:
+        - {name: station, in: query, schema: {$ref: '#/components/schemas/Id'}}
+        - {name: status, in: query, schema: {type: string, enum: [new, accepted, in_progress, ready, delivered]}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 200, default: 100}}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/KitchenTickets'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /kds/tickets/{id}/transition:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      operationId: transitionKitchenTicket
+      summary: Avanzar o recuperar un ticket
+      description: Requiere kds.operate y asignación a la estación. Avanzar es new a accepted o in_progress, accepted a in_progress, in_progress a ready y ready a delivered. Retroceder (ready a in_progress, delivered a ready) exige kds.recover y motivo. Al iniciar por primera vez se consume una vez la reserva de sus líneas.
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+        - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/Id'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/KitchenTransition'}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/KitchenTransitionResult'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /kds/tickets/{id}/priority:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      operationId: prioritizeKitchenTicket
+      summary: Cambiar la prioridad de un ticket
+      description: Requiere kds.operate. Prioridad de 0 a 2; los entregados no cambian.
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+        - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/Id'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/KitchenPriority'}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/KitchenRevision'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /kds/feed:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    get:
+      operationId: getKitchenFeed
+      summary: Eventos para recuperar cambios perdidos
+      description: Cursor durable creciente (after). El orden es el de confirmación; nunca se omiten eventos. Solo estaciones visibles.
+      parameters:
+        - {name: after, in: query, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 200, default: 100}}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/KitchenFeed'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /kds/metrics:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    get:
+      operationId: getKitchenMetrics
+      summary: Latencias de las últimas 24 horas
+      description: Requiere kds.read o stations.manage. Percentiles p50 y p95 de espera hasta iniciar y de preparación.
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/KitchenMetrics'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /kds/orders/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    get:
+      operationId: getOrderKitchenStatus
+      summary: Estado de cocina de un pedido
+      description: Requiere orders.read o kds.read. El pedido está listo solo cuando todas sus estaciones terminaron; none si no tiene tickets.
+      parameters:
+        - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/Id'}}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/OrderKitchenStatus'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
 components:
   securitySchemes:
     session:
@@ -2156,6 +2536,168 @@ components:
         policyId: {$ref: '#/components/schemas/Id'}
         toleranceMinutes: {type: integer}
         effectiveFrom: {type: string, format: date-time}
+    KitchenRevision:
+      type: object
+      properties:
+        stationId: {$ref: '#/components/schemas/Id'}
+        ticketId: {$ref: '#/components/schemas/Id'}
+        categoryId: {$ref: '#/components/schemas/Id'}
+        membershipId: {$ref: '#/components/schemas/Id'}
+        status: {type: string}
+        priority: {type: integer, minimum: 0, maximum: 2}
+        isDefault: {type: boolean}
+        assigned: {type: boolean}
+        version: {type: integer, minimum: 1}
+    KitchenStationCreate:
+      type: object
+      additionalProperties: false
+      required: [name, isDefault]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 60}
+        isDefault: {type: boolean}
+    KitchenMemberAssign:
+      type: object
+      additionalProperties: false
+      required: [membershipId, assigned]
+      properties:
+        membershipId: {$ref: '#/components/schemas/Id'}
+        assigned: {type: boolean}
+    KitchenRouteSet:
+      type: object
+      additionalProperties: false
+      required: [categoryId, stationId]
+      properties:
+        categoryId: {$ref: '#/components/schemas/Id'}
+        stationId: {type: [string, 'null'], format: uuid}
+    KitchenTransition:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, target, reason]
+      properties:
+        expectedVersion: {type: integer, minimum: 1}
+        target: {type: string, enum: [accepted, in_progress, ready, delivered]}
+        reason: {type: [string, 'null'], minLength: 3, maxLength: 300}
+    KitchenPriority:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, priority]
+      properties:
+        expectedVersion: {type: integer, minimum: 1}
+        priority: {type: integer, minimum: 0, maximum: 2}
+    KitchenTransitionResult:
+      type: object
+      required: [ticketId, status, version, consumedReservations, orderKitchenStatus]
+      properties:
+        ticketId: {$ref: '#/components/schemas/Id'}
+        status: {type: string, enum: [new, accepted, in_progress, ready, delivered]}
+        version: {type: integer, minimum: 1}
+        consumedReservations: {type: integer, minimum: 0}
+        orderKitchenStatus: {type: string, enum: [none, new, in_progress, ready, delivered]}
+    KitchenConfig:
+      type: object
+      required: [stations, routes]
+      properties:
+        stations:
+          type: array
+          items:
+            type: object
+            required: [id, name, isDefault, version, members]
+            properties:
+              id: {$ref: '#/components/schemas/Id'}
+              name: {type: string}
+              isDefault: {type: boolean}
+              version: {type: integer, minimum: 1}
+              members:
+                type: array
+                items: {$ref: '#/components/schemas/Id'}
+        routes:
+          type: array
+          items:
+            type: object
+            required: [categoryId, stationId]
+            properties:
+              categoryId: {$ref: '#/components/schemas/Id'}
+              stationId: {$ref: '#/components/schemas/Id'}
+    KitchenTickets:
+      type: object
+      required: [serverTime, lateAfterSeconds, items]
+      properties:
+        serverTime: {type: string, format: date-time}
+        lateAfterSeconds: {type: integer, minimum: 1}
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, orderId, folio, stationId, stationName, status, priority, version, createdAt, elapsedSeconds, orderKitchenStatus, lines]
+            properties:
+              id: {$ref: '#/components/schemas/Id'}
+              orderId: {$ref: '#/components/schemas/Id'}
+              folio: {type: string}
+              stationId: {$ref: '#/components/schemas/Id'}
+              stationName: {type: string}
+              status: {type: string, enum: [new, accepted, in_progress, ready, delivered]}
+              priority: {type: integer, minimum: 0, maximum: 2}
+              version: {type: integer, minimum: 1}
+              createdAt: {type: string, format: date-time}
+              elapsedSeconds: {type: integer, minimum: 0}
+              orderKitchenStatus: {type: string, enum: [none, new, in_progress, ready, delivered]}
+              lines:
+                type: array
+                items:
+                  type: object
+                  required: [id, name, quantity, modifiers]
+                  properties:
+                    id: {$ref: '#/components/schemas/Id'}
+                    name: {type: string}
+                    quantity: {type: string, pattern: '^[0-9]+(\.[0-9]+)?$'}
+                    modifiers:
+                      type: array
+                      items: {type: string}
+    KitchenFeed:
+      type: object
+      required: [serverTime, items, hasMore, latestSeq]
+      properties:
+        serverTime: {type: string, format: date-time}
+        hasMore: {type: boolean}
+        latestSeq: {type: integer, minimum: 0}
+        items:
+          type: array
+          items:
+            type: object
+            required: [seq, event, ticketId, stationId, fromStatus, toStatus, occurredAt]
+            properties:
+              seq: {type: integer, minimum: 1}
+              event: {type: string, enum: [created, accepted, started, ready, delivered, recovered, prioritized]}
+              ticketId: {$ref: '#/components/schemas/Id'}
+              stationId: {$ref: '#/components/schemas/Id'}
+              fromStatus: {type: [string, 'null']}
+              toStatus: {type: [string, 'null']}
+              occurredAt: {type: string, format: date-time}
+    KitchenMetrics:
+      type: object
+      required: [serverTime, windowHours, tickets, waitP50Seconds, waitP95Seconds, prepP50Seconds, prepP95Seconds]
+      properties:
+        serverTime: {type: string, format: date-time}
+        windowHours: {type: integer}
+        tickets: {type: integer, minimum: 0}
+        waitP50Seconds: {type: [number, 'null']}
+        waitP95Seconds: {type: [number, 'null']}
+        prepP50Seconds: {type: [number, 'null']}
+        prepP95Seconds: {type: [number, 'null']}
+    OrderKitchenStatus:
+      type: object
+      required: [orderId, status, stations]
+      properties:
+        orderId: {$ref: '#/components/schemas/Id'}
+        status: {type: string, enum: [none, new, in_progress, ready, delivered]}
+        stations:
+          type: array
+          items:
+            type: object
+            required: [stationId, status]
+            properties:
+              stationId: {$ref: '#/components/schemas/Id'}
+              status: {type: string}
     Meta:
       type: object
       required: [requestId]

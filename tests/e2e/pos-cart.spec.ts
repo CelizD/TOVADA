@@ -1377,6 +1377,120 @@ test('quotes a published variant and retrieves a saved POS draft', async ({
   await expect(diningPanel.getByText('Listo: mesa M1 lista.')).toBeVisible();
   expect(session.version).toBe(1);
 
+  // RD-09: kitchen stations, ticket emission on confirmation, preparation states and the KDS screen.
+  const kds = '/api/v1/kds';
+  expect(
+    (
+      await page.request.get(kds + '/tickets', { headers: unknownScope })
+    ).status(),
+  ).toBe(404);
+  expect(
+    (
+      await page.request.post(kds + '/stations', {
+        headers: { ...writeKey(), Origin: 'https://example.test' },
+        data: { name: 'Barra', isDefault: false },
+      })
+    ).status(),
+  ).toBe(403);
+  const station = await page.request.post(kds + '/stations', {
+    headers: writeKey(),
+    data: { name: 'Barra', isDefault: false },
+  });
+  expect(station.status()).toBe(201);
+  expect((await station.json()).data.isDefault).toBe(true);
+  const sameName = await page.request.post(kds + '/stations', {
+    headers: writeKey(),
+    data: { name: 'barra', isDefault: false },
+  });
+  expect(sameName.status()).toBe(409);
+  expect(
+    (await (await page.request.get(kds + '/config', { headers })).json()).data
+      .stations,
+  ).toHaveLength(1);
+  const kitchenOrder = await stockDraft();
+  const kitchenConfirm = await page.request.post(confirmUrl(kitchenOrder), {
+    headers: writeKey(),
+    data: command,
+  });
+  expect(kitchenConfirm.status(), await kitchenConfirm.text()).toBe(200);
+  const queue = await page.request.get(kds + '/tickets', { headers });
+  expect(queue.status()).toBe(200);
+  const tickets = (await queue.json()).data.items as {
+    id: string;
+    folio: string;
+    version: number;
+    orderKitchenStatus: string;
+    lines: { quantity: string }[];
+  }[];
+  const ticket = tickets.find((item) => item.orderKitchenStatus === 'new');
+  expect(ticket?.folio).toMatch(/^POS-/);
+  expect(ticket?.lines[0]?.quantity).toBe('1');
+  expect(Object.keys(ticket ?? {})).not.toContain('total');
+  const ticketPath = (action: string) =>
+    kds + '/tickets/' + ticket?.id + '/' + action;
+  expect(
+    (
+      await page.request.post(ticketPath('transition'), {
+        headers: writeKey(),
+        data: { expectedVersion: 1, target: 'new', reason: null },
+      })
+    ).status(),
+  ).toBe(422);
+  const early = await page.request.post(ticketPath('transition'), {
+    headers: writeKey(),
+    data: { expectedVersion: 1, target: 'ready', reason: null },
+  });
+  expect(early.status()).toBe(409);
+  expect((await early.json()).code).toBe('INVALID_STATE');
+  const stale = await page.request.post(ticketPath('transition'), {
+    headers: writeKey(),
+    data: { expectedVersion: 9, target: 'accepted', reason: null },
+  });
+  expect((await stale.json()).code).toBe('VERSION_CONFLICT');
+  const orderState = await page.request.get(kds + '/orders/' + kitchenOrder, {
+    headers,
+  });
+  expect((await orderState.json()).data.status).toBe('new');
+  const feed = await page.request.get(kds + '/feed?after=0', { headers });
+  expect(feed.status()).toBe(200);
+  const feedBody = (await feed.json()).data;
+  expect(feedBody.items.length).toBeGreaterThanOrEqual(1);
+  expect(feedBody.latestSeq).toBeGreaterThanOrEqual(1);
+  expect(
+    (await page.request.get(kds + '/feed?after=-1', { headers })).status(),
+  ).toBe(422);
+  expect((await page.request.get(kds + '/metrics', { headers })).status()).toBe(
+    200,
+  );
+
+  await page.goto('/kds');
+  const board = page.locator('section[aria-labelledby="kds-title"]');
+  await expect(
+    board.getByRole('heading', { name: 'Cola de preparación' }),
+  ).toBeVisible();
+  await expect(board.getByText(/Última actualización/)).toBeVisible();
+  await expect(board.getByText(ticket?.folio ?? '').first()).toBeVisible();
+  const kdsAudit = await new AxeBuilder({ page })
+    .include('section[aria-labelledby="kds-title"]')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(kdsAudit.violations).toEqual([]);
+  await board
+    .getByRole('button', { name: 'Aceptar ' + (ticket?.folio ?? '') })
+    .click();
+  await expect(board.getByText(/Listo: aceptar POS-/)).toBeVisible();
+  const accepted = await page.request.post(ticketPath('transition'), {
+    headers: writeKey(),
+    data: { expectedVersion: 2, target: 'in_progress', reason: null },
+  });
+  expect(accepted.status()).toBe(200);
+  expect((await accepted.json()).data.consumedReservations).toBe(1);
+  const finished = await page.request.post(ticketPath('transition'), {
+    headers: writeKey(),
+    data: { expectedVersion: 3, target: 'ready', reason: null },
+  });
+  expect((await finished.json()).data.orderKitchenStatus).toBe('ready');
+
   const competitors = [await stockDraft(), await stockDraft()];
   const results = await Promise.all(
     competitors.map((id) =>

@@ -33,5 +33,6 @@ export const config = {
     '/settings/branches',
     '/catalog/:path*',
     '/pos',
+    '/kds',
   ],
 };
