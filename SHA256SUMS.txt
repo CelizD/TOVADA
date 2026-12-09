@@ -64,7 +64,7 @@ c693bd6ed7847255d0725377982cb7e0e8edf64f3dbb8dbfa833e7ea1e65071e *apps/web/src/a
 af696ef54cf85e423486fb498f3877f676f2e6be7bd6fe8c4ed86d34753e5a96 *apps/web/src/app/pos/order-history.tsx
 f98b6497f9ca2f2ecae5fed19b790730c0f7def982dbeb32b572af648b7bebb6 *apps/web/src/app/pos/page.tsx
 0924d22eac167a400ca9e032b8320aa75a2ac36425600b7d0fe922449c6c3b90 *apps/web/src/app/pos/refund-panel.tsx
-36432d1e7a71f007238156060f52b54cfdb7a453d6fe1e3ea6e5645d27db333b *apps/web/src/app/pos/refund-section.tsx
+64ad1d0a3f0d6b4a8a7cd24dc5ca3c9421498be53a01376beb72fac905b0122b *apps/web/src/app/pos/refund-section.tsx
 70d628e364f70b9a0e38aadeedbcf2d85655cb78adc4f618cfd13eeda76ce5b4 *apps/web/src/app/pos/use-online.ts
 32128372e117338511ae17da1b1e30306310645382ac00bd28d196a25993e27f *apps/web/src/app/providers.tsx
 122bfc1425c14abf9c0575dad13faa1e84e75ba66d4cf43472bb57ed85ed6171 *apps/web/src/app/settings/branches/actions.ts

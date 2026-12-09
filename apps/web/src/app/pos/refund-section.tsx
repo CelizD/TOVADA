@@ -48,17 +48,18 @@ export async function RefundSection({
     return <p role="alert">No se pudo consultar las devoluciones.</p>;
   if (overview.data.payments.length === 0) return null;
 
-  const [request, approve, execute] = await Promise.all(
-    (['refunds.request', 'refunds.approve', 'refunds.execute'] as const).map(
-      async (permission) => {
-        const access = await api.rpc('has_permission', {
-          ...scope,
-          p_permission: permission,
-        });
-        return access.data === true;
-      },
-    ),
-  );
+  const allowed = async (
+    permission: 'refunds.request' | 'refunds.approve' | 'refunds.execute',
+  ) => {
+    const access = await api.rpc('has_permission', {
+      ...scope,
+      p_permission: permission,
+    });
+    return access.data === true;
+  };
+  const request = await allowed('refunds.request');
+  const approve = await allowed('refunds.approve');
+  const execute = await allowed('refunds.execute');
   return (
     <>
       <RefundPanel
