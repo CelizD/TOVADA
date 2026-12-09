@@ -1,5 +1,6 @@
 -- Fix: a shift without ledger lines reported ledger/difference as '0' instead of two decimals, which the
 -- API contract (and its response validation) rejects. CREATE OR REPLACE keeps owner and grants.
+GRANT tavora_ledger_writer TO postgres;
 CREATE OR REPLACE FUNCTION finance.cash_reconciliation(p_tenant_id uuid,p_branch_id uuid)
 RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=''
 AS $$
@@ -42,3 +43,4 @@ BEGIN
     FROM sess s JOIN sub ON sub.sid=s.id LEFT JOIN led ON led.sid=s.id AND led.currency=sub.currency);
 END;
 $$;
+REVOKE tavora_ledger_writer FROM postgres;
