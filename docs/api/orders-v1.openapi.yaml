@@ -849,6 +849,795 @@ paths:
         '415': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
         '503': {$ref: '#/components/responses/Error'}
+  /dining/floor:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    get:
+      operationId: getDiningFloor
+      summary: Plano del salón con estado derivado de cada mesa
+      description: 'Requiere tables.read. El estado es derivado: ocupada (sesión abierta), en limpieza, reservada (reservación vigente ahora) o libre.'
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/DiningFloor'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /dining/areas:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      operationId: createDiningArea
+      summary: Crear un área
+      description: Requiere tables.manage. El nombre es único por sucursal entre áreas activas.
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DiningAreaCreate'}
+      responses:
+        '201':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/DiningRevision'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /dining/areas/{id}/archive:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      operationId: archiveDiningArea
+      summary: Archivar un área
+      description: Requiere tables.manage. Falla con 409 si conserva mesas activas.
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+        - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/Id'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ExpectedVersion'}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/DiningRevision'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /dining/tables:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      operationId: createDiningTable
+      summary: Crear una mesa
+      description: Requiere tables.manage. El código es único por sucursal entre mesas activas.
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DiningTableCreate'}
+      responses:
+        '201':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/DiningRevision'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /dining/tables/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    patch:
+      operationId: updateDiningTable
+      summary: Cambiar área o capacidad de una mesa
+      description: Requiere tables.manage y la versión esperada. Los campos nulos no se modifican.
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+        - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/Id'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DiningTableUpdate'}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/DiningRevision'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /dining/tables/{id}/archive:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      operationId: archiveDiningTable
+      summary: Archivar una mesa
+      description: Requiere tables.manage. Falla con 409 si tiene sesión abierta o reservaciones vigentes.
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+        - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/Id'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ExpectedVersion'}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/DiningRevision'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /dining/tables/{id}/ready:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      operationId: markDiningTableReady
+      summary: Marcar la mesa lista tras la limpieza
+      description: Requiere tables.assign.
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+        - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/Id'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ExpectedVersion'}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/DiningRevision'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /dining/sessions:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      operationId: openTableSession
+      summary: Abrir una sesión de mesa
+      description: Requiere tables.assign. Una mesa tiene a lo sumo una sesión abierta; con reservación vigente o limpieza pendiente responde 409.
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TableSessionOpen'}
+      responses:
+        '201':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/TableSessionResult'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /dining/sessions/{id}/server:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      operationId: assignTableServer
+      summary: Asignar o quitar mesero
+      description: Requiere tables.assign. El mesero debe ser miembro de la sucursal.
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+        - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/Id'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TableSessionServer'}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/TableSessionResult'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /dining/sessions/{id}/transfer:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      operationId: transferTableSession
+      summary: Transferir la sesión a otra mesa
+      description: Requiere tables.assign. La mesa destino debe estar libre y lista; la origen pasa a limpieza.
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+        - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/Id'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TableSessionTransfer'}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/TableSessionResult'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /dining/sessions/{id}/close:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      operationId: closeTableSession
+      summary: Cerrar la sesión
+      description: Requiere tables.assign. La mesa pasa a limpieza y la reservación vinculada se completa.
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+        - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/Id'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ExpectedVersion'}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/TableSessionResult'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /dining/sessions/{id}/orders:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      operationId: attachOrderToSession
+      summary: Asociar un pedido a la sesión
+      description: Requiere tables.assign. No modifica el pedido; solo crea el vínculo.
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+        - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/Id'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AttachOrder'}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/AttachedOrder'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /dining/reservations:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    get:
+      operationId: listReservations
+      summary: Agenda de reservaciones
+      description: Requiere reservations.read. Orden estable por inicio e id; el cursor es opaco.
+      parameters:
+        - {name: from, in: query, schema: {type: string, format: date-time}}
+        - {name: to, in: query, schema: {type: string, format: date-time}}
+        - {name: after, in: query, schema: {type: string, maxLength: 200}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 50}}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Reservation'}
+                  meta: {$ref: '#/components/schemas/PageMeta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createReservation
+      summary: Crear una reservación
+      description: Requiere reservations.write. Un traslape con otra reservación vigente de la mesa responde 409; con motivo y reservations.override se autoriza y queda auditado. Nombre y teléfono son datos personales y no se envían a eventos ni auditoría.
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReservationCreate'}
+      responses:
+        '201':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/DiningRevision'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /dining/reservations/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    get:
+      operationId: getReservation
+      summary: Detalle de una reservación
+      description: Requiere reservations.read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/Id'}}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/Reservation'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+    patch:
+      operationId: updateReservation
+      summary: Reprogramar una reservación
+      description: Requiere reservations.write. Revalida el traslape.
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+        - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/Id'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReservationUpdate'}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/DiningRevision'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /dining/reservations/{id}/confirm:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      operationId: confirmReservation
+      summary: Confirmar
+      description: Requiere reservations.write.
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+        - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/Id'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ExpectedVersion'}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/DiningRevision'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /dining/reservations/{id}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      operationId: cancelReservation
+      summary: Cancelar con motivo
+      description: Requiere reservations.write. Libera la franja de la mesa.
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+        - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/Id'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReservationCancel'}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/DiningRevision'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /dining/reservations/{id}/no-show:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      operationId: markReservationNoShow
+      summary: Marcar no-show
+      description: Requiere reservations.write. Solo tras la tolerancia de la sucursal; antes responde 409.
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+        - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/Id'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ExpectedVersion'}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/DiningRevision'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /dining/reservations/{id}/seat:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      operationId: seatReservation
+      summary: Sentar a los comensales
+      description: Requiere tables.assign. Abre una sesión en la mesa indicada, que debe estar libre y lista, y vincula la reservación.
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+        - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/Id'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReservationSeat'}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/SeatResult'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /dining/reservation-policy:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    get:
+      operationId: getReservationPolicy
+      summary: Tolerancia vigente de no-show
+      description: Requiere tables.manage o reservations.read. Sin política fijada vale 15 minutos.
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/ReservationPolicy'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+    put:
+      operationId: setReservationPolicy
+      summary: Fijar la tolerancia de no-show
+      description: Requiere tables.manage. Crea una nueva vigencia auditada.
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReservationPolicyCommand'}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/PolicyResult'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
 components:
   securitySchemes:
     session:
@@ -1168,6 +1957,205 @@ components:
         status: {const: confirmed}
         version: {type: integer, minimum: 1, maximum: 9007199254740991}
         requestId: {$ref: '#/components/schemas/Id'}
+    ExpectedVersion:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion]
+      properties:
+        expectedVersion: {type: integer, minimum: 1}
+    DiningRevision:
+      type: object
+      required: [version]
+      properties:
+        areaId: {$ref: '#/components/schemas/Id'}
+        tableId: {$ref: '#/components/schemas/Id'}
+        reservationId: {$ref: '#/components/schemas/Id'}
+        status: {type: string}
+        version: {type: integer, minimum: 1}
+    DiningAreaCreate:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 80}
+    DiningTableCreate:
+      type: object
+      additionalProperties: false
+      required: [areaId, code, capacity]
+      properties:
+        areaId: {$ref: '#/components/schemas/Id'}
+        code: {type: string, minLength: 1, maxLength: 20}
+        capacity: {type: integer, minimum: 1, maximum: 50}
+    DiningTableUpdate:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, areaId, capacity]
+      properties:
+        expectedVersion: {type: integer, minimum: 1}
+        areaId: {oneOf: [{$ref: '#/components/schemas/Id'}, {type: 'null'}]}
+        capacity: {type: [integer, 'null'], minimum: 1, maximum: 50}
+    DiningFloor:
+      type: object
+      required: [areas, tables]
+      properties:
+        areas:
+          type: array
+          items:
+            type: object
+            required: [id, name, version]
+            properties:
+              id: {$ref: '#/components/schemas/Id'}
+              name: {type: string}
+              version: {type: integer, minimum: 1}
+        tables:
+          type: array
+          items:
+            type: object
+            required: [id, areaId, code, capacity, version, housekeeping, state, session, nextReservation]
+            properties:
+              id: {$ref: '#/components/schemas/Id'}
+              areaId: {$ref: '#/components/schemas/Id'}
+              code: {type: string}
+              capacity: {type: integer, minimum: 1}
+              version: {type: integer, minimum: 1}
+              housekeeping: {type: string, enum: [ready, cleaning]}
+              state: {type: string, enum: [free, occupied, reserved, cleaning]}
+              session:
+                type: [object, 'null']
+                properties:
+                  id: {$ref: '#/components/schemas/Id'}
+                  partySize: {type: integer}
+                  serverId: {type: [string, 'null'], format: uuid}
+                  openedAt: {type: string, format: date-time}
+                  version: {type: integer}
+              nextReservation:
+                type: [object, 'null']
+                properties:
+                  id: {$ref: '#/components/schemas/Id'}
+                  startAt: {type: string, format: date-time}
+                  endAt: {type: string, format: date-time}
+                  partySize: {type: integer}
+                  status: {type: string, enum: [requested, confirmed]}
+    TableSessionOpen:
+      type: object
+      additionalProperties: false
+      required: [tableId, partySize, serverId]
+      properties:
+        tableId: {$ref: '#/components/schemas/Id'}
+        partySize: {type: integer, minimum: 1, maximum: 50}
+        serverId: {type: [string, 'null'], format: uuid}
+    TableSessionServer:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, serverId]
+      properties:
+        expectedVersion: {type: integer, minimum: 1}
+        serverId: {type: [string, 'null'], format: uuid}
+    TableSessionTransfer:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, toTableId]
+      properties:
+        expectedVersion: {type: integer, minimum: 1}
+        toTableId: {$ref: '#/components/schemas/Id'}
+    TableSessionResult:
+      type: object
+      required: [sessionId, status, version]
+      properties:
+        sessionId: {$ref: '#/components/schemas/Id'}
+        tableId: {$ref: '#/components/schemas/Id'}
+        status: {type: string, enum: [open, closed]}
+        version: {type: integer, minimum: 1}
+    AttachOrder:
+      type: object
+      additionalProperties: false
+      required: [orderId]
+      properties:
+        orderId: {$ref: '#/components/schemas/Id'}
+    AttachedOrder:
+      type: object
+      required: [sessionId, orderId]
+      properties:
+        sessionId: {$ref: '#/components/schemas/Id'}
+        orderId: {$ref: '#/components/schemas/Id'}
+    ReservationCreate:
+      type: object
+      additionalProperties: false
+      required: [tableId, startAt, endAt, partySize, contactName, contactPhone, overrideReason]
+      properties:
+        tableId: {$ref: '#/components/schemas/Id'}
+        startAt: {type: string, format: date-time}
+        endAt: {type: string, format: date-time}
+        partySize: {type: integer, minimum: 1, maximum: 50}
+        contactName: {type: string, minLength: 1, maxLength: 80}
+        contactPhone: {type: [string, 'null'], pattern: '^[0-9 +()-]{7,20}$'}
+        overrideReason: {type: [string, 'null'], minLength: 3, maxLength: 300}
+    ReservationUpdate:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, startAt, endAt]
+      properties:
+        expectedVersion: {type: integer, minimum: 1}
+        startAt: {type: string, format: date-time}
+        endAt: {type: string, format: date-time}
+    ReservationCancel:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, reason]
+      properties:
+        expectedVersion: {type: integer, minimum: 1}
+        reason: {type: string, minLength: 3, maxLength: 300}
+    ReservationSeat:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, tableId]
+      properties:
+        expectedVersion: {type: integer, minimum: 1}
+        tableId: {$ref: '#/components/schemas/Id'}
+    SeatResult:
+      type: object
+      required: [reservationId, sessionId, version]
+      properties:
+        reservationId: {$ref: '#/components/schemas/Id'}
+        sessionId: {$ref: '#/components/schemas/Id'}
+        tableId: {$ref: '#/components/schemas/Id'}
+        status: {type: string, enum: [seated]}
+        version: {type: integer, minimum: 1}
+    Reservation:
+      type: object
+      required: [id, tableId, startAt, endAt, partySize, status, contactName, contactPhone, overlapAuthorized, sessionId, version]
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        tableId: {$ref: '#/components/schemas/Id'}
+        startAt: {type: string, format: date-time}
+        endAt: {type: string, format: date-time}
+        partySize: {type: integer, minimum: 1}
+        status: {type: string, enum: [requested, confirmed, seated, completed, cancelled, no_show]}
+        contactName: {type: string}
+        contactPhone: {type: [string, 'null']}
+        overlapAuthorized: {type: boolean}
+        sessionId: {type: [string, 'null'], format: uuid}
+        version: {type: integer, minimum: 1}
+    ReservationPolicy:
+      type: object
+      required: [toleranceMinutes, effectiveFrom, isDefault]
+      properties:
+        toleranceMinutes: {type: integer, minimum: 0, maximum: 240}
+        effectiveFrom: {type: [string, 'null'], format: date-time}
+        isDefault: {type: boolean}
+    ReservationPolicyCommand:
+      type: object
+      additionalProperties: false
+      required: [toleranceMinutes]
+      properties:
+        toleranceMinutes: {type: integer, minimum: 0, maximum: 240}
+    PolicyResult:
+      type: object
+      required: [policyId, toleranceMinutes]
+      properties:
+        policyId: {$ref: '#/components/schemas/Id'}
+        toleranceMinutes: {type: integer}
+        effectiveFrom: {type: string, format: date-time}
     Meta:
       type: object
       required: [requestId]

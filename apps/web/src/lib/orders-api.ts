@@ -42,7 +42,13 @@ type Permission =
   | 'finance.post'
   | 'refunds.request'
   | 'refunds.approve'
-  | 'refunds.execute';
+  | 'refunds.execute'
+  | 'tables.read'
+  | 'tables.manage'
+  | 'tables.assign'
+  | 'reservations.read'
+  | 'reservations.write'
+  | 'reservations.override';
 type DatabaseError = { code: string; message: string };
 
 const time = z.iso.datetime({ offset: true });
