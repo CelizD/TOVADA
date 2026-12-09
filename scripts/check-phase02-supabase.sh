@@ -184,6 +184,8 @@ TAVORA_TEST_DB_URL="$db_url" TAVORA_TEST_CASH_CLAIMS="$onboarding_claims" bash s
 psql "$db_url" -v ON_ERROR_STOP=1 -v catalog_claims_a="$onboarding_claims" -v catalog_claims_b="$catalog_claims_b" -f tests/security/phase07-cash-refunds.sql
 echo 'RD-07.03 (cut 1): refund requests, limits, segregation, approval, execution and idempotency verified'
 TAVORA_TEST_DB_URL="$db_url" TAVORA_TEST_CASH_CLAIMS="$onboarding_claims" bash scripts/check-phase07-refund-race.sh
+psql "$db_url" -v ON_ERROR_STOP=1 -v catalog_claims_a="$onboarding_claims" -v catalog_claims_b="$catalog_claims_b" -f tests/security/phase07-cash-close.sql
+echo 'RD-07.04 (cut A): shift close, expected cash, differences with reason, immutability and idempotency verified'
 unset onboarding_claims catalog_claims_b catalog_token_b
 echo 'RD-06.01 and RD-06.02: POS quote, draft snapshots, idempotency and tenant scope verified'
 echo 'RD-05.01–04: catalog drafts, modifiers, price revisions, archive and publication guards verified'
