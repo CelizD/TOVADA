@@ -232,6 +232,7 @@ export default async function PosPage({
   return (
     <main className="foundation-page space-y-6" id="main-content">
       <Link href="/contexto">Cambiar empresa o sucursal</Link>
+      <Link href="/kds">Cocina (KDS)</Link>
       <h1>Punto de venta</h1>
       <p>
         {context.branch.tenant_name} · {context.branch.branch_name}

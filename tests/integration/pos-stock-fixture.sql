@@ -11,7 +11,7 @@ WITH warehouse AS (
   RETURNING id
 ), balance AS (
   INSERT INTO inventory.stock_balances (tenant_id,branch_id,warehouse_id,stock_item_id,qty,quarantined)
-  SELECT :'tenant'::uuid,:'branch'::uuid,w.id,i.id,4,1 FROM warehouse w CROSS JOIN item i
+  SELECT :'tenant'::uuid,:'branch'::uuid,w.id,i.id,5,1 FROM warehouse w CROSS JOIN item i
   RETURNING id
 )
 INSERT INTO inventory.pos_stock_sources (tenant_id,branch_id,variant_id,balance_id)
