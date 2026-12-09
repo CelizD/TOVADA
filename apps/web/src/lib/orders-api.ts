@@ -39,6 +39,7 @@ type Permission =
   | 'payments.capture'
   | 'cash.open'
   | 'cash.close'
+  | 'finance.post'
   | 'refunds.request'
   | 'refunds.approve'
   | 'refunds.execute';

@@ -37,7 +37,7 @@ export function shiftMessage(code: unknown): string {
     case 'IDEMPOTENCY_CONFLICT':
       return 'Esta operación ya se registró con datos distintos. Actualiza el estado.';
     case 'INVALID_STATE':
-      return 'El turno ya no está abierto o la caja ya tiene un turno abierto.';
+      return 'El turno ya no está abierto, la caja ya tiene un turno abierto, falta una tasa de cambio vigente para la moneda o el periodo contable está cerrado.';
     case 'FORBIDDEN':
       return 'No tienes permiso para abrir o cerrar turnos en esta sucursal.';
     case 'NOT_FOUND':

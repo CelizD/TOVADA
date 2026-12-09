@@ -127,11 +127,26 @@ SELECT jsonb_build_object(
   'late_movements',(SELECT count(*) FROM sales.cash_movements m JOIN sales.cash_sessions s
      ON (s.tenant_id,s.id)=(m.tenant_id,m.cash_session_id)
      WHERE m.tenant_id=:'tenant'::uuid AND s.status='closed' AND m.created_at>s.closed_at),
-  'events',(SELECT count(*) FROM ops.outbox_events WHERE tenant_id=:'tenant'::uuid AND event_type='cash.closed'));
+  'events',(SELECT count(*) FROM ops.outbox_events WHERE tenant_id=:'tenant'::uuid AND event_type='cash.closed'),
+  'unbalanced',(SELECT count(*) FROM (SELECT 1 FROM finance.journal_lines WHERE tenant_id=:'tenant'::uuid
+     GROUP BY entry_id HAVING sum(debit)<>sum(credit)) x),
+  'drawer_b',(SELECT COALESCE(sum(CASE WHEN l.debit>0 THEN l.original_amount ELSE -l.original_amount END),0)
+     FROM finance.journal_lines l JOIN finance.journal_entries e ON (e.tenant_id,e.id)=(l.tenant_id,l.entry_id)
+     JOIN finance.accounts a ON (a.tenant_id,a.id)=(l.tenant_id,l.account_id)
+     WHERE e.cash_session_id=:'b'::uuid AND a.code='1100'),
+  'drawer_c',(SELECT COALESCE(sum(CASE WHEN l.debit>0 THEN l.original_amount ELSE -l.original_amount END),0)
+     FROM finance.journal_lines l JOIN finance.journal_entries e ON (e.tenant_id,e.id)=(l.tenant_id,l.entry_id)
+     JOIN finance.accounts a ON (a.tenant_id,a.id)=(l.tenant_id,l.account_id)
+     WHERE e.cash_session_id=:'c'::uuid AND a.code='1100'),
+  'movement_entries_a',(SELECT count(*) FROM finance.journal_entries WHERE cash_session_id=:'a'::uuid
+     AND source_type='cash_movement'),
+  'movement_entries_b',(SELECT count(*) FROM finance.journal_entries WHERE cash_session_id=:'b'::uuid
+     AND source_type='cash_movement'));
 SQL
 )"
 jq -e '.closures_a==0 and .closures_b==2 and .closures_c==2 and .payments_a==1 and .payments_b==0
   and .status_a=="open:2" and .status_b=="closed" and .status_c=="closed"
-  and .late_movements==0 and .events==2' <<< "$summary" >/dev/null \
+  and .late_movements==0 and .events==2 and .unbalanced==0 and .drawer_b==0 and .drawer_c==0
+  and .movement_entries_a==1 and .movement_entries_b==0' <<< "$summary" >/dev/null \
   || fail "Unexpected final state: $summary"
-echo 'RD-07.04 concurrency: close vs capture in both orders, identical replay and late close rejected; no movement after close'
+echo 'RD-07.04 concurrency: close vs capture in both orders, identical replay and late close rejected; no movement after close; ledger balanced, drawers emptied and one entry per accepted capture'

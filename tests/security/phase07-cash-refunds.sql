@@ -31,6 +31,10 @@ WITH onboard AS (
     'Cash refund tests','cash-refund-a','Centro','MXN','America/Tijuana','04:00') info
 )
 SELECT set_config('test.tenant',info->>'tenantId',true),set_config('test.branch',info->>'branchId',true) FROM onboard;
+-- ADR-019: a USD movement needs the manual rate in force (registered through the real path).
+SELECT api.record_exchange_rate(current_setting('test.tenant')::uuid,current_setting('test.branch')::uuid,'USD',
+  '18.5000000000',statement_timestamp()-interval '1 hour',statement_timestamp()+interval '6 days',
+  'Prueba sintética',gen_random_uuid());
 
 DO $$
 DECLARE

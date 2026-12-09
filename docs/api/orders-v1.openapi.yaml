@@ -578,6 +578,78 @@ paths:
         '415': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
         '503': {$ref: '#/components/responses/Error'}
+  /exchange-rates:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    get:
+      operationId: listCurrentExchangeRates
+      summary: Tasas de cambio vigentes de la sucursal
+      description: Requiere finance.read o finance.post. Devuelve la tasa contable vigente por moneda (unidades de moneda base por una unidad extranjera).
+      responses:
+        '200':
+          description: Tasas vigentes.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/CurrentExchangeRate'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+    post:
+      operationId: recordExchangeRate
+      summary: Registrar una tasa de cambio manual autorizada
+      description: Requiere finance.post. Tasa positiva con hasta 10 decimales, vigencia de hasta 7 días, fuente obligatoria; no se admite la moneda base. Los registros son inmutables y auditados; la tasa más reciente vigente se aplica a los asientos de caja (ADR-019). Una tasa para el mismo instante de inicio responde 409. Sin tasa vigente, abrir turno o registrar movimientos en esa moneda responde 409 INVALID_STATE.
+      parameters:
+        - $ref: '#/components/parameters/Idempotency'
+        - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [currency, rate, effectiveFrom, validUntil, source]
+              properties:
+                currency: {type: string, pattern: '^[A-Z]{3}$'}
+                rate: {type: string, pattern: '^[0-9]{1,10}(\.[0-9]{1,10})?$'}
+                effectiveFrom: {type: string, format: date-time}
+                validUntil: {type: string, format: date-time}
+                source: {type: string, minLength: 3, maxLength: 80}
+      responses:
+        '201':
+          description: Tasa registrada o resultado original de reintento.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/ExchangeRate'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
 components:
   securitySchemes:
     session:
@@ -611,6 +683,25 @@ components:
       required: true
       schema: {type: string, format: uri}
   schemas:
+    ExchangeRate:
+      type: object
+      required: [rateId, currency, rate, effectiveFrom, validUntil]
+      properties:
+        rateId: {$ref: '#/components/schemas/Id'}
+        currency: {type: string, pattern: '^[A-Z]{3}$'}
+        rate: {type: string, pattern: '^[0-9]{1,10}\.[0-9]{1,10}$'}
+        effectiveFrom: {type: string, format: date-time}
+        validUntil: {type: string, format: date-time}
+    CurrentExchangeRate:
+      allOf:
+        - type: object
+          required: [currency, rate, effectiveFrom, validUntil, source]
+          properties:
+            currency: {type: string, pattern: '^[A-Z]{3}$'}
+            rate: {type: string, pattern: '^[0-9]{1,10}\.[0-9]{1,10}$'}
+            effectiveFrom: {type: string, format: date-time}
+            validUntil: {type: string, format: date-time}
+            source: {type: string}
     CashBalance:
       type: object
       required: [currency, opening, available]
