@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { activeAuth } from '../../lib/auth';
+import { safeReturnPath } from '../../lib/refund-overview';
 
 export type EnrollmentState =
   | { factorId: string; secret: string }
@@ -48,5 +49,5 @@ export async function verifyMfa(form: FormData) {
   });
   if (error)
     return 'El código no se pudo verificar. Intenta con un código nuevo.';
-  redirect('/auth?status=mfa-verified');
+  redirect(safeReturnPath(form.get('next')) ?? '/auth?status=mfa-verified');
 }

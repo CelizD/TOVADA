@@ -5,6 +5,7 @@ import type { activeAuth } from '../../lib/auth';
 import { orderDetails } from '../../lib/pos-order';
 import { ConfirmOrder } from './confirm-order';
 import { CashCheckoutSection } from './cash-checkout-section';
+import { RefundSection } from './refund-section';
 
 const orderSummary = z.object({
   id: z.uuid(),
@@ -77,6 +78,14 @@ export async function PosOrderHistory({
                 tenant={tenant}
                 branch={branch}
                 order={draft.data}
+              />
+            )}
+            {draft.data.status === 'confirmed' && (
+              <RefundSection
+                auth={auth}
+                tenant={tenant}
+                branch={branch}
+                orderId={draft.data.id}
               />
             )}
             {confirmable && (

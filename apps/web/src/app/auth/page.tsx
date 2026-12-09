@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { activeAuth } from '../../lib/auth';
+import { safeReturnPath } from '../../lib/refund-overview';
 import { login, logout, requestRecovery, revokeAllSessions } from './actions';
 import { MfaCodeForm, MfaEnrollment } from './mfa-form';
 
@@ -21,9 +22,10 @@ const messages: Record<string, string> = {
 export default async function AuthPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; next?: string }>;
 }) {
-  const { status } = await searchParams;
+  const { status, next } = await searchParams;
+  const returnPath = safeReturnPath(next);
   const message =
     status && Object.hasOwn(messages, status) ? messages[status] : null;
   const auth = await activeAuth('session', false);
@@ -44,7 +46,7 @@ export default async function AuthPage({
           {factor && !verified ? (
             <>
               <h1>Verificar segundo factor</h1>
-              <MfaCodeForm factorId={factor.id} />
+              <MfaCodeForm factorId={factor.id} next={returnPath} />
             </>
           ) : (
             <>

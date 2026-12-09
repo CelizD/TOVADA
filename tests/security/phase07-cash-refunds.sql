@@ -594,4 +594,98 @@ BEGIN
   END IF;
 END;
 $$;
+
+-- RD-07.03 cut 3: read model of the POS refund panel (server-confirmed refundable remainder, UX-33).
+RESET ROLE;
+SELECT set_config('test.o1refunds',(SELECT count(*)::text FROM sales.refunds
+  WHERE tenant_id=current_setting('test.tenant')::uuid AND order_id=current_setting('test.o1')::uuid),true);
+SELECT pg_temp.act('a');
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+  t uuid := current_setting('test.tenant')::uuid;
+  b uuid := current_setting('test.branch')::uuid;
+  view jsonb;
+  pay jsonb;
+  state jsonb;
+BEGIN
+  view := api.order_cash_refund_overview(t,b,current_setting('test.o1')::uuid);
+  IF jsonb_array_length(view->'payments')<>2 OR view->>'orderId'<>current_setting('test.o1') THEN
+    RAISE EXCEPTION 'Overview payments wrong: %',view;
+  END IF;
+  FOR pay IN SELECT value FROM jsonb_array_elements(view->'payments') LOOP
+    state := api.cash_payment_refund_state(t,b,(pay->>'paymentId')::uuid);
+    IF pay->>'refundableRemaining'<>state->>'refundableRemaining'
+      OR pay->>'captured'<>state->>'captured' OR pay->>'refunded'<>state->>'refunded'
+      OR pay->>'reserved'<>state->>'reserved' THEN
+      RAISE EXCEPTION 'Overview disagrees with payment state: % vs %',pay,state;
+    END IF;
+  END LOOP;
+  IF (SELECT count(*) FROM jsonb_array_elements(view->'refunds') r
+      WHERE (r->>'requestedByMe')::boolean IS NOT TRUE)<>0
+    OR jsonb_array_length(view->'refunds')<>current_setting('test.o1refunds')::int THEN
+    RAISE EXCEPTION 'Overview refunds wrong for the requester: %',view->'refunds';
+  END IF;
+  IF NOT EXISTS (SELECT FROM jsonb_array_elements(view->'sessions') x
+    WHERE x->>'id'=current_setting('test.s1') AND x->>'currency'='MXN' AND x->>'code'='REF-01') THEN
+    RAISE EXCEPTION 'Overview lacks the open MXN shift: %',view->'sessions';
+  END IF;
+  IF view::text LIKE '%Producto%' OR view::text LIKE '%reason%' THEN
+    RAISE EXCEPTION 'Overview leaks free text';
+  END IF;
+  view := api.order_cash_refund_overview(t,b,gen_random_uuid());
+  IF view->'payments'<>'[]'::jsonb OR view->'refunds'<>'[]'::jsonb OR view->'sessions'<>'[]'::jsonb THEN
+    RAISE EXCEPTION 'Unknown order must yield an empty overview: %',view;
+  END IF;
+END;
+$$;
+
+SELECT pg_temp.act('b2');
+DO $$
+DECLARE
+  t uuid := current_setting('test.tenant')::uuid;
+  b uuid := current_setting('test.branch')::uuid;
+BEGIN
+  IF EXISTS (SELECT FROM jsonb_array_elements(
+      api.order_cash_refund_overview(t,b,current_setting('test.o1')::uuid)->'refunds') r
+    WHERE (r->>'requestedByMe')::boolean) THEN
+    RAISE EXCEPTION 'The approver must not appear as requester';
+  END IF;
+END;
+$$;
+SELECT pg_temp.expect('42501','refund_forbidden',
+  format('SELECT api.order_cash_refund_overview(%L,%L,%L)',gen_random_uuid(),
+    current_setting('test.branch'),current_setting('test.o1')));
+SELECT pg_temp.expect('42501','refund_forbidden',
+  format('SELECT api.order_cash_refund_overview(%L,NULL,%L)',current_setting('test.tenant'),
+    current_setting('test.o1')));
+RESET ROLE;
+DO $$
+DECLARE
+  owner_name text;
+  api_definer boolean;
+BEGIN
+  SELECT pg_get_userbyid(p.proowner) INTO owner_name FROM pg_proc p
+  WHERE p.oid='sales.order_cash_refund_overview(uuid,uuid,uuid)'::regprocedure;
+  SELECT p.prosecdef INTO api_definer FROM pg_proc p
+  WHERE p.oid='api.order_cash_refund_overview(uuid,uuid,uuid)'::regprocedure;
+  IF has_function_privilege('anon','api.order_cash_refund_overview(uuid,uuid,uuid)','EXECUTE')
+    OR has_function_privilege('anon','sales.order_cash_refund_overview(uuid,uuid,uuid)','EXECUTE') THEN
+    RAISE EXCEPTION 'Overview is reachable by anon';
+  END IF;
+  IF EXISTS (SELECT FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+    WHERE n.nspname='sales' AND (p.proname LIKE '%cash_refund%' OR p.proname='request_cash_refund')
+      AND (has_function_privilege('anon',p.oid,'EXECUTE')
+        OR has_function_privilege('service_role',p.oid,'EXECUTE'))) THEN
+    RAISE EXCEPTION 'A refund function in schema sales is executable by anon or service_role';
+  END IF;
+  IF NOT has_function_privilege('authenticated','api.order_cash_refund_overview(uuid,uuid,uuid)','EXECUTE') THEN
+    RAISE EXCEPTION 'Overview is not executable by authenticated';
+  END IF;
+  IF api_definer THEN RAISE EXCEPTION 'The API wrapper must be SECURITY INVOKER'; END IF;
+  IF owner_name IS DISTINCT FROM 'tavora_refund_writer' THEN
+    RAISE EXCEPTION 'Overview owner is %',owner_name;
+  END IF;
+END;
+$$;
 ROLLBACK;
