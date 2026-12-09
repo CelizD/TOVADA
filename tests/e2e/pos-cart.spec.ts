@@ -1442,11 +1442,11 @@ test('quotes a published variant and retrieves a saved POS draft', async ({
   });
   expect(early.status()).toBe(409);
   expect((await early.json()).code).toBe('INVALID_STATE');
-  const stale = await page.request.post(ticketPath('transition'), {
+  const staleTicket = await page.request.post(ticketPath('transition'), {
     headers: writeKey(),
     data: { expectedVersion: 9, target: 'accepted', reason: null },
   });
-  expect((await stale.json()).code).toBe('VERSION_CONFLICT');
+  expect((await staleTicket.json()).code).toBe('VERSION_CONFLICT');
   const orderState = await page.request.get(kds + '/orders/' + kitchenOrder, {
     headers,
   });
