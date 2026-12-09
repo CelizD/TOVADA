@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { z } from 'zod';
 import {
+  canCancelRefund,
   refundMessage,
   statusLabels,
   type RefundOverview,
@@ -288,8 +289,7 @@ export function RefundPanel({
                     <p>No hay una caja abierta en {refund.currency}.</p>
                   ))}
                 {['requested', 'approved'].includes(refund.status) &&
-                  own &&
-                  can.request && (
+                  canCancelRefund(own, can) && (
                     <button
                       type="button"
                       className="min-h-11 justify-self-start rounded border p-2 disabled:opacity-50"

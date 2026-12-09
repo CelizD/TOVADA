@@ -86,3 +86,15 @@ const returnPath =
 export function safeReturnPath(value: unknown): string | null {
   return typeof value === 'string' && returnPath.test(value) ? value : null;
 }
+
+/**
+ * Mirrors sales.cancel_cash_refund: the requester (with refunds.request) or anyone holding
+ * refunds.approve may cancel, so a reservation is never stuck when the requester is gone.
+ * The server remains the authority; this only decides whether to offer the button.
+ */
+export function canCancelRefund(
+  requestedByMe: boolean,
+  can: { request: boolean; approve: boolean },
+): boolean {
+  return (requestedByMe && can.request) || can.approve;
+}

@@ -23,3 +23,5 @@
 
 
 Aprobación expresa del propietario en esta sesión: ADR-001 a ADR-017 como base de diseño, sujetas a validaciones pendientes. No equivale a certificación ni autorización de producción.
+
+Propuestos, pendientes de aprobación formal: [ADR-018](ADR-018-refund-contract-extension.md) (extensión del contrato de devoluciones de efectivo).

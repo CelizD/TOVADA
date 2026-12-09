@@ -55,3 +55,37 @@ Corte 2: HTTP `/api/v1/payments/{id}/refunds`, OpenAPI y E2E. Luego UI POS, cons
 - Local (Node 22): test (55), lint y tsc `--incremental false` en todos los paquetes aprobados. CI pendiente.
 - Pendiente (depende de ADR-011): reembolso por proveedor real, transiciones SQL hacia/desde `uncertain`, webhooks firmados y reconciliación durable en el worker. No se afirma AT-X07 verificado para proveedor.
 - Riesgo a revisar en el corte 5: una devolución `requested`/`approved` retiene saldo sin vencimiento; verificar quién puede cancelarla si el solicitante ya no está.
+
+## Corte 5: registro de continuidad (AGENTS §13)
+
+# Fase 07 / RD-07.03
+- Fecha UTC: 2026-12-09
+- Rama y commit base: `ccr-f5e32433-j9qjqt`, `757e162` (main, merge del PR #13)
+- Commit final (si existe): ver historial de la rama
+- Estado normativo / blocked: **implementing** (parcial) / blocked para el tramo de proveedor (ADR-011)
+- Alcance FR/AT/BR/SEC: BRD-041/042/044, BR-05, FE-042/094, SECX-031/061/062/083, AT-X07, TF-10/11, FT-19/20 (ver trazabilidad)
+- Documentos y secciones leídos: Master Spec (AT), Business Rules (BRD-041 a 044), Security (SECX), Financial Engine (FE-042/094), API Specification §05, Testing, Roadmap RD-07.03, UI UX-33
+- Archivos modificados: ver cortes 1 a 5 arriba
+- Migraciones y estado por ambiente: `20261207133000_cash_refunds.sql` y `20261208120000_cash_refund_overview.sql`, aplicadas solo en Supabase aislado del CI y en PostgreSQL local; ningún ambiente productivo ni remoto tocado
+- Comandos ejecutados y resultados: CI de los cuatro PR aprobado ([#10](https://github.com/CelizD/TOVADA/actions/runs/48111444312), [#11](https://github.com/CelizD/TOVADA/actions/runs/48153422931), [#12](https://github.com/CelizD/TOVADA/actions/runs/48197139275), [#13](https://github.com/CelizD/TOVADA/actions/runs/48215329716)); local: lint, tsc `--incremental false`, test (56), format:check, build
+- Pruebas omitidas y motivo: E2E de aprobar y entregar con AAL2 (falta segundo usuario con TOTP); proveedor real (ADR-011); selección de líneas en la interfaz (fuera de alcance acordado); vencimiento de reservas (sin política)
+- Decisiones/ADR y aprobaciones: [ADR-018](../adr/ADR-018-refund-contract-extension.md) proposed
+- Riesgos, defectos y bloqueadores: propietario único no puede aprobar su propia solicitud; propinas; residuos de redondeo (ADR-005); reservas sin vencimiento; `uncertain`/`failed` sin transiciones SQL
+- Cambios locales ajenos preservados: ninguno
+- Próxima tarea y dependencias: RD-07.04 (conciliar cierres y asientos mínimos) y decisiones abiertas; reembolso por proveedor tras ADR-011
+
+### Trazabilidad
+
+| Requisito | Prueba / evidencia | Estado |
+|---|---|---|
+| BRD-041 máximo disponible, reserva bajo lock, aprobación | `tests/security/phase07-cash-refunds.sql`, `scripts/check-phase07-refund-race.sh` (CI #10) | verificado en CI para efectivo |
+| FE-042 / SECX-061 / TF-10 máximo reembolsable | SQL (límites y reservas); resumen en `order_cash_refund_overview` y E2E del panel (PR #12) | verificado en CI para efectivo |
+| BRD-042 evidencia y reserva ante incertidumbre | `tests/unit/refund-adapter.test.ts` (doble de pruebas) | contrato y conciliación; sin proveedor real |
+| BRD-044 impuestos e importes históricos por línea | SQL (líneas desde snapshot congelado) | verificado en CI; UI sin líneas |
+| FE-094 / SECX-062 segregación, límites, auditoría | SQL (autoaprobación, política, auditoría) | verificado en CI |
+| SECX-031 step-up MFA | SQL con claims AAL; E2E con AAL1 negado (PR #11) | AAL2 solo en SQL |
+| SECX-083 sin devoluciones offline | UI bloquea sin conexión | revisado; sin E2E offline |
+| TF-11 efectivo y devolución en caja | SQL (movimiento negativo, saldos) | verificado en CI |
+| AT-X07 devolución parcial repetida | SQL y concurrencia | límite verificado; "reversión exacta" depende de RD-07.04 |
+| BRD-043 devolución física | — | fuera de alcance (fase 10) |
+| FT-19 / FT-20 | SQL | verificados para efectivo |

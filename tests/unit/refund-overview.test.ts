@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import {
+  canCancelRefund,
   refundMessage,
   refundOverview,
   safeReturnPath,
@@ -67,4 +68,11 @@ test('error messages are canonical and never echo server text', () => {
   expect(refundMessage('raw database text')).toBe(
     'No se pudo completar la operación. Inténtalo de nuevo.',
   );
+});
+
+test('cancellation is offered to the requester or to an approver, never to others', () => {
+  expect(canCancelRefund(true, { request: true, approve: false })).toBe(true);
+  expect(canCancelRefund(false, { request: true, approve: true })).toBe(true);
+  expect(canCancelRefund(false, { request: true, approve: false })).toBe(false);
+  expect(canCancelRefund(true, { request: false, approve: false })).toBe(false);
 });
