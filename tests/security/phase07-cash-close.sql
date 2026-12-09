@@ -276,7 +276,7 @@ SET CONSTRAINTS ALL IMMEDIATE;
 ALTER TABLE finance.journal_lines DISABLE TRIGGER USER;
 UPDATE finance.journal_lines SET original_amount=original_amount+1.00,debit=debit+1.00
 WHERE id=(SELECT l.id FROM finance.journal_lines l JOIN finance.accounts a ON a.id=l.account_id AND a.code='1100'
-  WHERE l.debit>0 AND l.currency='MXN' LIMIT 1);
+  WHERE l.tenant_id=current_setting('test.tenant')::uuid AND l.debit>0 AND l.currency='MXN' LIMIT 1);
 ALTER TABLE finance.journal_lines ENABLE TRIGGER USER;
 SET CONSTRAINTS ALL DEFERRED;
 SELECT pg_temp.act('a');
