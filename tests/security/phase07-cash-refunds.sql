@@ -673,6 +673,12 @@ BEGIN
     OR has_function_privilege('anon','sales.order_cash_refund_overview(uuid,uuid,uuid)','EXECUTE') THEN
     RAISE EXCEPTION 'Overview is reachable by anon';
   END IF;
+  IF EXISTS (SELECT FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+    WHERE n.nspname='sales' AND (p.proname LIKE '%cash_refund%' OR p.proname='request_cash_refund')
+      AND (has_function_privilege('anon',p.oid,'EXECUTE')
+        OR has_function_privilege('service_role',p.oid,'EXECUTE'))) THEN
+    RAISE EXCEPTION 'A refund function in schema sales is executable by anon or service_role';
+  END IF;
   IF NOT has_function_privilege('authenticated','api.order_cash_refund_overview(uuid,uuid,uuid)','EXECUTE') THEN
     RAISE EXCEPTION 'Overview is not executable by authenticated';
   END IF;

@@ -61,10 +61,25 @@ GRANT tavora_refund_writer TO postgres;
 GRANT CREATE ON SCHEMA sales TO tavora_refund_writer;
 ALTER FUNCTION sales.order_cash_refund_overview(uuid,uuid,uuid) OWNER TO tavora_refund_writer;
 REVOKE CREATE ON SCHEMA sales FROM tavora_refund_writer;
-REVOKE tavora_refund_writer FROM postgres;
-REVOKE ALL ON FUNCTION sales.order_cash_refund_overview(uuid,uuid,uuid)
+-- Privileges must be changed while postgres still acts as member of the owner role: a REVOKE issued by
+-- a non-owner silently removes nothing, which would leave default grants to anon on these functions.
+-- The same statement hardens the refund functions of cut 1, which kept those default grants.
+REVOKE ALL ON FUNCTION sales.order_cash_refund_overview(uuid,uuid,uuid),
+  sales.request_cash_refund(uuid,uuid,uuid,text,text,jsonb,uuid),
+  sales.decide_cash_refund(uuid,uuid,uuid,bigint,text,text,uuid),
+  sales.cancel_cash_refund(uuid,uuid,uuid,bigint,uuid),
+  sales.execute_cash_refund(uuid,uuid,uuid,uuid,bigint,uuid),
+  sales.cash_refund_detail(uuid,uuid,uuid),
+  sales.cash_payment_refund_state(uuid,uuid,uuid)
   FROM PUBLIC,anon,authenticated,service_role;
-GRANT EXECUTE ON FUNCTION sales.order_cash_refund_overview(uuid,uuid,uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION sales.order_cash_refund_overview(uuid,uuid,uuid),
+  sales.request_cash_refund(uuid,uuid,uuid,text,text,jsonb,uuid),
+  sales.decide_cash_refund(uuid,uuid,uuid,bigint,text,text,uuid),
+  sales.cancel_cash_refund(uuid,uuid,uuid,bigint,uuid),
+  sales.execute_cash_refund(uuid,uuid,uuid,uuid,bigint,uuid),
+  sales.cash_refund_detail(uuid,uuid,uuid),
+  sales.cash_payment_refund_state(uuid,uuid,uuid) TO authenticated;
+REVOKE tavora_refund_writer FROM postgres;
 
 CREATE FUNCTION api.order_cash_refund_overview(p_tenant_id uuid,p_branch_id uuid,p_order_id uuid)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path=''
