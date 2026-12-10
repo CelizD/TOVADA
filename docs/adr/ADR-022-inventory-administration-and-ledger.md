@@ -2,9 +2,10 @@
 
 - ID: ADR-022
 - Fecha: 2026-12-09
-- Estado: **proposed**. El propietario aprobó el *plan* de la fase 10 el 2026-12-09 («usa tus recomendaciones»): cuatro cortes con un PR cada uno, consumo real del KDS en el corte 2, movimiento de apertura automático por saldo existente, excepción de stock negativo diferida y umbrales configurables por empresa. Las decisiones técnicas de abajo son propuesta mía y siguen pendientes de su aprobación expresa; la valoración también espera al contador.
-- Aprobador: pendiente
+- Estado: **approved (provisional)** para las decisiones 5 y 6 (corte RD-10.02): el propietario las aprobó expresamente el 2026-12-10 («aprueba las decisiones 5 y 6 y haz el corte 2»). Las decisiones 1 a 4 (corte RD-10.01, ya integrado en `main`) siguen **proposed**: se aprobó el plan, no sus decisiones técnicas. Las decisiones 7 y 8 (cortes 3 y 4) siguen pendientes; la valoración también espera al contador.
+- Aprobador: propietario (provisional, decisiones 5 y 6, 2026-12-10)
 - Relacionados: MS FR-14, FR-15, FR-17, AT-14, AT-15, AT-17, AT-X04, AT-X15; BRD-052 a BRD-059; FE-022, FE-026; SECX-019, SECX-064; Roadmap fase 10 (RD-10.01 a RD-10.04); ADR-021
+- Implementación del corte 2: [phase-10-ledger.md](../progress/phase-10-ledger.md).
 - Alcance del corte 1: almacenes, artículos, lotes, unidades, saldos abiertos en cero y límites mínimo/máximo. **Fuera de alcance de este corte:** entradas, salidas, ajustes, libro de movimientos, costo, conteos, mermas y alertas (cortes 2 a 4).
 
 ## Contexto

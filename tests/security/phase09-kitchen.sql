@@ -323,6 +323,19 @@ BEGIN
       WHERE r.tenant_id=t AND l.order_id=pg_temp.cfg('o2') AND r.consumed_qty<>0) THEN
     RAISE EXCEPTION 'An unstarted ticket consumed its reservation';
   END IF;
+  -- RD-10.02: the consumption left the stock ledger and the projection moved with it, exactly once per line.
+  IF (SELECT count(*) FROM inventory.stock_movements m JOIN sales.order_lines l ON l.id=m.source_id
+      WHERE m.tenant_id=t AND m.kind='consumption' AND l.order_id=pg_temp.cfg('o1') AND m.qty_delta=-2)<>2 THEN
+    RAISE EXCEPTION 'The kitchen consumption is not in the ledger';
+  END IF;
+  IF EXISTS (SELECT FROM inventory.stock_movements m JOIN sales.order_lines l ON l.id=m.source_id
+      WHERE m.tenant_id=t AND l.order_id=pg_temp.cfg('o2')) THEN
+    RAISE EXCEPTION 'An unstarted ticket wrote a movement';
+  END IF;
+  IF (SELECT sum(b.qty) FROM inventory.stock_balances b WHERE b.tenant_id=t)<>96 THEN
+    RAISE EXCEPTION 'The projection did not drop by the consumed quantity: %',
+      (SELECT sum(b.qty) FROM inventory.stock_balances b WHERE b.tenant_id=t);
+  END IF;
 END;
 $$;
 

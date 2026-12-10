@@ -54,7 +54,8 @@ type Permission =
   | 'kds.operate'
   | 'kds.recover'
   | 'warehouses.manage'
-  | 'stock.manage';
+  | 'stock.manage'
+  | 'stock.move';
 type DatabaseError = { code: string; message: string };
 
 const time = z.iso.datetime({ offset: true });

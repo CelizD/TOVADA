@@ -4,6 +4,8 @@ import {
   inventoryCommands,
   inventoryError,
   inventoryItems,
+  inventoryLedgerCheck,
+  inventoryMovements,
   type InventoryCommand,
 } from '../../apps/web/src/lib/inventory-api';
 
@@ -37,6 +39,9 @@ test('database errors map to canonical codes', () => {
     'inventory_invalid_state',
     'inventory_name_taken',
     'inventory_item_not_lot_tracked',
+    'inventory_insufficient_stock',
+    'inventory_lot_unavailable',
+    'stock_movement_immutable',
   ])
     expect(inventoryError({ code: 'PT409', message })).toBe('INVALID_STATE');
   expect(inventoryError({ code: 'XX000', message: 'boom' })).toBe(
@@ -65,6 +70,8 @@ const valid: Record<InventoryCommand, unknown> = {
   },
   openBalance: { warehouseId: id, itemId: other },
   setLimits: { warehouseId: id, itemId: other, min: '5', max: '50.5' },
+  receiveStock: { balanceId: id, qty: '10', unitCost: '5.5' },
+  issueStock: { balanceId: id, qty: '2.5', reason: 'Uso interno' },
 };
 
 test('every command accepts its contract and rejects extra or missing fields', () => {
@@ -208,6 +215,80 @@ test('read projections are validated and quantities stay decimal strings', () =>
         },
       ],
       next: { sku: 'A', id },
+    }).success,
+  ).toBe(true);
+});
+
+test('movements are positive decimals and need a reason to leave stock', () => {
+  const receive = inventoryCommands.receiveStock.body;
+  const issue = inventoryCommands.issueStock.body;
+  for (const bad of ['0', '0.0', '-1', '1e3', '1.1234567', '', 'abc'])
+    expect(receive.safeParse({ balanceId: id, qty: bad }).success, bad).toBe(
+      false,
+    );
+  expect(receive.safeParse({ balanceId: id, qty: '1' }).success).toBe(true);
+  expect(
+    issue.safeParse({ balanceId: id, qty: '1', reason: 'ab' }).success,
+  ).toBe(false);
+  expect(issue.safeParse({ balanceId: id, qty: '1' }).success).toBe(false);
+  expect(inventoryCommands.receiveStock.permission).toBe('stock.move');
+  expect(inventoryCommands.issueStock.permission).toBe('stock.move');
+  expect(
+    inventoryCommands.issueStock.build(
+      null,
+      { balanceId: id, qty: '2', reason: 'Uso interno' },
+      key,
+    ),
+  ).toEqual({
+    rpc: 'issue_stock',
+    args: {
+      p_balance_id: id,
+      p_qty: '2',
+      p_reason: 'Uso interno',
+      p_operation_id: key,
+    },
+  });
+});
+
+test('ledger projections never show an unknown cost as a number', () => {
+  const movement = {
+    seq: 7,
+    id,
+    balanceId: other,
+    warehouseId: other,
+    itemId: other,
+    sku: 'HAR-001',
+    lotCode: null,
+    kind: 'consumption',
+    qtyDelta: '-2',
+    balanceAfter: '8',
+    costKnown: false,
+    unitCost: null,
+    sourceType: 'order_line',
+    sourceId: id,
+    reason: null,
+    createdAt: '2026-12-10T10:00:00+00:00',
+  };
+  expect(
+    inventoryMovements.safeParse({ movements: [movement], next: null }).success,
+  ).toBe(true);
+  expect(
+    inventoryMovements.safeParse({
+      movements: [{ ...movement, qtyDelta: -2 }],
+      next: null,
+    }).success,
+  ).toBe(false);
+  expect(
+    inventoryMovements.safeParse({
+      movements: [{ ...movement, kind: 'adjustment' }],
+      next: null,
+    }).success,
+  ).toBe(false);
+  expect(
+    inventoryLedgerCheck.safeParse({
+      checkedBalances: 2,
+      consistent: false,
+      mismatches: [{ balanceId: id, qty: '5', ledgerQty: '4' }],
     }).success,
   ).toBe(true);
 });

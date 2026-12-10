@@ -357,7 +357,9 @@ $$;
 -- The writer role cannot rewrite what its commands never touch.
 DO $$
 BEGIN
-  IF has_column_privilege('tavora_inventory_writer','inventory.stock_balances','qty','UPDATE')
+  IF has_column_privilege('tavora_inventory_writer','inventory.stock_balances','quarantined','UPDATE')
+    OR has_table_privilege('tavora_inventory_writer','inventory.stock_movements','UPDATE')
+    OR has_table_privilege('tavora_inventory_writer','inventory.stock_movements','DELETE')
     OR has_column_privilege('tavora_inventory_writer','inventory.stock_items','sku','UPDATE')
     OR has_column_privilege('tavora_inventory_writer','inventory.lots','expiry_date','UPDATE')
     OR has_table_privilege('tavora_inventory_writer','inventory.warehouses','DELETE')
