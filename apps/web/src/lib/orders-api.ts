@@ -57,7 +57,9 @@ type Permission =
   | 'stock.manage'
   | 'stock.move'
   | 'stock.adjust'
-  | 'stock.approve';
+  | 'stock.approve'
+  | 'recipes.manage'
+  | 'recipes.publish';
 type DatabaseError = { code: string; message: string };
 
 const time = z.iso.datetime({ offset: true });

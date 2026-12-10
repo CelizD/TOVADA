@@ -23,7 +23,9 @@ type Permission =
   | 'stock.manage'
   | 'stock.move'
   | 'stock.adjust'
-  | 'stock.approve';
+  | 'stock.approve'
+  | 'recipes.manage'
+  | 'recipes.publish';
 
 export function inventoryError(error: {
   code: string;
@@ -114,6 +116,22 @@ const adjustmentResult = z.looseObject({
 const countResult = z.looseObject({
   countId: uuid,
   status: z.enum(['open', 'closed']),
+});
+const recipeResult = z.looseObject({
+  versionId: uuid,
+  status: z.enum(['draft', 'published', 'discarded']),
+});
+const unitCode = z.enum(['g', 'kg', 'ml', 'l', 'EA']);
+const recipeLine = z.strictObject({
+  itemId: uuid,
+  qty: positiveDecimal,
+  unit: unitCode,
+});
+const recipeSubrecipe = z.strictObject({
+  versionId: uuid,
+  qty: positiveDecimal,
+  unit: unitCode,
+  mode: z.enum(['stored', 'virtual']),
 });
 const withVersion = z.strictObject({ expectedVersion: expected });
 
@@ -527,6 +545,116 @@ export const inventoryCommands = {
       args: { p_count_id: id, p_operation_id: key },
     }),
   }),
+  createRecipe: define({
+    permission: 'recipes.manage',
+    body: z
+      .strictObject({
+        name,
+        variantId: uuid.nullable().default(null),
+        outputItemId: uuid.nullable().default(null),
+        yieldQty: positiveDecimal,
+        yieldUnit: unitCode,
+      })
+      .refine((b) => b.variantId !== null || b.outputItemId !== null),
+    result: recipeResult,
+    status: 201,
+    build: (
+      _id,
+      b: {
+        name: string;
+        variantId: string | null;
+        outputItemId: string | null;
+        yieldQty: string;
+        yieldUnit: string;
+      },
+      key,
+    ) => ({
+      rpc: 'create_recipe',
+      args: {
+        p_name: b.name,
+        p_variant_id: b.variantId,
+        p_output_item_id: b.outputItemId,
+        p_yield_qty: b.yieldQty,
+        p_yield_unit: b.yieldUnit,
+        p_operation_id: key,
+      },
+    }),
+  }),
+  setRecipeDraft: define({
+    permission: 'recipes.manage',
+    body: z.strictObject({
+      expectedVersion: expected,
+      yieldQty: positiveDecimal,
+      yieldUnit: unitCode,
+      instructions: z.string().max(2000).nullable().default(null),
+      lines: z.array(recipeLine).max(60),
+      subrecipes: z.array(recipeSubrecipe).max(30).default([]),
+    }),
+    result: recipeResult,
+    status: 200,
+    build: (
+      id,
+      b: {
+        expectedVersion: number;
+        yieldQty: string;
+        yieldUnit: string;
+        instructions: string | null;
+        lines: unknown[];
+        subrecipes: unknown[];
+      },
+      key,
+    ) => ({
+      rpc: 'set_recipe_draft',
+      args: {
+        p_version_id: id,
+        p_expected_version: b.expectedVersion,
+        p_yield_qty: b.yieldQty,
+        p_yield_unit: b.yieldUnit,
+        p_instructions: b.instructions,
+        p_lines: b.lines,
+        p_subrecipes: b.subrecipes,
+        p_operation_id: key,
+      },
+    }),
+  }),
+  newRecipeRevision: define({
+    permission: 'recipes.manage',
+    body: z.strictObject({}),
+    result: recipeResult,
+    status: 201,
+    build: (id, _b: object, key) => ({
+      rpc: 'new_recipe_revision',
+      args: { p_recipe_id: id, p_operation_id: key },
+    }),
+  }),
+  publishRecipe: define({
+    permission: 'recipes.publish',
+    body: withVersion,
+    result: recipeResult,
+    status: 200,
+    build: (id, b: { expectedVersion: number }, key) => ({
+      rpc: 'publish_recipe',
+      args: {
+        p_version_id: id,
+        p_expected_version: b.expectedVersion,
+        p_operation_id: key,
+      },
+    }),
+  }),
+  discardRecipeDraft: define({
+    permission: 'recipes.manage',
+    body: withVersion,
+    result: recipeResult,
+    status: 200,
+    build: (id, b: { expectedVersion: number }, key) => ({
+      rpc: 'discard_recipe_draft',
+      args: {
+        p_version_id: id,
+        p_expected_version: b.expectedVersion,
+        p_operation_id: key,
+      },
+    }),
+  }),
   issueStockFefo: define({
     permission: 'stock.move',
     body: z.strictObject({
@@ -801,6 +929,73 @@ export const inventoryReconciliation = z.object({
   consistent: z.boolean(),
 });
 
+export const inventoryRecipes = z.object({
+  recipes: z.array(
+    z.object({
+      id: uuid,
+      name: z.string(),
+      variantId: uuid.nullable(),
+      outputItemId: uuid.nullable(),
+      draft: z
+        .object({
+          versionId: uuid,
+          revision: z.number().int(),
+          rowVersion: version,
+        })
+        .nullable(),
+      published: z
+        .object({
+          versionId: uuid,
+          revision: z.number().int(),
+          publishedAt: z.string(),
+        })
+        .nullable(),
+    }),
+  ),
+  next: z.object({ name: z.string(), id: uuid }).nullable(),
+});
+export const inventoryRecipeVersion = z.object({
+  versionId: uuid,
+  recipeId: uuid,
+  name: z.string(),
+  variantId: uuid.nullable(),
+  outputItemId: uuid.nullable(),
+  revision: z.number().int().positive(),
+  status: z.enum(['draft', 'published']),
+  rowVersion: version,
+  yieldQty: decimal,
+  yieldUnit: z.string().nullable(),
+  instructions: z.string().nullable(),
+  publishedAt: z.string().nullable(),
+  versions: z.array(
+    z.object({
+      versionId: uuid,
+      revision: z.number().int(),
+      status: z.enum(['draft', 'published']),
+    }),
+  ),
+  lines: z.array(
+    z.object({
+      itemId: uuid,
+      sku: z.string(),
+      name: z.string(),
+      qty: decimal,
+      unit: z.string(),
+    }),
+  ),
+  subrecipes: z.array(
+    z.object({
+      versionId: uuid,
+      recipeId: uuid,
+      name: z.string(),
+      revision: z.number().int(),
+      qty: decimal,
+      unit: z.string(),
+      mode: z.enum(['stored', 'virtual']),
+    }),
+  ),
+});
+
 async function read(
   request: Request,
   rpc: string,
@@ -987,5 +1182,38 @@ export function reconciliationRoute(request: Request) {
     'reconcile_inventory',
     inventoryReconciliation,
     () => ({}),
+  );
+}
+
+export function recipesRoute(request: Request) {
+  return read(request, 'list_recipes', inventoryRecipes, (q) => {
+    const parsed = z
+      .strictObject({
+        afterName: z.string().max(120).optional(),
+        afterId: uuid.optional(),
+        limit,
+      })
+      .safeParse(Object.fromEntries(q));
+    if (!parsed.success) return null;
+    if (
+      (parsed.data.afterName === undefined) !==
+      (parsed.data.afterId === undefined)
+    )
+      return null;
+    return {
+      p_after_name: parsed.data.afterName ?? null,
+      p_after_id: parsed.data.afterId ?? null,
+      p_limit: parsed.data.limit,
+    };
+  });
+}
+export function recipeVersionRoute(request: Request, rawId: string) {
+  return read(
+    request,
+    'get_recipe_version',
+    inventoryRecipeVersion,
+    () => ({}),
+    rawId,
+    'p_version_id',
   );
 }
