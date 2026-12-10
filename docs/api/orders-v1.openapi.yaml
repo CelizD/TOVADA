@@ -2018,6 +2018,468 @@ paths:
         '415': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
         '503': {$ref: '#/components/responses/Error'}
+  /inventory/warehouses:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      operationId: createWarehouse
+      summary: Crear un almacén
+      description: "Requiere warehouses.manage en la sucursal. El nombre activo es único por sucursal."
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WarehouseCreate'}
+      responses:
+        '201':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/InventoryRevision'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+    get:
+      operationId: listWarehouses
+      summary: Listar almacenes de la sucursal
+      description: "Requiere stock.read o warehouses.manage."
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/WarehouseList'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /inventory/warehouses/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+    post:
+      operationId: updateWarehouse
+      summary: Renombrar o asignar responsable
+      description: "Requiere warehouses.manage y la versión esperada."
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WarehouseUpdate'}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/InventoryRevision'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /inventory/warehouses/{id}/archive:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+    post:
+      operationId: archiveWarehouse
+      summary: Archivar un almacén
+      description: "Requiere warehouses.manage. Se rechaza con 409 mientras exista stock, reservas o cuarentena (AT-15)."
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/VersionedCommand'}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/InventoryRevision'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /inventory/items:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      operationId: createStockItem
+      summary: Crear un artículo de inventario
+      description: "Requiere stock.manage con alcance de empresa. La unidad base, el SKU y el seguimiento de lotes no cambian después."
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StockItemCreate'}
+      responses:
+        '201':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/InventoryRevision'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+    get:
+      operationId: listStockItems
+      summary: Listar artículos
+      description: "Requiere stock.read. Paginación por (sku, id)."
+      parameters:
+        - {name: afterSku, in: query, schema: {type: string, maxLength: 40}}
+        - {name: afterId, in: query, schema: {$ref: '#/components/schemas/Id'}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 50}}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/StockItemList'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /inventory/items/{id}/archive:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+    post:
+      operationId: archiveStockItem
+      summary: Archivar un artículo
+      description: "Requiere stock.manage. Se rechaza con 409 si algún saldo conserva existencias."
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/VersionedCommand'}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/InventoryRevision'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /inventory/items/{id}/lots:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+    get:
+      operationId: listLots
+      summary: Listar lotes de un artículo
+      description: "Requiere stock.read. Orden FEFO: vencimiento, recepción e id."
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/LotList'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /inventory/lots:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      operationId: createLot
+      summary: Crear un lote
+      description: "Requiere stock.manage. Solo para artículos con seguimiento de lotes."
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LotCreate'}
+      responses:
+        '201':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/InventoryRevision'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /inventory/lots/{id}/status:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+    post:
+      operationId: setLotStatus
+      summary: Cambiar estado de un lote
+      description: "Requiere stock.manage, motivo y versión. Activo y cuarentena son reversibles; retirado es terminal. Un lote no activo o vencido no es disponible."
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LotStatusChange'}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/InventoryRevision'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /inventory/balances:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      operationId: openStockBalance
+      summary: Abrir un saldo en cero
+      description: "Requiere warehouses.manage. Las existencias solo cambian por movimientos (RD-10.02)."
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BalanceOpen'}
+      responses:
+        '201':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/InventoryRevision'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+    get:
+      operationId: listStockBalances
+      summary: Consultar saldos y disponibilidad
+      description: "Requiere stock.read o warehouses.manage. Disponible = físico − reservado − cuarentena; cero si el lote no está activo o venció."
+      parameters:
+        - {name: warehouse, in: query, schema: {$ref: '#/components/schemas/Id'}}
+        - {name: after, in: query, schema: {$ref: '#/components/schemas/Id'}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 50}}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/StockBalanceList'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /inventory/limits:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      operationId: setStockLimits
+      summary: Definir mínimo y máximo
+      description: "Requiere warehouses.manage. La primera vez sin versión; después con la versión vigente."
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StockLimitsSet'}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/InventoryRevision'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
 components:
   securitySchemes:
     session:
@@ -2725,6 +3187,180 @@ components:
               path: {type: string}
               code: {type: string}
         requestId: {$ref: '#/components/schemas/Id'}
+    InventoryRevision:
+      type: object
+      properties:
+        warehouseId: {$ref: '#/components/schemas/Id'}
+        itemId: {$ref: '#/components/schemas/Id'}
+        lotId: {$ref: '#/components/schemas/Id'}
+        balanceId: {$ref: '#/components/schemas/Id'}
+        status: {type: string}
+        version: {type: integer, minimum: 1}
+        qty: {$ref: '#/components/schemas/StockQuantity'}
+        min: {type: [string, 'null'], pattern: '^(0|[1-9][0-9]{0,13})(\.[0-9]{1,6})?$'}
+        max: {type: [string, 'null'], pattern: '^(0|[1-9][0-9]{0,13})(\.[0-9]{1,6})?$'}
+    StockQuantity:
+      type: string
+      pattern: '^(0|[1-9][0-9]{0,13})(\.[0-9]{1,6})?$'
+    VersionedCommand:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion]
+      properties:
+        expectedVersion: {type: integer, minimum: 1}
+    WarehouseCreate:
+      type: object
+      additionalProperties: false
+      required: [code, name, kind]
+      properties:
+        code: {type: string, pattern: '^[A-Za-z0-9_-]{1,20}$'}
+        name: {type: string, minLength: 1, maxLength: 80}
+        kind: {type: string, enum: [storage, kitchen, bar, retail]}
+        managerId: {oneOf: [{$ref: '#/components/schemas/Id'}, {type: 'null'}]}
+    WarehouseUpdate:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, name]
+      properties:
+        expectedVersion: {type: integer, minimum: 1}
+        name: {type: string, minLength: 1, maxLength: 80}
+        managerId: {oneOf: [{$ref: '#/components/schemas/Id'}, {type: 'null'}]}
+    StockItemCreate:
+      type: object
+      additionalProperties: false
+      required: [sku, name, unit, kind, trackLots]
+      properties:
+        sku: {type: string, pattern: '^[A-Za-z0-9._-]{1,40}$'}
+        name: {type: string, minLength: 1, maxLength: 120}
+        unit: {type: string, enum: [g, kg, ml, l, EA]}
+        kind: {type: string, enum: [ingredient, supply, packaging, resale, finished]}
+        trackLots: {type: boolean}
+    LotCreate:
+      type: object
+      additionalProperties: false
+      required: [itemId, lotCode]
+      properties:
+        itemId: {$ref: '#/components/schemas/Id'}
+        lotCode: {type: string, minLength: 1, maxLength: 40}
+        expiryDate: {type: [string, 'null'], format: date}
+        manufacturedAt: {type: [string, 'null'], format: date-time}
+    LotStatusChange:
+      type: object
+      additionalProperties: false
+      required: [itemId, expectedVersion, status, reason]
+      properties:
+        itemId: {$ref: '#/components/schemas/Id'}
+        expectedVersion: {type: integer, minimum: 1}
+        status: {type: string, enum: [active, quarantined, recalled]}
+        reason: {type: string, minLength: 3, maxLength: 200}
+    BalanceOpen:
+      type: object
+      additionalProperties: false
+      required: [warehouseId, itemId]
+      properties:
+        warehouseId: {$ref: '#/components/schemas/Id'}
+        itemId: {$ref: '#/components/schemas/Id'}
+        lotId: {oneOf: [{$ref: '#/components/schemas/Id'}, {type: 'null'}]}
+    StockLimitsSet:
+      type: object
+      additionalProperties: false
+      required: [warehouseId, itemId]
+      properties:
+        warehouseId: {$ref: '#/components/schemas/Id'}
+        itemId: {$ref: '#/components/schemas/Id'}
+        min: {oneOf: [{$ref: '#/components/schemas/StockQuantity'}, {type: 'null'}]}
+        max: {oneOf: [{$ref: '#/components/schemas/StockQuantity'}, {type: 'null'}]}
+        expectedVersion: {type: [integer, 'null'], minimum: 1}
+    WarehouseList:
+      type: object
+      required: [warehouses]
+      properties:
+        warehouses:
+          type: array
+          items:
+            type: object
+            required: [id, code, name, kind, status, version, managerId, balances, hasStock]
+            properties:
+              id: {$ref: '#/components/schemas/Id'}
+              code: {type: string}
+              name: {type: string}
+              kind: {type: string}
+              status: {type: string, enum: [active, archived]}
+              version: {type: integer, minimum: 1}
+              managerId: {oneOf: [{$ref: '#/components/schemas/Id'}, {type: 'null'}]}
+              balances: {type: integer, minimum: 0}
+              hasStock: {type: boolean}
+    StockItemList:
+      type: object
+      required: [items, next]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, sku, name, kind, unit, trackLots, status, version]
+            properties:
+              id: {$ref: '#/components/schemas/Id'}
+              sku: {type: string}
+              name: {type: string}
+              kind: {type: string}
+              unit: {type: string}
+              trackLots: {type: boolean}
+              status: {type: string, enum: [active, archived]}
+              version: {type: integer, minimum: 1}
+        next:
+          oneOf:
+            - type: object
+              required: [sku, id]
+              properties:
+                sku: {type: string}
+                id: {$ref: '#/components/schemas/Id'}
+            - type: 'null'
+    LotList:
+      type: object
+      required: [lots]
+      properties:
+        lots:
+          type: array
+          items:
+            type: object
+            required: [id, lotCode, status, expiryDate, receivedAt, version]
+            properties:
+              id: {$ref: '#/components/schemas/Id'}
+              lotCode: {type: string}
+              status: {type: string, enum: [active, quarantined, recalled]}
+              expiryDate: {type: [string, 'null'], format: date}
+              manufacturedAt: {type: [string, 'null']}
+              receivedAt: {type: string}
+              version: {type: integer, minimum: 1}
+    StockBalanceList:
+      type: object
+      required: [balances, next]
+      properties:
+        balances:
+          type: array
+          items:
+            type: object
+            required: [id, warehouseId, itemId, sku, name, unit, expired, qty, reserved, quarantined, available]
+            properties:
+              id: {$ref: '#/components/schemas/Id'}
+              warehouseId: {$ref: '#/components/schemas/Id'}
+              itemId: {$ref: '#/components/schemas/Id'}
+              sku: {type: string}
+              name: {type: string}
+              unit: {type: string}
+              lotId: {oneOf: [{$ref: '#/components/schemas/Id'}, {type: 'null'}]}
+              lotCode: {type: [string, 'null']}
+              lotStatus: {type: [string, 'null']}
+              expiryDate: {type: [string, 'null'], format: date}
+              expired: {type: boolean}
+              qty: {$ref: '#/components/schemas/StockQuantity'}
+              reserved: {$ref: '#/components/schemas/StockQuantity'}
+              quarantined: {$ref: '#/components/schemas/StockQuantity'}
+              available: {$ref: '#/components/schemas/StockQuantity'}
+              min: {oneOf: [{$ref: '#/components/schemas/StockQuantity'}, {type: 'null'}]}
+              max: {oneOf: [{$ref: '#/components/schemas/StockQuantity'}, {type: 'null'}]}
+        next: {oneOf: [{$ref: '#/components/schemas/Id'}, {type: 'null'}]}
   responses:
     Mutation:
       description: Referencia del pedido, estado y versión de la operación.
