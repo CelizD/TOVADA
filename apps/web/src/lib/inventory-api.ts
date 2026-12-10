@@ -18,7 +18,12 @@ const code = z.string().regex(/^[A-Za-z0-9_-]{1,20}$/);
 const sku = z.string().regex(/^[A-Za-z0-9._-]{1,40}$/);
 const name = z.string().trim().min(1).max(80);
 
-type Permission = 'warehouses.manage' | 'stock.manage' | 'stock.move';
+type Permission =
+  | 'warehouses.manage'
+  | 'stock.manage'
+  | 'stock.move'
+  | 'stock.adjust'
+  | 'stock.approve';
 
 export function inventoryError(error: {
   code: string;
@@ -85,6 +90,30 @@ const fefoResult = z.looseObject({
     .min(1),
   costKnown: z.boolean(),
   costTotal: decimal.nullable(),
+});
+const policyVersion = z.number().int().min(0);
+const money = z.string().regex(/^(0|[1-9][0-9]{0,17})(\.[0-9]{1,2})?$/);
+const wasteReason = z.enum([
+  'expired',
+  'damaged',
+  'spoiled',
+  'preparation_error',
+  'lost',
+  'other',
+]);
+const policyResult = z.looseObject({
+  autoApproveValue: money,
+  expiryAlertDays: z.number().int().min(1).max(90),
+  version: policyVersion,
+});
+const adjustmentResult = z.looseObject({
+  adjustmentId: uuid,
+  status: z.enum(['pending', 'applied', 'rejected']),
+  version,
+});
+const countResult = z.looseObject({
+  countId: uuid,
+  status: z.enum(['open', 'closed']),
 });
 const withVersion = z.strictObject({ expectedVersion: expected });
 
@@ -375,6 +404,129 @@ export const inventoryCommands = {
       },
     }),
   }),
+  setStockPolicy: define({
+    permission: 'stock.manage',
+    body: z.strictObject({
+      autoApproveValue: money,
+      expiryAlertDays: z.number().int().min(1).max(90),
+      expectedVersion: policyVersion,
+    }),
+    result: policyResult,
+    status: 200,
+    build: (
+      _id,
+      b: {
+        autoApproveValue: string;
+        expiryAlertDays: number;
+        expectedVersion: number;
+      },
+      key,
+    ) => ({
+      rpc: 'set_stock_policy',
+      args: {
+        p_auto_approve_value: b.autoApproveValue,
+        p_expiry_alert_days: b.expiryAlertDays,
+        p_expected_version: b.expectedVersion,
+        p_operation_id: key,
+      },
+    }),
+  }),
+  requestAdjustment: define({
+    permission: 'stock.adjust',
+    body: z.strictObject({
+      balanceId: uuid,
+      kind: z.enum(['adjustment', 'waste']),
+      qty: signedDecimal,
+      wasteReason: wasteReason.nullable().default(null),
+      reason: z.string().trim().min(3).max(200),
+    }),
+    result: adjustmentResult,
+    status: 201,
+    build: (
+      _id,
+      b: {
+        balanceId: string;
+        kind: string;
+        qty: string;
+        wasteReason: string | null;
+        reason: string;
+      },
+      key,
+    ) => ({
+      rpc: 'request_adjustment',
+      args: {
+        p_balance_id: b.balanceId,
+        p_kind: b.kind,
+        p_qty: b.qty,
+        p_waste_reason: b.wasteReason,
+        p_reason: b.reason,
+        p_operation_id: key,
+      },
+    }),
+  }),
+  decideAdjustment: define({
+    permission: 'stock.approve',
+    body: z.strictObject({
+      decision: z.enum(['approve', 'reject']),
+      expectedVersion: expected,
+      reason: z.string().trim().min(3).max(200).nullable().default(null),
+    }),
+    result: adjustmentResult,
+    status: 200,
+    build: (
+      id,
+      b: { decision: string; expectedVersion: number; reason: string | null },
+      key,
+    ) => ({
+      rpc: 'decide_adjustment',
+      args: {
+        p_adjustment_id: id,
+        p_decision: b.decision,
+        p_expected_version: b.expectedVersion,
+        p_reason: b.reason,
+        p_operation_id: key,
+      },
+    }),
+  }),
+  openStockCount: define({
+    permission: 'stock.adjust',
+    body: z.strictObject({ warehouseId: uuid }),
+    result: countResult,
+    status: 201,
+    build: (_id, b: { warehouseId: string }, key) => ({
+      rpc: 'open_stock_count',
+      args: { p_warehouse_id: b.warehouseId, p_operation_id: key },
+    }),
+  }),
+  recordCountLine: define({
+    permission: 'stock.adjust',
+    body: z.strictObject({ balanceId: uuid, countedQty: decimal }),
+    result: z.looseObject({
+      countId: uuid,
+      balanceId: uuid,
+      countedQty: decimal,
+    }),
+    status: 200,
+    build: (id, b: { balanceId: string; countedQty: string }, key) => ({
+      rpc: 'record_count_line',
+      args: {
+        p_count_id: id,
+        p_balance_id: b.balanceId,
+        p_counted_qty: b.countedQty,
+        p_operation_id: key,
+      },
+    }),
+  }),
+  closeStockCount: define({
+    permission: 'stock.adjust',
+    body: z.strictObject({}),
+    result: countResult,
+    status: 200,
+    build: (id, _b: object, key) => ({
+      rpc: 'close_stock_count',
+      args: { p_count_id: id, p_operation_id: key },
+    }),
+  }),
   issueStockFefo: define({
     permission: 'stock.move',
     body: z.strictObject({
@@ -518,13 +670,20 @@ export const inventoryMovements = z.object({
       itemId: uuid,
       sku: z.string(),
       lotCode: z.string().nullable(),
-      kind: z.enum(['opening', 'receipt', 'issue', 'consumption']),
+      kind: z.enum([
+        'opening',
+        'receipt',
+        'issue',
+        'consumption',
+        'adjustment',
+        'waste',
+      ]),
       qtyDelta: signedDecimal,
       balanceAfter: decimal,
       costKnown: z.boolean(),
       unitCost: decimal.nullable(),
       costTotal: decimal.nullable(),
-      sourceType: z.enum(['opening', 'manual', 'order_line']),
+      sourceType: z.enum(['opening', 'manual', 'order_line', 'adjustment']),
       sourceId: uuid.nullable(),
       reason: z.string().nullable(),
       createdAt: z.string(),
@@ -566,6 +725,80 @@ export const inventoryValuationCheck = z.object({
       balanceQty: decimal,
     }),
   ),
+});
+
+export const inventoryPolicy = z.object({
+  autoApproveValue: money,
+  expiryAlertDays: z.number().int().min(1).max(90),
+  version: policyVersion,
+});
+export const inventoryAdjustments = z.object({
+  adjustments: z.array(
+    z.object({
+      seq: z.number().int().positive(),
+      id: uuid,
+      balanceId: uuid,
+      sku: z.string(),
+      lotCode: z.string().nullable(),
+      kind: z.enum(['adjustment', 'waste']),
+      qtyDelta: signedDecimal,
+      wasteReason: wasteReason.nullable(),
+      reason: z.string(),
+      countId: uuid.nullable(),
+      status: z.enum(['pending', 'applied', 'rejected']),
+      autoApplied: z.boolean(),
+      requestedBy: uuid,
+      requestedAt: z.string(),
+      decidedBy: uuid.nullable(),
+      decidedAt: z.string().nullable(),
+      decisionReason: z.string().nullable(),
+      estimatedValue: z.string().nullable(),
+      movementId: uuid.nullable(),
+      version,
+    }),
+  ),
+  next: z.number().int().positive().nullable(),
+});
+export const inventoryCount = z.object({
+  countId: uuid,
+  warehouseId: uuid,
+  status: z.enum(['open', 'closed']),
+  version,
+  openedAt: z.string(),
+  closedAt: z.string().nullable(),
+  lines: z.array(
+    z.object({
+      balanceId: uuid,
+      sku: z.string(),
+      lotCode: z.string().nullable(),
+      expectedQty: decimal,
+      countedQty: decimal.nullable(),
+    }),
+  ),
+});
+export const inventoryExpiryAlerts = z.object({
+  alertDays: z.number().int().min(1).max(90),
+  alerts: z.array(
+    z.object({
+      balanceId: uuid,
+      warehouseId: uuid,
+      itemId: uuid,
+      sku: z.string(),
+      lotCode: z.string(),
+      lotStatus: z.enum(['active', 'quarantined', 'recalled']),
+      expiryDate: z.string(),
+      daysLeft: z.number().int(),
+      qty: decimal,
+      available: decimal,
+      level: z.enum(['expired', 'expiring']),
+    }),
+  ),
+});
+export const inventoryReconciliation = z.object({
+  ledger: inventoryLedgerCheck,
+  valuation: inventoryValuationCheck,
+  pendingAdjustments: z.number().int().min(0),
+  consistent: z.boolean(),
 });
 
 async function read(
@@ -703,4 +936,56 @@ export function valuationRoute(request: Request) {
 }
 export function valuationCheckRoute(request: Request) {
   return read(request, 'valuation_check', inventoryValuationCheck, () => ({}));
+}
+
+export function policyRoute(request: Request) {
+  return read(request, 'get_stock_policy', inventoryPolicy, () => ({}));
+}
+export function adjustmentsRoute(request: Request) {
+  return read(request, 'list_adjustments', inventoryAdjustments, (q) => {
+    const parsed = z
+      .strictObject({
+        status: z.enum(['pending', 'applied', 'rejected']).optional(),
+        count: uuid.optional(),
+        after: z.coerce.number().int().min(1).optional(),
+        limit,
+      })
+      .safeParse(Object.fromEntries(q));
+    return parsed.success
+      ? {
+          p_status: parsed.data.status ?? null,
+          p_count_id: parsed.data.count ?? null,
+          p_after_seq: parsed.data.after ?? null,
+          p_limit: parsed.data.limit,
+        }
+      : null;
+  });
+}
+export function countRoute(request: Request, rawId: string) {
+  return read(
+    request,
+    'get_stock_count',
+    inventoryCount,
+    () => ({}),
+    rawId,
+    'p_count_id',
+  );
+}
+export function expiryAlertsRoute(request: Request) {
+  return read(request, 'list_expiry_alerts', inventoryExpiryAlerts, (q) => {
+    const parsed = z
+      .strictObject({ warehouse: uuid.optional() })
+      .safeParse(Object.fromEntries(q));
+    return parsed.success
+      ? { p_warehouse_id: parsed.data.warehouse ?? null }
+      : null;
+  });
+}
+export function reconciliationRoute(request: Request) {
+  return read(
+    request,
+    'reconcile_inventory',
+    inventoryReconciliation,
+    () => ({}),
+  );
 }
