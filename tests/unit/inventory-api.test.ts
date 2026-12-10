@@ -5,6 +5,8 @@ import {
   inventoryError,
   inventoryItems,
   inventoryLedgerCheck,
+  inventoryValuation,
+  inventoryValuationCheck,
   inventoryMovements,
   type InventoryCommand,
 } from '../../apps/web/src/lib/inventory-api';
@@ -72,6 +74,12 @@ const valid: Record<InventoryCommand, unknown> = {
   setLimits: { warehouseId: id, itemId: other, min: '5', max: '50.5' },
   receiveStock: { balanceId: id, qty: '10', unitCost: '5.5' },
   issueStock: { balanceId: id, qty: '2.5', reason: 'Uso interno' },
+  issueStockFefo: {
+    warehouseId: id,
+    itemId: other,
+    qty: '2.5',
+    reason: 'Uso interno',
+  },
 };
 
 test('every command accepts its contract and rejects extra or missing fields', () => {
@@ -264,6 +272,7 @@ test('ledger projections never show an unknown cost as a number', () => {
     balanceAfter: '8',
     costKnown: false,
     unitCost: null,
+    costTotal: null,
     sourceType: 'order_line',
     sourceId: id,
     reason: null,
@@ -289,6 +298,75 @@ test('ledger projections never show an unknown cost as a number', () => {
       checkedBalances: 2,
       consistent: false,
       mismatches: [{ balanceId: id, qty: '5', ledgerQty: '4' }],
+    }).success,
+  ).toBe(true);
+});
+
+test('FEFO issues name the item, never a lot, and need a reason', () => {
+  const fefo = inventoryCommands.issueStockFefo;
+  expect(fefo.permission).toBe('stock.move');
+  expect(
+    fefo.body.safeParse({ warehouseId: id, itemId: other, qty: '1' }).success,
+  ).toBe(false);
+  expect(
+    fefo.body.safeParse({
+      warehouseId: id,
+      itemId: other,
+      qty: '0',
+      reason: 'Uso interno',
+    }).success,
+  ).toBe(false);
+  expect(
+    fefo.build(
+      null,
+      { warehouseId: id, itemId: other, qty: '2', reason: 'Uso interno' },
+      key,
+    ),
+  ).toEqual({
+    rpc: 'issue_stock_fefo',
+    args: {
+      p_warehouse_id: id,
+      p_item_id: other,
+      p_qty: '2',
+      p_reason: 'Uso interno',
+      p_operation_id: key,
+    },
+  });
+});
+
+test('valuation keeps unknown cost out of the average and shows exact decimals', () => {
+  const row = {
+    warehouseId: id,
+    itemId: other,
+    sku: 'HAR-001',
+    qty: '20',
+    costedQty: '16',
+    unknownCostQty: '4',
+    value: '96',
+    averageCost: '6',
+  };
+  expect(
+    inventoryValuation.safeParse({ valuations: [row], next: null }).success,
+  ).toBe(true);
+  expect(
+    inventoryValuation.safeParse({
+      valuations: [{ ...row, costedQty: '0', value: '0', averageCost: null }],
+      next: { warehouseId: id, itemId: other },
+    }).success,
+  ).toBe(true);
+  expect(
+    inventoryValuation.safeParse({
+      valuations: [{ ...row, value: 96 }],
+      next: null,
+    }).success,
+  ).toBe(false);
+  expect(
+    inventoryValuationCheck.safeParse({
+      checkedItems: 1,
+      consistent: false,
+      mismatches: [
+        { warehouseId: id, itemId: other, valuationQty: '3', balanceQty: '4' },
+      ],
     }).success,
   ).toBe(true);
 });

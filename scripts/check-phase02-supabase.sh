@@ -202,6 +202,9 @@ echo 'RD-10.01: warehouses, items, lots, balances, limits, unit conversion, arch
 psql "$db_url" -v ON_ERROR_STOP=1 -v catalog_claims_a="$onboarding_claims" -v catalog_claims_b="$catalog_claims_b" -f tests/security/phase10-ledger.sql
 echo 'RD-10.02: movement ledger, receipts, issues, lot availability, projection check, outbox, audit and isolation verified'
 TAVORA_TEST_DB_URL="$db_url" TAVORA_TEST_CASH_CLAIMS="$onboarding_claims" bash scripts/check-phase10-ledger-race.sh
+psql "$db_url" -v ON_ERROR_STOP=1 -v catalog_claims_a="$onboarding_claims" -v catalog_claims_b="$catalog_claims_b" -f tests/security/phase10-valuation.sql
+echo 'RD-10.03: weighted-average valuation, FEFO issue by item, unknown cost, valuation check, isolation and privileges verified'
+TAVORA_TEST_DB_URL="$db_url" TAVORA_TEST_CASH_CLAIMS="$onboarding_claims" bash scripts/check-phase10-valuation-race.sh
 unset onboarding_claims catalog_claims_b catalog_token_b
 echo 'RD-06.01 and RD-06.02: POS quote, draft snapshots, idempotency and tenant scope verified'
 echo 'RD-05.01–04: catalog drafts, modifiers, price revisions, archive and publication guards verified'

@@ -2,10 +2,10 @@
 
 - ID: ADR-022
 - Fecha: 2026-12-09
-- Estado: **approved (provisional)** para las decisiones 5 y 6 (corte RD-10.02): el propietario las aprobó expresamente el 2026-12-10 («aprueba las decisiones 5 y 6 y haz el corte 2»). Las decisiones 1 a 4 (corte RD-10.01, ya integrado en `main`) siguen **proposed**: se aprobó el plan, no sus decisiones técnicas. Las decisiones 7 y 8 (cortes 3 y 4) siguen pendientes; la valoración también espera al contador.
-- Aprobador: propietario (provisional, decisiones 5 y 6, 2026-12-10)
+- Estado: **approved (provisional)** para las decisiones 5 y 6 (corte RD-10.02): el propietario las aprobó expresamente el 2026-12-10 («aprueba las decisiones 5 y 6 y haz el corte 2»). Las decisiones 1 a 4 (corte RD-10.01, ya integrado en `main`) siguen **proposed**: se aprobó el plan, no sus decisiones técnicas. La decisión 7 (corte RD-10.03) la confirmó el propietario el 2026-12-10 («Confirmo», tras pedirle confirmar la decisión 7): queda **approved (provisional)**; el uso contable de los valores espera la validación del contador y los asientos son de la fase 13. La decisión 8 (corte 4) sigue pendiente.
+- Aprobador: propietario (provisional, decisiones 5 y 6 y decisión 7, 2026-12-10)
 - Relacionados: MS FR-14, FR-15, FR-17, AT-14, AT-15, AT-17, AT-X04, AT-X15; BRD-052 a BRD-059; FE-022, FE-026; SECX-019, SECX-064; Roadmap fase 10 (RD-10.01 a RD-10.04); ADR-021
-- Implementación del corte 2: [phase-10-ledger.md](../progress/phase-10-ledger.md).
+- Implementación del corte 2: [phase-10-ledger.md](../progress/phase-10-ledger.md). Corte 3: [phase-10-valuation.md](../progress/phase-10-valuation.md).
 - Alcance del corte 1: almacenes, artículos, lotes, unidades, saldos abiertos en cero y límites mínimo/máximo. **Fuera de alcance de este corte:** entradas, salidas, ajustes, libro de movimientos, costo, conteos, mermas y alertas (cortes 2 a 4).
 
 ## Contexto
@@ -25,7 +25,7 @@ Las fases 06 y 09 ya reservan y marcan consumo sobre `inventory.stock_balances`,
 4. **Unidades:** g, kg, ml, l y EA; la conversión solo ocurre dentro de la misma dimensión (BRD-055); masa a volumen necesita una densidad que aún no se modela. Ubicaciones dentro del almacén y restricciones de acceso por usuario quedan diferidas.
 5. *(Corte 2)* **Libro `stock_movements` inmutable** con delta distinto de cero, origen y costo; el saldo pasa a ser proyección reconstruible (BRD-056); ningún saldo cambia fuera de un comando (SECX-019).
 6. *(Corte 2)* **Saldo inicial:** un movimiento de apertura por saldo existente con el costo que el propietario indique o cero marcado como «sin costo» hasta conciliar.
-7. *(Corte 3)* **Valoración** por promedio ponderado por artículo y almacén con el valor del libro como fuente; la última salida absorbe el residuo (FE-022). No hay asientos contables de inventario hasta la fase 13.
+7. *(Corte 3)* **Valoración** por promedio ponderado por artículo y almacén con el valor del libro como fuente; la última salida absorbe el residuo (FE-022). No hay asientos contables de inventario hasta la fase 13. Precisiones del corte 3: el costo desconocido no entra al promedio (`costed_qty` distingue las unidades con costo conocido; el resto queda sin valorar y se informa aparte); una salida retira el promedio `valor / costed_qty` y la parte proporcional de unidades con costo; el valor tiene 8 decimales y se redondea por movimiento; la salida FEFO por artículo (`issue_stock_fefo`) toma primero el lote que vence antes entre los activos y vigentes; si la proyección de valoración quedara por detrás de los saldos, el movimiento se registra con costo desconocido y `valuation_check` informa la diferencia en lugar de detener la cocina.
 8. *(Corte 4)* **Conteos, ajustes y mermas** con aprobación por una persona distinta del solicitante; los umbrales son configurables por empresa y quedan como propuesta a validar.
 
 ## Consecuencias
