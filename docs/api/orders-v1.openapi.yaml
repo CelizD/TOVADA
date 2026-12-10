@@ -3097,6 +3097,260 @@ paths:
         '415': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
         '503': {$ref: '#/components/responses/Error'}
+  /inventory/recipes:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    get:
+      operationId: listRecipes
+      summary: Listar recetas
+      description: "Requiere recipes.read, recipes.manage o recipes.publish. Recetas de la empresa con su borrador y su última versión publicada; sin costos."
+      parameters:
+        - {name: afterName, in: query, schema: {type: string, maxLength: 120}}
+        - {name: afterId, in: query, schema: {$ref: '#/components/schemas/Id'}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 50}}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/RecipeList'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createRecipe
+      summary: Crear una receta
+      description: "Requiere recipes.manage. Crea la receta y su primer borrador. Debe tener un destino: una variante vendible o un artículo terminado; cada artículo terminado tiene una sola receta."
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RecipeCreate'}
+      responses:
+        '201':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/RecipeResult'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /inventory/recipes/versions/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+    get:
+      operationId: getRecipeVersion
+      summary: Consultar una versión de receta
+      description: "Requiere recipes.read, recipes.manage o recipes.publish. Ingredientes, subrecetas fijadas a una versión publicada, rendimiento e historial de versiones."
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/RecipeVersion'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+    post:
+      operationId: setRecipeDraft
+      summary: Reemplazar el contenido de un borrador
+      description: "Requiere recipes.manage. Solo en borrador y con la versión esperada. Valida unidades compatibles con cada artículo, subrecetas ya publicadas y ausencia de ciclos. Una versión publicada no se modifica: se crea una revisión nueva."
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RecipeDraftInput'}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/RecipeResult'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /inventory/recipes/versions/{id}/publish:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+    post:
+      operationId: publishRecipe
+      summary: Publicar un borrador
+      description: "Requiere recipes.publish. Exige al menos un componente, rendimiento y unidad, componentes vigentes y sin ciclos. Después la versión es inmutable."
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/VersionedCommand'}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/RecipeResult'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /inventory/recipes/versions/{id}/discard:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+    post:
+      operationId: discardRecipeDraft
+      summary: Descartar un borrador
+      description: "Requiere recipes.manage. Solo borradores; si era el único contenido de la receta, la receta también se elimina."
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/VersionedCommand'}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/RecipeResult'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /inventory/recipes/{id}/revisions:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+    post:
+      operationId: newRecipeRevision
+      summary: Crear una revisión nueva
+      description: "Requiere recipes.manage. Copia la última versión publicada en un borrador nuevo; solo un borrador a la vez."
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/EmptyBody'}
+      responses:
+        '201':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/RecipeResult'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+
 components:
   securitySchemes:
     session:
@@ -4197,6 +4451,148 @@ components:
               movementId: {oneOf: [{$ref: '#/components/schemas/Id'}, {type: 'null'}]}
               version: {type: integer, minimum: 1}
         next: {type: [integer, 'null'], minimum: 1}
+    RecipeCreate:
+      type: object
+      additionalProperties: false
+      required: [name, yieldQty, yieldUnit]
+      description: Requiere variantId, outputItemId o ambos.
+      properties:
+        name: {type: string, minLength: 1, maxLength: 80}
+        variantId: {oneOf: [{$ref: '#/components/schemas/Id'}, {type: 'null'}]}
+        outputItemId: {oneOf: [{$ref: '#/components/schemas/Id'}, {type: 'null'}]}
+        yieldQty: {type: string, pattern: '^(0|[1-9][0-9]{0,13})(\.[0-9]{1,6})?$'}
+        yieldUnit: {type: string, enum: [g, kg, ml, l, EA]}
+    RecipeDraftInput:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, yieldQty, yieldUnit, lines]
+      properties:
+        expectedVersion: {type: integer, minimum: 1}
+        yieldQty: {type: string, pattern: '^(0|[1-9][0-9]{0,13})(\.[0-9]{1,6})?$'}
+        yieldUnit: {type: string, enum: [g, kg, ml, l, EA]}
+        instructions: {type: [string, 'null'], maxLength: 2000}
+        lines:
+          type: array
+          maxItems: 60
+          items:
+            type: object
+            additionalProperties: false
+            required: [itemId, qty, unit]
+            properties:
+              itemId: {$ref: '#/components/schemas/Id'}
+              qty: {type: string, pattern: '^(0|[1-9][0-9]{0,13})(\.[0-9]{1,6})?$'}
+              unit: {type: string, enum: [g, kg, ml, l, EA]}
+        subrecipes:
+          type: array
+          maxItems: 30
+          items:
+            type: object
+            additionalProperties: false
+            required: [versionId, qty, unit, mode]
+            properties:
+              versionId: {$ref: '#/components/schemas/Id'}
+              qty: {type: string, pattern: '^(0|[1-9][0-9]{0,13})(\.[0-9]{1,6})?$'}
+              unit: {type: string, enum: [g, kg, ml, l, EA]}
+              mode: {type: string, enum: [stored, virtual]}
+    RecipeResult:
+      type: object
+      required: [versionId, status]
+      properties:
+        recipeId: {$ref: '#/components/schemas/Id'}
+        versionId: {$ref: '#/components/schemas/Id'}
+        revision: {type: integer, minimum: 1}
+        status: {type: string, enum: [draft, published, discarded]}
+        rowVersion: {type: integer, minimum: 1}
+        recipeRemoved: {type: boolean}
+    RecipeList:
+      type: object
+      required: [recipes, next]
+      properties:
+        recipes:
+          type: array
+          items:
+            type: object
+            required: [id, name, variantId, outputItemId, draft, published]
+            properties:
+              id: {$ref: '#/components/schemas/Id'}
+              name: {type: string}
+              variantId: {oneOf: [{$ref: '#/components/schemas/Id'}, {type: 'null'}]}
+              outputItemId: {oneOf: [{$ref: '#/components/schemas/Id'}, {type: 'null'}]}
+              draft:
+                oneOf:
+                  - type: object
+                    required: [versionId, revision, rowVersion]
+                    properties:
+                      versionId: {$ref: '#/components/schemas/Id'}
+                      revision: {type: integer}
+                      rowVersion: {type: integer, minimum: 1}
+                  - {type: 'null'}
+              published:
+                oneOf:
+                  - type: object
+                    required: [versionId, revision, publishedAt]
+                    properties:
+                      versionId: {$ref: '#/components/schemas/Id'}
+                      revision: {type: integer}
+                      publishedAt: {type: string, format: date-time}
+                  - {type: 'null'}
+        next:
+          oneOf:
+            - type: object
+              required: [name, id]
+              properties:
+                name: {type: string}
+                id: {$ref: '#/components/schemas/Id'}
+            - {type: 'null'}
+    RecipeVersion:
+      type: object
+      required: [versionId, recipeId, name, revision, status, rowVersion, yieldQty, yieldUnit, versions, lines, subrecipes]
+      properties:
+        versionId: {$ref: '#/components/schemas/Id'}
+        recipeId: {$ref: '#/components/schemas/Id'}
+        name: {type: string}
+        variantId: {oneOf: [{$ref: '#/components/schemas/Id'}, {type: 'null'}]}
+        outputItemId: {oneOf: [{$ref: '#/components/schemas/Id'}, {type: 'null'}]}
+        revision: {type: integer, minimum: 1}
+        status: {type: string, enum: [draft, published]}
+        rowVersion: {type: integer, minimum: 1}
+        yieldQty: {$ref: '#/components/schemas/StockQuantity'}
+        yieldUnit: {type: [string, 'null']}
+        instructions: {type: [string, 'null']}
+        publishedAt: {type: [string, 'null'], format: date-time}
+        versions:
+          type: array
+          items:
+            type: object
+            required: [versionId, revision, status]
+            properties:
+              versionId: {$ref: '#/components/schemas/Id'}
+              revision: {type: integer}
+              status: {type: string, enum: [draft, published]}
+        lines:
+          type: array
+          items:
+            type: object
+            required: [itemId, sku, name, qty, unit]
+            properties:
+              itemId: {$ref: '#/components/schemas/Id'}
+              sku: {type: string}
+              name: {type: string}
+              qty: {$ref: '#/components/schemas/StockQuantity'}
+              unit: {type: string}
+        subrecipes:
+          type: array
+          items:
+            type: object
+            required: [versionId, recipeId, name, revision, qty, unit, mode]
+            properties:
+              versionId: {$ref: '#/components/schemas/Id'}
+              recipeId: {$ref: '#/components/schemas/Id'}
+              name: {type: string}
+              revision: {type: integer}
+              qty: {$ref: '#/components/schemas/StockQuantity'}
+              unit: {type: string}
+              mode: {type: string, enum: [stored, virtual]}
     StockCountOpen:
       type: object
       additionalProperties: false

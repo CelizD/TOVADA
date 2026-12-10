@@ -9,6 +9,8 @@ import {
   inventoryExpiryAlerts,
   inventoryLedgerCheck,
   inventoryPolicy,
+  inventoryRecipes,
+  inventoryRecipeVersion,
   inventoryReconciliation,
   inventoryValuation,
   inventoryValuationCheck,
@@ -95,6 +97,23 @@ const valid: Record<InventoryCommand, unknown> = {
   openStockCount: { warehouseId: id },
   recordCountLine: { balanceId: id, countedQty: '6.5' },
   closeStockCount: {},
+  createRecipe: {
+    name: 'Masa base',
+    outputItemId: id,
+    yieldQty: '10',
+    yieldUnit: 'kg',
+  },
+  setRecipeDraft: {
+    expectedVersion: 1,
+    yieldQty: '10',
+    yieldUnit: 'kg',
+    instructions: 'Mezclar y reposar',
+    lines: [{ itemId: id, qty: '6', unit: 'kg' }],
+    subrecipes: [{ versionId: other, qty: '2', unit: 'kg', mode: 'stored' }],
+  },
+  newRecipeRevision: {},
+  publishRecipe: { expectedVersion: 2 },
+  discardRecipeDraft: { expectedVersion: 1 },
   issueStockFefo: {
     warehouseId: id,
     itemId: other,
@@ -527,4 +546,151 @@ test('counts, alerts and reconciliation keep exact decimals and report differenc
       consistent: true,
     }).success,
   ).toBe(true);
+});
+
+test('recipes separate drafting from publishing and keep exact decimals', () => {
+  expect(inventoryCommands.createRecipe.permission).toBe('recipes.manage');
+  expect(inventoryCommands.setRecipeDraft.permission).toBe('recipes.manage');
+  expect(inventoryCommands.discardRecipeDraft.permission).toBe(
+    'recipes.manage',
+  );
+  expect(inventoryCommands.publishRecipe.permission).toBe('recipes.publish');
+  const create = inventoryCommands.createRecipe.body;
+  // A recipe needs a destination: a sellable variant or a stored finished item.
+  expect(
+    create.safeParse({ name: 'Sin destino', yieldQty: '1', yieldUnit: 'kg' })
+      .success,
+  ).toBe(false);
+  expect(
+    create.safeParse({
+      name: 'Con variante',
+      variantId: id,
+      yieldQty: '1',
+      yieldUnit: 'EA',
+    }).success,
+  ).toBe(true);
+  for (const bad of ['0', '-1', '1e2', '1.1234567', '', 'abc'])
+    expect(
+      create.safeParse({
+        name: 'Masa',
+        outputItemId: id,
+        yieldQty: bad,
+        yieldUnit: 'kg',
+      }).success,
+      bad,
+    ).toBe(false);
+  const draft = inventoryCommands.setRecipeDraft.body;
+  const base = valid.setRecipeDraft as Record<string, unknown>;
+  expect(draft.safeParse({ ...base, subrecipes: undefined }).success).toBe(
+    true,
+  );
+  expect(
+    draft.safeParse({
+      ...base,
+      lines: [{ itemId: id, qty: '0', unit: 'kg' }],
+    }).success,
+  ).toBe(false);
+  expect(
+    draft.safeParse({
+      ...base,
+      lines: [{ itemId: id, qty: '1', unit: 'parsec' }],
+    }).success,
+  ).toBe(false);
+  expect(
+    draft.safeParse({
+      ...base,
+      subrecipes: [{ versionId: id, qty: '1', unit: 'kg', mode: 'both' }],
+    }).success,
+  ).toBe(false);
+  expect(
+    draft.safeParse({
+      ...base,
+      lines: Array.from({ length: 61 }, () => ({
+        itemId: id,
+        qty: '1',
+        unit: 'kg',
+      })),
+    }).success,
+  ).toBe(false);
+});
+
+test('recipe commands translate to the matching database function', () => {
+  const draft = inventoryCommands.setRecipeDraft.build(
+    id,
+    valid.setRecipeDraft as never,
+    key,
+  );
+  expect(draft.rpc).toBe('set_recipe_draft');
+  expect(draft.args).toMatchObject({
+    p_version_id: id,
+    p_expected_version: 1,
+    p_yield_qty: '10',
+    p_yield_unit: 'kg',
+    p_operation_id: key,
+  });
+  expect(inventoryCommands.newRecipeRevision.build(id, {}, key)).toEqual({
+    rpc: 'new_recipe_revision',
+    args: { p_recipe_id: id, p_operation_id: key },
+  });
+  expect(
+    inventoryCommands.publishRecipe.build(id, { expectedVersion: 3 }, key).rpc,
+  ).toBe('publish_recipe');
+});
+
+test('recipe reads keep exact decimals and expose no cost', () => {
+  expect(
+    inventoryRecipes.safeParse({
+      recipes: [
+        {
+          id,
+          name: 'Pan',
+          variantId: null,
+          outputItemId: other,
+          draft: null,
+          published: {
+            versionId: id,
+            revision: 1,
+            publishedAt: '2026-12-11T00:00:00Z',
+          },
+        },
+      ],
+      next: null,
+    }).success,
+  ).toBe(true);
+  const version = {
+    versionId: id,
+    recipeId: other,
+    name: 'Pan',
+    variantId: null,
+    outputItemId: other,
+    revision: 1,
+    status: 'published',
+    rowVersion: 3,
+    yieldQty: '12',
+    yieldUnit: 'EA',
+    instructions: null,
+    publishedAt: '2026-12-11T00:00:00Z',
+    versions: [{ versionId: id, revision: 1, status: 'published' }],
+    lines: [
+      { itemId: id, sku: 'LEC-001', name: 'Leche', qty: '0.5', unit: 'l' },
+    ],
+    subrecipes: [
+      {
+        versionId: other,
+        recipeId: id,
+        name: 'Masa base',
+        revision: 1,
+        qty: '2',
+        unit: 'kg',
+        mode: 'stored',
+      },
+    ],
+  };
+  expect(inventoryRecipeVersion.safeParse(version).success).toBe(true);
+  expect(
+    inventoryRecipeVersion.safeParse({
+      ...version,
+      lines: [{ ...version.lines[0], qty: 0.5 }],
+    }).success,
+  ).toBe(false);
 });
