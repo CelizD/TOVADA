@@ -52,6 +52,10 @@ export default async function InventoryPage() {
     <main className="foundation-page space-y-6" id="main-content">
       <Link href="/pos">Volver al punto de venta</Link>
       <h1>Inventario</h1>
+      <nav aria-label="Secciones de inventario" className="flex gap-4">
+        <Link href="/inventory/conteos">Conteo físico</Link>
+        <Link href="/inventory/administracion">Administración</Link>
+      </nav>
       <p>
         {context.branch.tenant_name} · {context.branch.branch_name}
       </p>
