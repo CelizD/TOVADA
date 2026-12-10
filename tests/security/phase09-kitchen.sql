@@ -78,6 +78,8 @@ BEGIN
     SELECT t,'KDS-' || v,'Insumo ' || v,id,'resale','active' FROM inventory.units WHERE code='EA' RETURNING id INTO item;
     INSERT INTO inventory.stock_balances (tenant_id,branch_id,warehouse_id,stock_item_id,qty)
     VALUES (t,b,warehouse,item,50) RETURNING id INTO balance;
+    INSERT INTO inventory.stock_valuations (tenant_id,branch_id,warehouse_id,stock_item_id,qty)
+    VALUES (t,b,warehouse,item,50);
     INSERT INTO inventory.pos_stock_sources (tenant_id,branch_id,variant_id,balance_id)
     VALUES (t,b,current_setting('test.v_' || v)::uuid,balance);
   END LOOP;

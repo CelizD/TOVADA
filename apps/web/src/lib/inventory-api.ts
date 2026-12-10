@@ -69,6 +69,23 @@ const movementResult = z.looseObject({
   qtyDelta: signedDecimal,
   balanceQty: decimal,
 });
+const fefoResult = z.looseObject({
+  warehouseId: uuid,
+  itemId: uuid,
+  qty: decimal,
+  movements: z
+    .array(
+      z.looseObject({
+        movementId: uuid,
+        balanceId: uuid,
+        lotCode: z.string().nullable(),
+        qtyDelta: signedDecimal,
+      }),
+    )
+    .min(1),
+  costKnown: z.boolean(),
+  costTotal: decimal.nullable(),
+});
 const withVersion = z.strictObject({ expectedVersion: expected });
 
 export const inventoryCommands = {
@@ -358,6 +375,31 @@ export const inventoryCommands = {
       },
     }),
   }),
+  issueStockFefo: define({
+    permission: 'stock.move',
+    body: z.strictObject({
+      warehouseId: uuid,
+      itemId: uuid,
+      qty: positiveDecimal,
+      reason: z.string().trim().min(3).max(200),
+    }),
+    result: fefoResult,
+    status: 201,
+    build: (
+      _id,
+      b: { warehouseId: string; itemId: string; qty: string; reason: string },
+      key,
+    ) => ({
+      rpc: 'issue_stock_fefo',
+      args: {
+        p_warehouse_id: b.warehouseId,
+        p_item_id: b.itemId,
+        p_qty: b.qty,
+        p_reason: b.reason,
+        p_operation_id: key,
+      },
+    }),
+  }),
 };
 export type InventoryCommand = keyof typeof inventoryCommands;
 
@@ -481,6 +523,7 @@ export const inventoryMovements = z.object({
       balanceAfter: decimal,
       costKnown: z.boolean(),
       unitCost: decimal.nullable(),
+      costTotal: decimal.nullable(),
       sourceType: z.enum(['opening', 'manual', 'order_line']),
       sourceId: uuid.nullable(),
       reason: z.string().nullable(),
@@ -494,6 +537,34 @@ export const inventoryLedgerCheck = z.object({
   consistent: z.boolean(),
   mismatches: z.array(
     z.object({ balanceId: uuid, qty: decimal, ledgerQty: signedDecimal }),
+  ),
+});
+
+export const inventoryValuation = z.object({
+  valuations: z.array(
+    z.object({
+      warehouseId: uuid,
+      itemId: uuid,
+      sku: z.string(),
+      qty: decimal,
+      costedQty: decimal,
+      unknownCostQty: decimal,
+      value: decimal,
+      averageCost: decimal.nullable(),
+    }),
+  ),
+  next: z.object({ warehouseId: uuid, itemId: uuid }).nullable(),
+});
+export const inventoryValuationCheck = z.object({
+  checkedItems: z.number().int().min(0),
+  consistent: z.boolean(),
+  mismatches: z.array(
+    z.object({
+      warehouseId: uuid,
+      itemId: uuid,
+      valuationQty: decimal,
+      balanceQty: decimal,
+    }),
   ),
 });
 
@@ -605,4 +676,31 @@ export function movementsRoute(request: Request) {
 }
 export function ledgerCheckRoute(request: Request) {
   return read(request, 'ledger_check', inventoryLedgerCheck, () => ({}));
+}
+
+export function valuationRoute(request: Request) {
+  return read(request, 'list_stock_valuation', inventoryValuation, (q) => {
+    const parsed = z
+      .strictObject({
+        warehouse: uuid.optional(),
+        afterWarehouse: uuid.optional(),
+        afterItem: uuid.optional(),
+        limit,
+      })
+      .refine(
+        (v) => (v.afterWarehouse === undefined) === (v.afterItem === undefined),
+      )
+      .safeParse(Object.fromEntries(q));
+    return parsed.success
+      ? {
+          p_warehouse_id: parsed.data.warehouse ?? null,
+          p_after_warehouse: parsed.data.afterWarehouse ?? null,
+          p_after_item: parsed.data.afterItem ?? null,
+          p_limit: parsed.data.limit,
+        }
+      : null;
+  });
+}
+export function valuationCheckRoute(request: Request) {
+  return read(request, 'valuation_check', inventoryValuationCheck, () => ({}));
 }

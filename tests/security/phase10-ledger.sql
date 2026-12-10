@@ -222,7 +222,7 @@ BEGIN
   IF NOT EXISTS (SELECT FROM jsonb_array_elements(page->'movements') e WHERE e->>'kind'='receipt' AND e->>'unitCost'='5.5' AND (e->>'costKnown')='true') THEN
     RAISE EXCEPTION 'Known cost missing';
   END IF;
-  IF EXISTS (SELECT FROM jsonb_array_elements(page->'movements') e WHERE e->>'kind'='issue' AND e->'unitCost' IS DISTINCT FROM 'null'::jsonb) THEN
+  IF EXISTS (SELECT FROM jsonb_array_elements(page->'movements') e WHERE (e->>'costKnown')='false' AND e->'unitCost' IS DISTINCT FROM 'null'::jsonb) THEN
     RAISE EXCEPTION 'Unknown cost shown as a value';
   END IF;
   page := api.list_stock_movements(t,b,pg_temp.cfg('wh'),NULL,NULL,3);
