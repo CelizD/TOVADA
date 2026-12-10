@@ -2480,6 +2480,143 @@ paths:
         '415': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
         '503': {$ref: '#/components/responses/Error'}
+  /inventory/movements/receipts:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      operationId: receiveStock
+      summary: Registrar una entrada manual
+      description: "Requiere stock.move. Cantidad decimal positiva; costo opcional (sin costo queda como desconocido). No entra a un lote retirado ni a un almacén o artículo archivado."
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StockReceipt'}
+      responses:
+        '201':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/StockMovementResult'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /inventory/movements/issues:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      operationId: issueStock
+      summary: Registrar una salida manual
+      description: "Requiere stock.move y motivo. Nunca deja saldo negativo ni toma stock reservado; un lote en cuarentena, retirado o vencido responde 409."
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StockIssue'}
+      responses:
+        '201':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/StockMovementResult'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /inventory/movements:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    get:
+      operationId: listStockMovements
+      summary: Consultar el libro de movimientos
+      description: "Requiere stock.read, warehouses.manage o stock.move. Más recientes primero; cursor por seq. El libro es inmutable."
+      parameters:
+        - {name: warehouse, in: query, schema: {$ref: '#/components/schemas/Id'}}
+        - {name: item, in: query, schema: {$ref: '#/components/schemas/Id'}}
+        - {name: after, in: query, description: Cursor 'next' de la página anterior., schema: {type: integer, minimum: 1}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 50}}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/StockMovementList'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /inventory/ledger-check:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    get:
+      operationId: checkStockLedger
+      summary: Comparar saldos con el libro
+      description: "Requiere stock.read o warehouses.manage. Informa diferencias entre el saldo y la suma de sus movimientos; no las corrige."
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/StockLedgerCheck'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
 components:
   securitySchemes:
     session:
@@ -3361,6 +3498,77 @@ components:
               min: {oneOf: [{$ref: '#/components/schemas/StockQuantity'}, {type: 'null'}]}
               max: {oneOf: [{$ref: '#/components/schemas/StockQuantity'}, {type: 'null'}]}
         next: {oneOf: [{$ref: '#/components/schemas/Id'}, {type: 'null'}]}
+    SignedStockQuantity:
+      type: string
+      pattern: '^-?(0|[1-9][0-9]{0,13})(\.[0-9]{1,6})?$'
+    StockReceipt:
+      type: object
+      additionalProperties: false
+      required: [balanceId, qty]
+      properties:
+        balanceId: {$ref: '#/components/schemas/Id'}
+        qty: {type: string, pattern: '^(0|[1-9][0-9]{0,13})(\.[0-9]{1,6})?$', description: Mayor que cero.}
+        unitCost: {oneOf: [{$ref: '#/components/schemas/StockQuantity'}, {type: 'null'}]}
+        reason: {type: [string, 'null'], minLength: 3, maxLength: 200}
+    StockIssue:
+      type: object
+      additionalProperties: false
+      required: [balanceId, qty, reason]
+      properties:
+        balanceId: {$ref: '#/components/schemas/Id'}
+        qty: {type: string, pattern: '^(0|[1-9][0-9]{0,13})(\.[0-9]{1,6})?$', description: Mayor que cero.}
+        reason: {type: string, minLength: 3, maxLength: 200}
+    StockMovementResult:
+      type: object
+      required: [movementId, balanceId, kind, qtyDelta, balanceQty]
+      properties:
+        movementId: {$ref: '#/components/schemas/Id'}
+        balanceId: {$ref: '#/components/schemas/Id'}
+        kind: {type: string, enum: [receipt, issue]}
+        qtyDelta: {$ref: '#/components/schemas/SignedStockQuantity'}
+        balanceQty: {$ref: '#/components/schemas/StockQuantity'}
+    StockMovementList:
+      type: object
+      required: [movements, next]
+      properties:
+        movements:
+          type: array
+          items:
+            type: object
+            required: [seq, id, balanceId, warehouseId, itemId, sku, kind, qtyDelta, balanceAfter, costKnown, sourceType, createdAt]
+            properties:
+              seq: {type: integer, minimum: 1}
+              id: {$ref: '#/components/schemas/Id'}
+              balanceId: {$ref: '#/components/schemas/Id'}
+              warehouseId: {$ref: '#/components/schemas/Id'}
+              itemId: {$ref: '#/components/schemas/Id'}
+              sku: {type: string}
+              lotCode: {type: [string, 'null']}
+              kind: {type: string, enum: [opening, receipt, issue, consumption]}
+              qtyDelta: {$ref: '#/components/schemas/SignedStockQuantity'}
+              balanceAfter: {$ref: '#/components/schemas/StockQuantity'}
+              costKnown: {type: boolean}
+              unitCost: {oneOf: [{$ref: '#/components/schemas/StockQuantity'}, {type: 'null'}], description: Nulo cuando el costo es desconocido; nunca se muestra como cero.}
+              sourceType: {type: string, enum: [opening, manual, order_line]}
+              sourceId: {oneOf: [{$ref: '#/components/schemas/Id'}, {type: 'null'}]}
+              reason: {type: [string, 'null']}
+              createdAt: {type: string, format: date-time}
+        next: {type: [integer, 'null'], minimum: 1}
+    StockLedgerCheck:
+      type: object
+      required: [checkedBalances, consistent, mismatches]
+      properties:
+        checkedBalances: {type: integer, minimum: 0}
+        consistent: {type: boolean}
+        mismatches:
+          type: array
+          items:
+            type: object
+            required: [balanceId, qty, ledgerQty]
+            properties:
+              balanceId: {$ref: '#/components/schemas/Id'}
+              qty: {$ref: '#/components/schemas/StockQuantity'}
+              ledgerQty: {$ref: '#/components/schemas/SignedStockQuantity'}
   responses:
     Mutation:
       description: Referencia del pedido, estado y versión de la operación.

@@ -21,7 +21,7 @@ La confirmación del pedido ya reserva stock y emite `order.confirmed`, pero nin
 1. **Enrutamiento** por categoría de catálogo hacia una estación; toda línea sin ruta, o con ruta a una estación archivada, va a la estación predeterminada. La primera estación de una sucursal es la predeterminada.
 2. **Emisión en la transacción de confirmación** mediante un disparador en `sales.orders` (borrador a confirmado). Un ticket por estación y pedido, deduplicado por clave única. Una sucursal sin estaciones no emite nada: confirmar sigue funcionando.
 3. **Estado del pedido derivado:** sin tickets `none`; `new` hasta que alguna estación inicia; `in_progress`; `ready` cuando todas las estaciones terminaron; `delivered` cuando todas entregaron. `sales.orders.status` no cambia.
-4. **Consumo mínimo:** al iniciar un ticket por primera vez se marca `consumed_qty = qty − released_qty` de las reservas de sus líneas, una sola vez. No se mueve `stock_balances` ni se calcula costo; eso corresponde a la fase 10.
+4. **Consumo mínimo:** al iniciar un ticket por primera vez se marca `consumed_qty = qty − released_qty` de las reservas de sus líneas, una sola vez. No se mueve `stock_balances` ni se calcula costo; eso corresponde a la fase 10. **Actualizado por ADR-022 (RD-10.02):** el consumo ya genera movimientos del libro y descuenta el saldo físico y lo reservado; el costo sigue pendiente del corte 3.
 5. **Sondeo** con cursor creciente; el orden del cursor es el de confirmación (los eventos de una sucursal se escriben bajo un candado por transacción).
 6. **Modificaciones posteriores al envío (BRD-025):** diferidas.
 

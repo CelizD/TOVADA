@@ -7,11 +7,18 @@ const uuid = z.uuid().transform((id) => id.toLowerCase());
 const version = z.number().int().positive();
 const expected = z.number().int().positive();
 const decimal = z.string().regex(/^(0|[1-9][0-9]{0,13})(\.[0-9]{1,6})?$/);
+const positiveDecimal = z
+  .string()
+  .regex(/^(0|[1-9][0-9]{0,13})(\.[0-9]{1,6})?$/)
+  .refine((value) => Number(value) > 0);
+const signedDecimal = z
+  .string()
+  .regex(/^-?(0|[1-9][0-9]{0,13})(\.[0-9]{1,6})?$/);
 const code = z.string().regex(/^[A-Za-z0-9_-]{1,20}$/);
 const sku = z.string().regex(/^[A-Za-z0-9._-]{1,40}$/);
 const name = z.string().trim().min(1).max(80);
 
-type Permission = 'warehouses.manage' | 'stock.manage';
+type Permission = 'warehouses.manage' | 'stock.manage' | 'stock.move';
 
 export function inventoryError(error: {
   code: string;
@@ -54,6 +61,13 @@ const lotResult = z.looseObject({
   lotId: uuid,
   status: z.enum(['active', 'quarantined', 'recalled']),
   version,
+});
+const movementResult = z.looseObject({
+  movementId: uuid,
+  balanceId: uuid,
+  kind: z.enum(['receipt', 'issue']),
+  qtyDelta: signedDecimal,
+  balanceQty: decimal,
 });
 const withVersion = z.strictObject({ expectedVersion: expected });
 
@@ -291,6 +305,59 @@ export const inventoryCommands = {
       },
     }),
   }),
+  receiveStock: define({
+    permission: 'stock.move',
+    body: z.strictObject({
+      balanceId: uuid,
+      qty: positiveDecimal,
+      unitCost: decimal.nullable().default(null),
+      reason: z.string().trim().min(3).max(200).nullable().default(null),
+    }),
+    result: movementResult,
+    status: 201,
+    build: (
+      _id,
+      b: {
+        balanceId: string;
+        qty: string;
+        unitCost: string | null;
+        reason: string | null;
+      },
+      key,
+    ) => ({
+      rpc: 'receive_stock',
+      args: {
+        p_balance_id: b.balanceId,
+        p_qty: b.qty,
+        p_unit_cost: b.unitCost,
+        p_reason: b.reason,
+        p_operation_id: key,
+      },
+    }),
+  }),
+  issueStock: define({
+    permission: 'stock.move',
+    body: z.strictObject({
+      balanceId: uuid,
+      qty: positiveDecimal,
+      reason: z.string().trim().min(3).max(200),
+    }),
+    result: movementResult,
+    status: 201,
+    build: (
+      _id,
+      b: { balanceId: string; qty: string; reason: string },
+      key,
+    ) => ({
+      rpc: 'issue_stock',
+      args: {
+        p_balance_id: b.balanceId,
+        p_qty: b.qty,
+        p_reason: b.reason,
+        p_operation_id: key,
+      },
+    }),
+  }),
 };
 export type InventoryCommand = keyof typeof inventoryCommands;
 
@@ -399,6 +466,37 @@ export const inventoryBalances = z.object({
   next: uuid.nullable(),
 });
 
+export const inventoryMovements = z.object({
+  movements: z.array(
+    z.object({
+      seq: z.number().int().positive(),
+      id: uuid,
+      balanceId: uuid,
+      warehouseId: uuid,
+      itemId: uuid,
+      sku: z.string(),
+      lotCode: z.string().nullable(),
+      kind: z.enum(['opening', 'receipt', 'issue', 'consumption']),
+      qtyDelta: signedDecimal,
+      balanceAfter: decimal,
+      costKnown: z.boolean(),
+      unitCost: decimal.nullable(),
+      sourceType: z.enum(['opening', 'manual', 'order_line']),
+      sourceId: uuid.nullable(),
+      reason: z.string().nullable(),
+      createdAt: z.string(),
+    }),
+  ),
+  next: z.number().int().positive().nullable(),
+});
+export const inventoryLedgerCheck = z.object({
+  checkedBalances: z.number().int().min(0),
+  consistent: z.boolean(),
+  mismatches: z.array(
+    z.object({ balanceId: uuid, qty: decimal, ledgerQty: signedDecimal }),
+  ),
+});
+
 async function read(
   request: Request,
   rpc: string,
@@ -483,4 +581,28 @@ export function balancesRoute(request: Request) {
         }
       : null;
   });
+}
+
+export function movementsRoute(request: Request) {
+  return read(request, 'list_stock_movements', inventoryMovements, (q) => {
+    const parsed = z
+      .strictObject({
+        warehouse: uuid.optional(),
+        item: uuid.optional(),
+        after: z.coerce.number().int().min(1).optional(),
+        limit,
+      })
+      .safeParse(Object.fromEntries(q));
+    return parsed.success
+      ? {
+          p_warehouse_id: parsed.data.warehouse ?? null,
+          p_item_id: parsed.data.item ?? null,
+          p_after_seq: parsed.data.after ?? null,
+          p_limit: parsed.data.limit,
+        }
+      : null;
+  });
+}
+export function ledgerCheckRoute(request: Request) {
+  return read(request, 'ledger_check', inventoryLedgerCheck, () => ({}));
 }
