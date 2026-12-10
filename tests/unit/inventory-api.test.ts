@@ -4,7 +4,12 @@ import {
   inventoryCommands,
   inventoryError,
   inventoryItems,
+  inventoryAdjustments,
+  inventoryCount,
+  inventoryExpiryAlerts,
   inventoryLedgerCheck,
+  inventoryPolicy,
+  inventoryReconciliation,
   inventoryValuation,
   inventoryValuationCheck,
   inventoryMovements,
@@ -74,6 +79,22 @@ const valid: Record<InventoryCommand, unknown> = {
   setLimits: { warehouseId: id, itemId: other, min: '5', max: '50.5' },
   receiveStock: { balanceId: id, qty: '10', unitCost: '5.5' },
   issueStock: { balanceId: id, qty: '2.5', reason: 'Uso interno' },
+  setStockPolicy: {
+    autoApproveValue: '20.50',
+    expiryAlertDays: 7,
+    expectedVersion: 0,
+  },
+  requestAdjustment: {
+    balanceId: id,
+    kind: 'waste',
+    qty: '2',
+    wasteReason: 'damaged',
+    reason: 'Derrame en bodega',
+  },
+  decideAdjustment: { decision: 'approve', expectedVersion: 1 },
+  openStockCount: { warehouseId: id },
+  recordCountLine: { balanceId: id, countedQty: '6.5' },
+  closeStockCount: {},
   issueStockFefo: {
     warehouseId: id,
     itemId: other,
@@ -90,7 +111,9 @@ test('every command accepts its contract and rejects extra or missing fields', (
       command.body.safeParse({ ...(valid[name] as object), extra: 1 }).success,
       name,
     ).toBe(false);
-    expect(command.body.safeParse({}).success, name).toBe(false);
+    // A command whose contract is an empty body has nothing to be missing.
+    if (Object.keys(valid[name] as object).length > 0)
+      expect(command.body.safeParse({}).success, name).toBe(false);
   }
 });
 
@@ -289,7 +312,7 @@ test('ledger projections never show an unknown cost as a number', () => {
   ).toBe(false);
   expect(
     inventoryMovements.safeParse({
-      movements: [{ ...movement, kind: 'adjustment' }],
+      movements: [{ ...movement, kind: 'transfer' }],
       next: null,
     }).success,
   ).toBe(false);
@@ -367,6 +390,141 @@ test('valuation keeps unknown cost out of the average and shows exact decimals',
       mismatches: [
         { warehouseId: id, itemId: other, valuationQty: '3', balanceQty: '4' },
       ],
+    }).success,
+  ).toBe(true);
+});
+
+test('adjustments need the right permission and a clear reason code', () => {
+  const request = inventoryCommands.requestAdjustment;
+  const decide = inventoryCommands.decideAdjustment;
+  expect(request.permission).toBe('stock.adjust');
+  expect(decide.permission).toBe('stock.approve');
+  expect(inventoryCommands.setStockPolicy.permission).toBe('stock.manage');
+  for (const bad of [
+    { kind: 'waste', qty: '1', wasteReason: 'theft', reason: 'Derrame' },
+    { kind: 'burn', qty: '1', wasteReason: null, reason: 'Derrame' },
+    { kind: 'adjustment', qty: '1.1234567', reason: 'Hallazgo' },
+    { kind: 'adjustment', qty: '1', reason: 'ab' },
+  ])
+    expect(
+      request.body.safeParse({ balanceId: id, ...bad }).success,
+      JSON.stringify(bad),
+    ).toBe(false);
+  expect(
+    request.body.safeParse({
+      balanceId: id,
+      kind: 'adjustment',
+      qty: '-1.5',
+      reason: 'Diferencia de conteo',
+    }).success,
+  ).toBe(true);
+  expect(
+    decide.body.safeParse({ decision: 'maybe', expectedVersion: 1 }).success,
+  ).toBe(false);
+  expect(
+    decide.body.safeParse({ decision: 'reject', expectedVersion: 0 }).success,
+  ).toBe(false);
+  expect(
+    decide.build(
+      other,
+      { decision: 'reject', expectedVersion: 2, reason: 'Sin evidencia' },
+      key,
+    ),
+  ).toEqual({
+    rpc: 'decide_adjustment',
+    args: {
+      p_adjustment_id: other,
+      p_decision: 'reject',
+      p_expected_version: 2,
+      p_reason: 'Sin evidencia',
+      p_operation_id: key,
+    },
+  });
+  const policy = inventoryCommands.setStockPolicy.body;
+  for (const bad of ['-1', '1.234', '1e3', ''])
+    expect(
+      policy.safeParse({
+        autoApproveValue: bad,
+        expiryAlertDays: 7,
+        expectedVersion: 0,
+      }).success,
+      bad,
+    ).toBe(false);
+  expect(
+    policy.safeParse({
+      autoApproveValue: '5',
+      expiryAlertDays: 91,
+      expectedVersion: 0,
+    }).success,
+  ).toBe(false);
+});
+
+test('counts, alerts and reconciliation keep exact decimals and report differences', () => {
+  expect(
+    inventoryPolicy.safeParse({
+      autoApproveValue: '0',
+      expiryAlertDays: 7,
+      version: 0,
+    }).success,
+  ).toBe(true);
+  const line = {
+    balanceId: id,
+    sku: 'HAR-001',
+    lotCode: null,
+    expectedQty: '7',
+    countedQty: null,
+  };
+  expect(
+    inventoryCount.safeParse({
+      countId: id,
+      warehouseId: other,
+      status: 'open',
+      version: 1,
+      openedAt: '2026-12-10T10:00:00+00:00',
+      closedAt: null,
+      lines: [line],
+    }).success,
+  ).toBe(true);
+  expect(
+    inventoryCount.safeParse({
+      countId: id,
+      warehouseId: other,
+      status: 'open',
+      version: 1,
+      openedAt: '2026-12-10T10:00:00+00:00',
+      closedAt: null,
+      lines: [{ ...line, expectedQty: 7 }],
+    }).success,
+  ).toBe(false);
+  expect(
+    inventoryExpiryAlerts.safeParse({
+      alertDays: 7,
+      alerts: [
+        {
+          balanceId: id,
+          warehouseId: other,
+          itemId: other,
+          sku: 'LEC-001',
+          lotCode: 'OLD',
+          lotStatus: 'active',
+          expiryDate: '2026-12-09',
+          daysLeft: -1,
+          qty: '3',
+          available: '0',
+          level: 'expired',
+        },
+      ],
+    }).success,
+  ).toBe(true);
+  expect(
+    inventoryAdjustments.safeParse({ adjustments: [], next: null }).success,
+  ).toBe(true);
+  expect(
+    inventoryReconciliation.safeParse({
+      ledger: { checkedBalances: 1, consistent: true, mismatches: [] },
+      valuation: { checkedItems: 1, consistent: true, mismatches: [] },
+      pendingAdjustments: 2,
+      consistent: true,
     }).success,
   ).toBe(true);
 });

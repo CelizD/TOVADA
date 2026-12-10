@@ -41,7 +41,14 @@ f1fb6bd996bf32580c03ff0af4a54683c805abc39d25c43060dca39a5e50dfb1 *apps/web/src/a
 d47e1df92aafeb372187a699b8adece780675678aa7e4fd40c7f49835b243216 *apps/web/src/app/api/v1/dining/tables/route.ts
 dee934cd64ac7425bca71ef3d9bbd92b134765176da1c709658ee2e53573afa4 *apps/web/src/app/api/v1/exchange-rates/route.ts
 1cbeab14e09ad8274d1813e54e99d84cd0cf86ad4ed8c97684b721d9d6b43c67 *apps/web/src/app/api/v1/health/route.ts
+42565a5b1380f5a3d6be5e7250635f5c58dfcd33aeb77d318a135be5b8b766d5 *apps/web/src/app/api/v1/inventory/adjustments/[id]/decision/route.ts
+e074993f14531f90068ee9e0dccdbeede0d968a98346404dca3645086e211dd4 *apps/web/src/app/api/v1/inventory/adjustments/route.ts
 8187987ab36b019affc37039a832a3fc3bd8042501d1cc1179d21a1af2341526 *apps/web/src/app/api/v1/inventory/balances/route.ts
+4c535c07c55c78244312f2242355073f93205a72400e69ddf5c152ebcb3669dc *apps/web/src/app/api/v1/inventory/counts/[id]/close/route.ts
+891875e307e42df3a2834af9b51aa0e61fc1c757500d9ab884fa0ad5d830d412 *apps/web/src/app/api/v1/inventory/counts/[id]/lines/route.ts
+273e265717f1fd313262992373c48569b27691a45c07a1d1194e8fb242394b4c *apps/web/src/app/api/v1/inventory/counts/[id]/route.ts
+08e7cc4f76abcf51593f3114eccd23a73aace79ba1ea95b569a072181e87263f *apps/web/src/app/api/v1/inventory/counts/route.ts
+16f0c5376507721e1c485a5c07d6ec0bfdd135d76a6508ff6e5ce42fe3a61193 *apps/web/src/app/api/v1/inventory/expiry-alerts/route.ts
 268b6756ceb160532476e268a3089f583ec697dd7c3db5790b8e6e56e735ce2d *apps/web/src/app/api/v1/inventory/items/[id]/archive/route.ts
 483f1caca27b8f845476ff7b6b67cfec8a6c48960263a3ff7822ee93e2790ad0 *apps/web/src/app/api/v1/inventory/items/[id]/lots/route.ts
 da778f4513eb93c0a1b61378b6b8107611ce66397f3c459be6168fc144d0493e *apps/web/src/app/api/v1/inventory/items/route.ts
@@ -53,6 +60,8 @@ c82c98c0b7c88dcceef05e0eb351ca038cfbdcf1f56ae66d3ff73a38e2872a39 *apps/web/src/a
 0ad0b475474c45a6b663203d7b7dab2fe2408112a5c3598fd1a8204905dc1c00 *apps/web/src/app/api/v1/inventory/movements/issues/route.ts
 ddf9833349c32e3a56eefbe1767ac84961f7c1ab40851b479442dae0201bdeb3 *apps/web/src/app/api/v1/inventory/movements/receipts/route.ts
 cd45ec0df4f107617facf024cf407d339ce4580ba2787ade36e3ade0232e8900 *apps/web/src/app/api/v1/inventory/movements/route.ts
+d0e701e61336427ae77d7f4baf4654fd7a410b2ef0f3ce8c9a674624a9c24790 *apps/web/src/app/api/v1/inventory/policy/route.ts
+41d18bba7f7e7da2e01035aa70aea54711b740bc94017f03c0124116b30c1dc9 *apps/web/src/app/api/v1/inventory/reconciliation/route.ts
 b298df3a1bf9f7add6b0bcbfee030fd8b532c8b0ca5d46382f7d5bee87afb6c9 *apps/web/src/app/api/v1/inventory/valuation-check/route.ts
 362dbb4906bed7430b2445f164fb6c3615bd3c69e42a22df73385d07b66e0a9c *apps/web/src/app/api/v1/inventory/valuation/route.ts
 df0ee64dece7c8d2204b3a6a0278dfdef9a6fa920771d89373d2dd572ef24dc3 *apps/web/src/app/api/v1/inventory/warehouses/[id]/archive/route.ts
@@ -169,13 +178,13 @@ d2716ffc2e825cfa6e0eda9b22686627d1a86ef121a0fd439b92020a8c059377 *apps/web/src/l
 7827e5a2f1aa570593b4305fcb693fa9178501dfe68baa05ec93642c1d193554 *apps/web/src/lib/env.ts
 0ad722ccd7e50e3586ce4c8ea254f065b943481adf55d36a85f39abe0c966429 *apps/web/src/lib/exchange-rate-api.ts
 b1de1bb6678675a859db6d2e3ec4a933924129060f9d2f2e8de50445bcdcc5c4 *apps/web/src/lib/exchange-rate.ts
-69b97c61a6d5403189420d0b731b6c20ecefcd050f1c11376aa99a8e42a882e0 *apps/web/src/lib/inventory-api.ts
+c222e9a083cc490d91ec5803bed61acda638cdd11a16f8807768f5a0bca6f202 *apps/web/src/lib/inventory-api.ts
 c1cbac1f1e027b4432e1df4c10f6221e4c25dc430e810bd35ed94141263f917d *apps/web/src/lib/kds-api.ts
 c74aa3b350b098c902f37b8a7a6898b85503059754531a3f0b4f08be4725de04 *apps/web/src/lib/operating-settings.ts
 c3901cdc23a172d203ca705163c63083280c568a4014be4450e66cc3820ced5c *apps/web/src/lib/order-confirmation.ts
 f5f241bae21080ca3538aed8336f9a0fa152344a0737f2c0a9ea674aa62b5195 *apps/web/src/lib/order-payment.ts
 151592f45cbe417427688a3c35418556bd173e2459ca8ef476534d5be621a6db *apps/web/src/lib/order-refund.ts
-198dfc026917fc5dc0b180fb82aada73fe0c1582c43b75e956c5ceb13a71a634 *apps/web/src/lib/orders-api.ts
+93746b121929c636a9f3c61e89bff1743961a7413b2c69e905ac2b394e8a60ab *apps/web/src/lib/orders-api.ts
 4aa47dcd703426feb7c9f6da6d50717ce4ac1c68ea1b1bcd16f0fff25cfd2b86 *apps/web/src/lib/pos-cart.ts
 75dc247a29ff62c47a6c6d51e3b0e39ed0c3a5c7a28505333e553ae556d5b90f *apps/web/src/lib/pos-order.ts
 a586b76de797e7672c889a0e745876cefe8636b798b529bbeab898e245c6fcd9 *apps/web/src/lib/refund-overview.ts
@@ -193,13 +202,13 @@ b6f5bb1c5d7e3811de03afcce274269d003126060b72290cee25a11c6e99049d *apps/web/src/m
 2535ce36e8451432ed65f5e65b1868baa32be818a7703042d366adfe4b61e41e *docs/adr/ADR-019-cash-ledger-postings-and-fx.md
 48a833c80649fd2ed30fb6b96f400aabd3e27556e72724775a7619c9739c8ea2 *docs/adr/ADR-020-dining-tables-and-reservations.md
 ddb785e61c43250690f3fb2f23b1ccc7724418c433eede57a6bc65c7a6ca533d *docs/adr/ADR-021-kitchen-display-system.md
-c6d1bedefca14fde64b7032d93aead9fbe4cd1869f4b0e2fc44646b36cae30b8 *docs/adr/ADR-022-inventory-administration-and-ledger.md
-c6f1e2fe9d751aa8f31ddb5cd3d953acfe694dff13e333577b9c85eeba2487b8 *docs/adr/REGISTER.md
-0c83c4e829dfb4c7e3b80031af77ac8ed761b2a7156eaa403b6cca96b50f0aaa *docs/api/orders-v1.openapi.yaml
+d495dd0c11bb5fedf10c53b442e83d1ab15ab3f2b875c6b01f4f3e126662de96 *docs/adr/ADR-022-inventory-administration-and-ledger.md
+637d57e31b36563a756f1fe3faea3ab2260c6e0b18a82634b355208b5b21815f *docs/adr/REGISTER.md
+a29c2985ae0c8517ddd90a01d5623c1d2f5a4734101b6f2a320ced5eab6d18b9 *docs/api/orders-v1.openapi.yaml
 1b4b8a6bb48f190d496ef4da02390aec81dd4ea9807c964fca5674456f4c85f4 *docs/progress/AUDIT_v1.0.md
 6cab79cfc222609b6d75afbbbef6f3d3218f3b5810f848d7f43acb6ca71541c3 *docs/progress/DOCUMENTATION_v1.1_SHA256SUMS.historical.txt
 b9c4e272e528e0bc5da85539110205b33ed2f448ce5f2978e4f37429f9a424ca *docs/progress/SHA256SUMS.previous.txt
-77bc3ccd2fadc541941c03ed3fbb324dfa59973cbbdc2c2f6b09395a91a2b5d4 *docs/progress/STATUS.md
+64696b0a867e30369cd954d38165846934ee9548788152043a2c56f514fca7d7 *docs/progress/STATUS.md
 70aedd06eec444fad74ac3632f17f35032b5f766af0327bb852d7e3154e34399 *docs/progress/TAVORA_PHASE_01_CHANGELOG.md
 2f757d87b13da2bd3b289b45b419ea1683572e270963f56b9e9ff11056243592 *docs/progress/TAVORA_PHASE_01_FINAL_AUDIT.md
 e4ea57a75542c12dc56f9bf70cbd03547e93ddd03c935ea7dcb6276c01212c67 *docs/progress/TAVORA_PHASE_01_RISK_REGISTER.md
@@ -259,6 +268,7 @@ e8b3952cc3249c5c79bceeaa41d9aeb44dc11ecfc8d7fe27db559de451baeeba *docs/progress/
 7024dfb418447b6f961ba4541ad226922d646344cc07480bccfa74fa28cbcd18 *docs/progress/phase-07-refunds.md
 6479913141bf3d1145efc97629f362f81e0411edea01488dd9fdabcd72910816 *docs/progress/phase-08-dining.md
 c8c5666c2dac3600c161b69cf8fceea7c93c4586d56a145e48f00e79c5d079ad *docs/progress/phase-09-kds.md
+7c477405bb5ed78956f106f6fd1d786e5dd8e1eaf2582df30f306a69ec297cf0 *docs/progress/phase-10-adjustments.md
 b28a6f2fe7329b468d27be1b57933998df7d7d9c25725f9c658962425c49c718 *docs/progress/phase-10-inventory.md
 3959195b642b2f090c98424a65aa95b7089e6c9ebf3ada84c23f07439c394f02 *docs/progress/phase-10-ledger.md
 79970d2437b2eb31769dce97d18ace009379359b323e7a9ca192903780af0a0c *docs/progress/phase-10-valuation.md
@@ -306,7 +316,7 @@ c77f8dc51abde6c269519470fc1e610778e501975c06efdd39a7efeaecd9fb7d *pnpm-lock.yaml
 9ae8869418a6b85b9955d75dace2fff597f054d1f4e9ddb3e3e7e91130ed6b15 *pnpm-workspace.yaml
 71396389f4671578e6c0539bb66f71f2a4b9b2972d67956d84fc18afbff36477 *scripts/check-local.sh
 8dc9eb5c16adba87817d87215594b89c6f6c185fa9f76012cb51d50a293b239b *scripts/check-phase02-restore.sh
-ea4ff66b55b8c4a713c3bfa304f8d265172aa84ae5d0f256d699efbaf2ce00f7 *scripts/check-phase02-supabase.sh
+3e5453efc5787012607e9b509172a08317fb012e404939ed99f91776aee599f7 *scripts/check-phase02-supabase.sh
 6b98c0871828a67ed95dab05740e4010dd3c0c9324410f793224b5044f95b198 *scripts/check-phase03-audit.sh
 1bdb9a3a8a36faaaff909299cb2bbc81fc62773e3c3cdd5622f81051ae20b1a6 *scripts/check-phase03-permissions.sh
 fd4f78e7ef9666e7bf809581830c5ef19f273580322ce57438b56fa4221cf90b *scripts/check-phase07-cash-race.sh
@@ -315,6 +325,7 @@ fd4f78e7ef9666e7bf809581830c5ef19f273580322ce57438b56fa4221cf90b *scripts/check-
 16457b0fae5de944e2979c0d8f76628f41dd19c82cb24f3468a302666055d7a9 *scripts/check-phase07-refund-race.sh
 ef78a95ca1e0ba988ea9c2fd9750c8c02add7e9da9ddb507fb07971305bca040 *scripts/check-phase08-dining-race.sh
 8392334fe388bd3b6b90224cd72194297d43a56ca3d582217c8328549f8e6bfa *scripts/check-phase09-kitchen-race.sh
+688f414dfeb0a8cb89998b5a55303c3607b73c5d81a579df249a3752e579e457 *scripts/check-phase10-adjustments-race.sh
 0f4ae8bba613d746ece8706845bc37bf022c1bcc566833f4d14bddc29325ba6f *scripts/check-phase10-ledger-race.sh
 4669390786a139b424c810eb92db893a0be82ce334e3e320b32ab02b41b566b6 *scripts/check-phase10-valuation-race.sh
 5aed537867b7326255fa1ec1176588e0930f394e6236a490009e2cc8eeb75bc1 *scripts/start-standalone.mjs
@@ -362,6 +373,7 @@ a0c2cd370e5baa32d2542758a0c5f518d4a753c95bc3046f11f0adb9067854c3 *supabase/migra
 b2a431bb8e516c9598ce8f99b3b9c77e0eb6d7e708cd8165fa3c67a81cbd6150 *supabase/migrations/20261209190000_inventory_administration.sql
 42447098af26cd0d53d4540422497a5a55fb164ece3d0d1c3ff02758d5b45107 *supabase/migrations/20261210100000_inventory_ledger.sql
 c36241dfdef76e1e278381bfebf8d43bef291c2b71312ee473c22a3bb2e230f8 *supabase/migrations/20261210120000_inventory_valuation.sql
+e845a0d11f93a2dbeafed134b67c182bb66366cf3249f153ff5d93f9b4138b3c *supabase/migrations/20261210140000_inventory_adjustments.sql
 0ea9b95aa6c6379550ba306dac2479bb59d251211464727e8623fae6ed41dbcb *supabase/migrations/README.md
 c3e72c9a1c265438c608c1a690b92bf64f15a9b5b42fe883cc2a0fe4bdc2153c *tests/e2e/accessibility.spec.ts
 1a9127f73d4d465db3d464d063dcaddf680563424416224db6feb746de0a1b08 *tests/e2e/auth.spec.ts
@@ -407,6 +419,7 @@ c9431fc2d2a3d5c74d7c46a3f0bf0653d7d989aefcceeaa2aa9f4a9f8847ceef *tests/security
 0dea398def2eaab7c25824bbf8ad7bc6b2181213e08fe10862c121d877db40e7 *tests/security/phase07-refund-race-fixture.sql
 af2f231f8c2f06f39e689bb46fbd247b16aecec848a52b8c717e6a41d8379fc4 *tests/security/phase08-dining.sql
 30302818f2de99d3593cb1ccce36a9827a8361e22449f076bf64c7a48fb80924 *tests/security/phase09-kitchen.sql
+2a29b1818c94e17ad4c385d1d660745570c05b87dc885c25c2f196a1b7b3761e *tests/security/phase10-adjustments.sql
 e3af41cfaf29c90792b0ddb5019eb3fb9641a9c57b6daf6e9bc7e3fc40e552b9 *tests/security/phase10-inventory.sql
 cfa94d88764d063ab34ef59c07675de9d64950c6afbdf62d44ed42e173517f1f *tests/security/phase10-ledger.sql
 b138115c645862e43a08ed58095526088aabd65eba272b788d35ec5c7427d0ac *tests/security/phase10-valuation.sql
@@ -420,7 +433,7 @@ b0891018e308b87766d2ac3a54393f53f0d2dbd0fa5ff60c86f69ca508609e06 *tests/unit/cas
 ae29178d23c2ad4a7244501cd2c2880f215564948a2dd8e975dcc522334b3314 *tests/unit/domain.test.ts
 ff56b2f546d8d6cad4a38bc2f25e8257258d9289fd146ad2412e94534a055b0f *tests/unit/exchange-rate.test.ts
 8bc0b7550cbd5b407c5dc4e5a5c435eecd757f9f631c13c403f8ac3e450003b7 *tests/unit/foundation-web.test.ts
-a581b11c86513db1898b108124a60d4b66353f02413ff1f86234d55afde5b520 *tests/unit/inventory-api.test.ts
+c6b394fd8605005d2e25e9c50932239d688c02638cb08a88af2b895864be4b29 *tests/unit/inventory-api.test.ts
 14bf4933bfe5a8d930363b8df8fe140b87bbdd2ddb87149026488ec34ab17888 *tests/unit/kds-api.test.ts
 4a6e36e7ffcf00e19ec32eaaa9ec646afd5524851e4b16fef9e448b66913e14c *tests/unit/order-refund.test.ts
 5a1f6f2ec1777d2f0e7a7bb66bdc0b0773627e39d5e0f3e5eaeaf903c8296c3b *tests/unit/quote.test.ts

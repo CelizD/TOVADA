@@ -2717,6 +2717,386 @@ paths:
         '415': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
         '503': {$ref: '#/components/responses/Error'}
+  /inventory/policy:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    get:
+      operationId: getStockPolicy
+      summary: Consultar la política de inventario
+      description: "Requiere stock.read, warehouses.manage, stock.adjust o stock.approve. Sin política guardada devuelve los valores por defecto con versión 0."
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/StockPolicy'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+    post:
+      operationId: setStockPolicy
+      summary: Fijar la política de inventario
+      description: "Requiere stock.manage y versión (0 si aún no existe). El umbral de aprobación automática es un valor en dinero; con cero todo ajuste espera a otra persona. Los días de alerta de caducidad van de 1 a 90."
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StockPolicyInput'}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/StockPolicy'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /inventory/adjustments:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    get:
+      operationId: listStockAdjustments
+      summary: Consultar ajustes y mermas
+      description: "Requiere stock.read, stock.adjust o stock.approve. Más recientes primero; cursor por seq. El valor estimado solo existe cuando hay costo promedio conocido."
+      parameters:
+        - {name: status, in: query, schema: {type: string, enum: [pending, applied, rejected]}}
+        - {name: count, in: query, schema: {$ref: '#/components/schemas/Id'}}
+        - {name: after, in: query, description: Cursor 'next' de la página anterior., schema: {type: integer, minimum: 1}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 50}}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/StockAdjustmentList'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+    post:
+      operationId: requestStockAdjustment
+      summary: Solicitar un ajuste o una merma
+      description: "Requiere stock.adjust. Un ajuste lleva signo; una merma lleva cantidad positiva y causa. Queda pendiente salvo que su valor conocido no supere un umbral positivo de la empresa; entonces se aplica de inmediato y queda marcado como automático. Si no hay costo conocido siempre espera a otra persona."
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StockAdjustmentRequest'}
+      responses:
+        '201':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/StockAdjustmentResult'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /inventory/adjustments/{id}/decision:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+    post:
+      operationId: decideStockAdjustment
+      summary: Aprobar o rechazar un ajuste o una merma
+      description: "Requiere stock.approve y versión. Quien solicitó no puede decidir (403). Al aprobar se registra el movimiento; si el saldo ya no alcanza o el conteo quedó viejo responde 409 y la solicitud sigue pendiente. Rechazar exige motivo."
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StockAdjustmentDecision'}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/StockAdjustmentResult'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /inventory/counts:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      operationId: openStockCount
+      summary: Abrir un conteo físico
+      description: "Requiere stock.adjust. Toma la cantidad esperada de cada saldo del almacén; solo puede haber un conteo abierto por almacén."
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StockCountOpen'}
+      responses:
+        '201':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/StockCountResult'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /inventory/counts/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+    get:
+      operationId: getStockCount
+      summary: Consultar un conteo
+      description: "Requiere stock.read, stock.adjust, stock.approve o warehouses.manage."
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/StockCount'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /inventory/counts/{id}/lines:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+    post:
+      operationId: recordStockCountLine
+      summary: Registrar la cantidad contada de un saldo
+      description: "Requiere stock.adjust. Solo en un conteo abierto; puede repetirse para corregir."
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StockCountLineInput'}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/StockCountLineResult'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /inventory/counts/{id}/close:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+    post:
+      operationId: closeStockCount
+      summary: Cerrar un conteo
+      description: "Requiere stock.adjust. Cada diferencia contada se convierte en una solicitud de ajuste; las líneas sin contar no se tocan. Si un saldo se movió después de abrir el conteo responde 409."
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/EmptyBody'}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/StockCountResult'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /inventory/expiry-alerts:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    get:
+      operationId: listStockExpiryAlerts
+      summary: Consultar alertas de caducidad
+      description: "Requiere stock.read, stock.adjust o warehouses.manage. Lotes con existencias vencidos o que vencen dentro de la ventana de la empresa; el disponible de un lote vencido es cero."
+      parameters:
+        - {name: warehouse, in: query, schema: {$ref: '#/components/schemas/Id'}}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/StockExpiryAlerts'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /inventory/reconciliation:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    get:
+      operationId: reconcileInventory
+      summary: Conciliar inventario
+      description: "Requiere stock.read o warehouses.manage. Reúne la comparación de saldos con el libro y de la valoración con los saldos, y cuenta las solicitudes pendientes; no corrige nada."
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/StockReconciliation'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
 components:
   securitySchemes:
     session:
@@ -3644,13 +4024,13 @@ components:
               itemId: {$ref: '#/components/schemas/Id'}
               sku: {type: string}
               lotCode: {type: [string, 'null']}
-              kind: {type: string, enum: [opening, receipt, issue, consumption]}
+              kind: {type: string, enum: [opening, receipt, issue, consumption, adjustment, waste]}
               qtyDelta: {$ref: '#/components/schemas/SignedStockQuantity'}
               balanceAfter: {$ref: '#/components/schemas/StockQuantity'}
               costKnown: {type: boolean}
               unitCost: {oneOf: [{$ref: '#/components/schemas/StockQuantity'}, {type: 'null'}], description: Nulo cuando el costo es desconocido; nunca se muestra como cero.}
               costTotal: {oneOf: [{type: string, pattern: '^[0-9]+(\.[0-9]{1,8})?$'}, {type: 'null'}], description: Valor movido; nulo si no se registró.}
-              sourceType: {type: string, enum: [opening, manual, order_line]}
+              sourceType: {type: string, enum: [opening, manual, order_line, adjustment]}
               sourceId: {oneOf: [{$ref: '#/components/schemas/Id'}, {type: 'null'}]}
               reason: {type: [string, 'null']}
               createdAt: {type: string, format: date-time}
@@ -3741,6 +4121,165 @@ components:
               itemId: {$ref: '#/components/schemas/Id'}
               valuationQty: {$ref: '#/components/schemas/StockQuantity'}
               balanceQty: {$ref: '#/components/schemas/StockQuantity'}
+    EmptyBody:
+      type: object
+      additionalProperties: false
+    StockPolicy:
+      type: object
+      required: [autoApproveValue, expiryAlertDays, version]
+      properties:
+        autoApproveValue: {type: string, pattern: '^(0|[1-9][0-9]{0,17})(\.[0-9]{1,2})?$'}
+        expiryAlertDays: {type: integer, minimum: 1, maximum: 90}
+        version: {type: integer, minimum: 0}
+    StockPolicyInput:
+      type: object
+      additionalProperties: false
+      required: [autoApproveValue, expiryAlertDays, expectedVersion]
+      properties:
+        autoApproveValue: {type: string, pattern: '^(0|[1-9][0-9]{0,17})(\.[0-9]{1,2})?$', description: Valor en dinero con hasta 2 decimales; 0 desactiva la aprobación automática.}
+        expiryAlertDays: {type: integer, minimum: 1, maximum: 90}
+        expectedVersion: {type: integer, minimum: 0}
+    StockAdjustmentRequest:
+      type: object
+      additionalProperties: false
+      required: [balanceId, kind, qty, reason]
+      properties:
+        balanceId: {$ref: '#/components/schemas/Id'}
+        kind: {type: string, enum: [adjustment, waste]}
+        qty: {type: string, pattern: '^-?(0|[1-9][0-9]{0,13})(\.[0-9]{1,6})?$', description: Con signo para un ajuste; positiva para una merma.}
+        wasteReason: {type: [string, 'null'], enum: [expired, damaged, spoiled, preparation_error, lost, other, null], description: Obligatoria en una merma y vacía en un ajuste.}
+        reason: {type: string, minLength: 3, maxLength: 200}
+    StockAdjustmentDecision:
+      type: object
+      additionalProperties: false
+      required: [decision, expectedVersion]
+      properties:
+        decision: {type: string, enum: [approve, reject]}
+        expectedVersion: {type: integer, minimum: 1}
+        reason: {type: [string, 'null'], minLength: 3, maxLength: 200, description: Obligatorio al rechazar.}
+    StockAdjustmentResult:
+      type: object
+      required: [adjustmentId, status, version]
+      properties:
+        adjustmentId: {$ref: '#/components/schemas/Id'}
+        status: {type: string, enum: [pending, applied, rejected]}
+        autoApplied: {type: boolean}
+        movementId: {oneOf: [{$ref: '#/components/schemas/Id'}, {type: 'null'}]}
+        version: {type: integer, minimum: 1}
+    StockAdjustmentList:
+      type: object
+      required: [adjustments, next]
+      properties:
+        adjustments:
+          type: array
+          items:
+            type: object
+            required: [seq, id, balanceId, sku, kind, qtyDelta, reason, status, autoApplied, requestedBy, requestedAt, version]
+            properties:
+              seq: {type: integer, minimum: 1}
+              id: {$ref: '#/components/schemas/Id'}
+              balanceId: {$ref: '#/components/schemas/Id'}
+              sku: {type: string}
+              lotCode: {type: [string, 'null']}
+              kind: {type: string, enum: [adjustment, waste]}
+              qtyDelta: {$ref: '#/components/schemas/SignedStockQuantity'}
+              wasteReason: {type: [string, 'null']}
+              reason: {type: string}
+              countId: {oneOf: [{$ref: '#/components/schemas/Id'}, {type: 'null'}]}
+              status: {type: string, enum: [pending, applied, rejected]}
+              autoApplied: {type: boolean}
+              requestedBy: {$ref: '#/components/schemas/Id'}
+              requestedAt: {type: string, format: date-time}
+              decidedBy: {oneOf: [{$ref: '#/components/schemas/Id'}, {type: 'null'}]}
+              decidedAt: {type: [string, 'null'], format: date-time}
+              decisionReason: {type: [string, 'null']}
+              estimatedValue: {type: [string, 'null'], description: Nulo cuando no hay costo promedio conocido.}
+              movementId: {oneOf: [{$ref: '#/components/schemas/Id'}, {type: 'null'}]}
+              version: {type: integer, minimum: 1}
+        next: {type: [integer, 'null'], minimum: 1}
+    StockCountOpen:
+      type: object
+      additionalProperties: false
+      required: [warehouseId]
+      properties:
+        warehouseId: {$ref: '#/components/schemas/Id'}
+    StockCountResult:
+      type: object
+      required: [countId, status]
+      properties:
+        countId: {$ref: '#/components/schemas/Id'}
+        status: {type: string, enum: [open, closed]}
+        version: {type: integer, minimum: 1}
+        lines: {type: integer, minimum: 0}
+        countedLines: {type: integer, minimum: 0}
+        adjustments: {type: integer, minimum: 0}
+        autoApplied: {type: integer, minimum: 0}
+        pending: {type: integer, minimum: 0}
+    StockCountLineInput:
+      type: object
+      additionalProperties: false
+      required: [balanceId, countedQty]
+      properties:
+        balanceId: {$ref: '#/components/schemas/Id'}
+        countedQty: {type: string, pattern: '^(0|[1-9][0-9]{0,13})(\.[0-9]{1,6})?$'}
+    StockCountLineResult:
+      type: object
+      required: [countId, balanceId, countedQty]
+      properties:
+        countId: {$ref: '#/components/schemas/Id'}
+        balanceId: {$ref: '#/components/schemas/Id'}
+        countedQty: {$ref: '#/components/schemas/StockQuantity'}
+    StockCount:
+      type: object
+      required: [countId, warehouseId, status, version, openedAt, closedAt, lines]
+      properties:
+        countId: {$ref: '#/components/schemas/Id'}
+        warehouseId: {$ref: '#/components/schemas/Id'}
+        status: {type: string, enum: [open, closed]}
+        version: {type: integer, minimum: 1}
+        openedAt: {type: string, format: date-time}
+        closedAt: {type: [string, 'null'], format: date-time}
+        lines:
+          type: array
+          items:
+            type: object
+            required: [balanceId, sku, expectedQty]
+            properties:
+              balanceId: {$ref: '#/components/schemas/Id'}
+              sku: {type: string}
+              lotCode: {type: [string, 'null']}
+              expectedQty: {$ref: '#/components/schemas/StockQuantity'}
+              countedQty: {oneOf: [{$ref: '#/components/schemas/StockQuantity'}, {type: 'null'}]}
+    StockExpiryAlerts:
+      type: object
+      required: [alertDays, alerts]
+      properties:
+        alertDays: {type: integer, minimum: 1, maximum: 90}
+        alerts:
+          type: array
+          items:
+            type: object
+            required: [balanceId, warehouseId, itemId, sku, lotCode, lotStatus, expiryDate, daysLeft, qty, available, level]
+            properties:
+              balanceId: {$ref: '#/components/schemas/Id'}
+              warehouseId: {$ref: '#/components/schemas/Id'}
+              itemId: {$ref: '#/components/schemas/Id'}
+              sku: {type: string}
+              lotCode: {type: string}
+              lotStatus: {type: string, enum: [active, quarantined, recalled]}
+              expiryDate: {type: string, format: date}
+              daysLeft: {type: integer, description: Negativo cuando ya venció.}
+              qty: {$ref: '#/components/schemas/StockQuantity'}
+              available: {$ref: '#/components/schemas/StockQuantity'}
+              level: {type: string, enum: [expired, expiring]}
+    StockReconciliation:
+      type: object
+      required: [ledger, valuation, pendingAdjustments, consistent]
+      properties:
+        ledger: {$ref: '#/components/schemas/StockLedgerCheck'}
+        valuation: {$ref: '#/components/schemas/StockValuationCheck'}
+        pendingAdjustments: {type: integer, minimum: 0}
+        consistent: {type: boolean}
   responses:
     Mutation:
       description: Referencia del pedido, estado y versión de la operación.
