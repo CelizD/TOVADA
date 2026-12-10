@@ -1,6 +1,10 @@
 -- RD-10.03 / ADR-022 decision 7: weighted-average valuation per item and warehouse, with the ledger as its source,
 -- and a FEFO issue by item. Costs are recorded, never invented: stock whose cost is unknown stays unvalued.
 
+-- postgres is not a superuser on the managed platform: it replaces the functions owned by the writer role (post_movement,
+-- consume_reservations, list_stock_movements) only as a member of that role, until the end of this migration.
+GRANT tavora_inventory_writer TO postgres;
+
 ALTER TABLE inventory.stock_movements
   ADD COLUMN cost_total numeric(28,8) CHECK (cost_total IS NULL OR cost_total>=0);
 COMMENT ON COLUMN inventory.stock_movements.cost_total IS
@@ -368,7 +372,6 @@ END;
 $$;
 
 -- ---------------------------------------------------------------- ownership, grants and API wrappers
-GRANT tavora_inventory_writer TO postgres;
 GRANT CREATE ON SCHEMA inventory TO tavora_inventory_writer;
 ALTER FUNCTION inventory.apply_valuation(uuid,uuid,uuid,uuid,numeric,numeric,boolean) OWNER TO tavora_inventory_writer;
 ALTER FUNCTION inventory.issue_stock_fefo(uuid,uuid,uuid,uuid,text,text,uuid) OWNER TO tavora_inventory_writer;
