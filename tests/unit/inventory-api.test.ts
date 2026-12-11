@@ -10,6 +10,8 @@ import {
   inventoryLedgerCheck,
   inventoryPolicy,
   inventoryRecipes,
+  inventoryProductionOrder,
+  inventoryProductionOrders,
   inventoryRecipeCost,
   inventoryRecipeVersion,
   inventoryReconciliation,
@@ -115,6 +117,12 @@ const valid: Record<InventoryCommand, unknown> = {
   newRecipeRevision: {},
   publishRecipe: { expectedVersion: 2 },
   discardRecipeDraft: { expectedVersion: 1 },
+  produce: {
+    versionId: id,
+    sourceWarehouseId: other,
+    outputBalanceId: id,
+    batches: '2',
+  },
   issueStockFefo: {
     warehouseId: id,
     itemId: other,
@@ -772,4 +780,133 @@ test('recipe cost keeps unknown costs null, never zero', () => {
       lines: [{ ...cost.lines[0], source: 'guess' }],
     }).success,
   ).toBe(false);
+});
+
+test('production is a stock.move command with exact quantities', () => {
+  const produce = inventoryCommands.produce;
+  expect(produce.permission).toBe('stock.move');
+  const base = {
+    versionId: id,
+    sourceWarehouseId: other,
+    outputBalanceId: id,
+    batches: '2',
+  };
+  expect(produce.body.safeParse(base).success).toBe(true);
+  expect(produce.body.safeParse({ ...base, actualQty: '19' }).success).toBe(
+    true,
+  );
+  for (const bad of ['0', '-1', '1e2', '1.1234567', '', 2])
+    expect(produce.body.safeParse({ ...base, batches: bad }).success).toBe(
+      false,
+    );
+  expect(produce.body.safeParse({ ...base, actualQty: '0' }).success).toBe(
+    false,
+  );
+  expect(produce.body.safeParse({ ...base, extra: 1 }).success).toBe(false);
+  expect(produce.build(null, { ...base, actualQty: '19' }, key)).toEqual({
+    rpc: 'produce',
+    args: {
+      p_version_id: id,
+      p_source_warehouse_id: other,
+      p_output_balance_id: id,
+      p_batches: '2',
+      p_actual_qty: '19',
+      p_operation_id: key,
+    },
+  });
+  expect(produce.build(null, base, key).args.p_actual_qty).toBeNull();
+});
+
+test('costs keep 8 decimals and unknown costs stay null', () => {
+  const order = {
+    orderId: id,
+    versionId: other,
+    recipeName: 'Masa base',
+    revision: 1,
+    outputItemId: id,
+    outputSku: 'MAS-001',
+    outputName: 'Masa',
+    sourceWarehouseId: other,
+    outputBalanceId: id,
+    batches: '2',
+    plannedQty: '20',
+    actualQty: '19',
+    costComplete: true,
+    totalCost: '36.25',
+    unitCost: '1.90789474',
+    status: 'completed',
+    createdAt: '2026-12-11T00:00:00Z',
+    lines: [
+      {
+        itemId: id,
+        sku: 'HAR-001',
+        name: 'Harina',
+        qty: '0.25',
+        costKnown: true,
+        costTotal: '6.25',
+      },
+      {
+        itemId: other,
+        sku: 'LEC-001',
+        name: 'Leche',
+        qty: '1',
+        costKnown: false,
+        costTotal: null,
+      },
+    ],
+  };
+  expect(inventoryProductionOrder.safeParse(order).success).toBe(true);
+  expect(
+    inventoryProductionOrder.safeParse({
+      ...order,
+      costComplete: false,
+      totalCost: null,
+      unitCost: null,
+    }).success,
+  ).toBe(true);
+  expect(
+    inventoryProductionOrder.safeParse({ ...order, unitCost: 1.9 }).success,
+  ).toBe(false);
+  expect(
+    inventoryProductionOrder.safeParse({ ...order, unitCost: '1.123456789' })
+      .success,
+  ).toBe(false);
+  expect(
+    inventoryProductionOrders.safeParse({
+      orders: [
+        {
+          orderId: id,
+          versionId: other,
+          outputItemId: id,
+          outputSku: 'MAS-001',
+          outputName: 'Masa',
+          batches: '2',
+          actualQty: '19',
+          costComplete: true,
+          totalCost: '36.25',
+          unitCost: '1.90789474',
+          createdAt: '2026-12-11T00:00:00Z',
+        },
+      ],
+      next: { createdAt: '2026-12-11T00:00:00Z', id },
+    }).success,
+  ).toBe(true);
+  // The valuation and the recipe cost accept the same precision (a 6-decimal limit would break real averages).
+  expect(
+    inventoryValuation.safeParse({
+      valuations: [
+        {
+          warehouseId: id,
+          itemId: other,
+          sku: 'HAR-001',
+          qty: '3',
+          costedQty: '3',
+          unknownCostQty: '0',
+          value: '20.00000001',
+          averageCost: '6.66666667',
+        },
+      ],
+      next: null,
+    }).success,
+  ).toBe(true);
 });
