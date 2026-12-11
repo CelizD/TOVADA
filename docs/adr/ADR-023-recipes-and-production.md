@@ -24,7 +24,7 @@ La fase 06 dejó recetas directas (una variante, una versión publicada, compone
 - **Modo por línea:** *almacenada* (se produce antes y se consume el artículo terminado de la subreceta; requiere que esa receta tenga artículo de salida) o *virtual* (se expande a sus componentes). Una línea es de un solo modo (BRD-021). La integración con el consumo del POS/KDS y la no duplicación llegan en el corte 3.
 - **Un borrador por receta** (índice único parcial). Una receta publicada nunca se edita: se crea una revisión nueva que copia la última publicada, incluidos los ajustes por modificador.
 - **Unidades:** cada línea debe ser de la misma dimensión que el artículo (o que el artículo terminado / rendimiento de la subreceta). Se conserva la unidad capturada; la conversión a la unidad base se hace al consumir o costear.
-- **Pérdida técnica por ingrediente** (rendimiento del ingrediente, FE-023) queda para el corte 2, junto con el costo; el corte 1 no la aplica para no duplicarla.
+- **Pérdida técnica por ingrediente** (rendimiento del ingrediente, FE-023): el corte 2 la guarda por línea (`ingredient_yield`, mayor que 0 y hasta 1, por omisión 1). La cantidad de la receta es la **neta**; la bruta es neta / rendimiento y se aplica **una sola vez**, en el costo. El POS y el KDS siguen descontando la cantidad de la línea sin rendimiento hasta el corte 3: inconsistencia conocida y documentada, no se oculta.
 - **Sin eventos en el outbox** en este corte; la auditoría sí se registra. Los eventos de receta se evaluarán con producción.
 
 ## Alternativas
@@ -39,3 +39,10 @@ Recetas versionadas e inmutables con subrecetas seguras. El POS y el KDS no usan
 - Un cambio de una subreceta exige republicar las recetas que la usan (explícito, no automático).
 - Los ciclos entre versiones de la misma receta se rechazan aunque no serían infinitos.
 - No hay interfaz de recetas todavía.
+
+## Corte 2 (RD-11.02): costo teórico
+- Solo lectura: `GET /api/v1/inventory/recipes/versions/{id}/cost` (borrador o publicada). Requiere un permiso de recetas y lectura de existencias (`stock.read` o `warehouses.manage`, como las lecturas de valoración).
+- Costo unitario = valor / cantidad con costo, sumado sobre los saldos valorados de la sucursal. Un costo desconocido **no es cero**: la línea queda sin costo, `complete=false` y `costPerYield=null`.
+- Subreceta `stored`: usa el costo del artículo producido si existe en inventario; si no, el costo teórico de la receta proporcional (`source: recipe`). `virtual`: siempre el costo de la receta proporcional al rendimiento.
+- Solo insumos y empaques (decisión 2; mano de obra e indirectos pendientes, FE-024). Es el costo **actual**, no una foto histórica: las fotos llegarán con el consumo (corte 3).
+- Sin asientos contables (fase 13).
