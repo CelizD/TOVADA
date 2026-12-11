@@ -122,10 +122,12 @@ const recipeResult = z.looseObject({
   status: z.enum(['draft', 'published', 'discarded']),
 });
 const unitCode = z.enum(['g', 'kg', 'ml', 'l', 'EA']);
+const ingredientYield = positiveDecimal.refine((value) => Number(value) <= 1);
 const recipeLine = z.strictObject({
   itemId: uuid,
   qty: positiveDecimal,
   unit: unitCode,
+  yield: ingredientYield.optional(),
 });
 const recipeSubrecipe = z.strictObject({
   versionId: uuid,
@@ -954,6 +956,44 @@ export const inventoryRecipes = z.object({
   ),
   next: z.object({ name: z.string(), id: uuid }).nullable(),
 });
+const costLine = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('item'),
+    itemId: uuid,
+    sku: z.string(),
+    name: z.string(),
+    qty: decimal,
+    yield: decimal,
+    grossQty: decimal,
+    unit: z.string(),
+    unitCost: decimal.nullable(),
+    cost: decimal.nullable(),
+    source: z.enum(['inventory', 'unknown']),
+  }),
+  z.object({
+    kind: z.literal('subrecipe'),
+    versionId: uuid,
+    name: z.string(),
+    revision: z.number().int().positive(),
+    mode: z.enum(['stored', 'virtual']),
+    qty: decimal,
+    unit: z.string(),
+    cost: decimal.nullable(),
+    source: z.enum(['inventory', 'recipe', 'unknown']),
+  }),
+]);
+export const inventoryRecipeCost = z.object({
+  versionId: uuid,
+  recipeId: uuid,
+  name: z.string(),
+  status: z.enum(['draft', 'published']),
+  yieldQty: decimal,
+  yieldUnit: z.string().nullable(),
+  total: decimal,
+  complete: z.boolean(),
+  costPerYield: decimal.nullable(),
+  lines: z.array(costLine),
+});
 export const inventoryRecipeVersion = z.object({
   versionId: uuid,
   recipeId: uuid,
@@ -980,6 +1020,7 @@ export const inventoryRecipeVersion = z.object({
       sku: z.string(),
       name: z.string(),
       qty: decimal,
+      yield: decimal,
       unit: z.string(),
     }),
   ),
@@ -1212,6 +1253,16 @@ export function recipeVersionRoute(request: Request, rawId: string) {
     request,
     'get_recipe_version',
     inventoryRecipeVersion,
+    () => ({}),
+    rawId,
+    'p_version_id',
+  );
+}
+export function recipeCostRoute(request: Request, rawId: string) {
+  return read(
+    request,
+    'get_recipe_cost',
+    inventoryRecipeCost,
     () => ({}),
     rawId,
     'p_version_id',

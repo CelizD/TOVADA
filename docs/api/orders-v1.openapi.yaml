@@ -3227,6 +3227,37 @@ paths:
         '415': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
         '503': {$ref: '#/components/responses/Error'}
+  /inventory/recipes/versions/{id}/cost:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+    get:
+      operationId: getRecipeCost
+      summary: Costo teórico de una versión de receta
+      description: "Requiere recipes.read, recipes.manage o recipes.publish, y lectura de existencias (stock.read o warehouses.manage). Promedio ponderado vigente de la sucursal, con cantidad bruta = neta / rendimiento. Un costo desconocido no se cuenta como cero: la línea queda sin costo, complete=false y costPerYield=null. Solo insumos y empaques; sin mano de obra ni indirectos. Es el costo actual, no una foto histórica."
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/RecipeCost'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
   /inventory/recipes/versions/{id}/publish:
     parameters:
       - $ref: '#/components/parameters/Tenant'
@@ -4482,6 +4513,10 @@ components:
               itemId: {$ref: '#/components/schemas/Id'}
               qty: {type: string, pattern: '^(0|[1-9][0-9]{0,13})(\.[0-9]{1,6})?$'}
               unit: {type: string, enum: [g, kg, ml, l, EA]}
+              yield:
+                type: string
+                pattern: '^(0|1)(\.[0-9]{1,6})?$'
+                description: "Rendimiento del ingrediente, mayor que 0 y hasta 1 (por omisión 1). La cantidad es neta; la bruta es neta / rendimiento."
         subrecipes:
           type: array
           maxItems: 30
@@ -4494,6 +4529,39 @@ components:
               qty: {type: string, pattern: '^(0|[1-9][0-9]{0,13})(\.[0-9]{1,6})?$'}
               unit: {type: string, enum: [g, kg, ml, l, EA]}
               mode: {type: string, enum: [stored, virtual]}
+    RecipeCost:
+      type: object
+      required: [versionId, recipeId, name, status, yieldQty, yieldUnit, total, complete, costPerYield, lines]
+      properties:
+        versionId: {$ref: '#/components/schemas/Id'}
+        recipeId: {$ref: '#/components/schemas/Id'}
+        name: {type: string}
+        status: {type: string, enum: [draft, published]}
+        yieldQty: {type: string}
+        yieldUnit: {type: [string, 'null']}
+        total: {type: string, description: "Suma de las líneas con costo conocido."}
+        complete: {type: boolean}
+        costPerYield: {type: [string, 'null'], description: "total / rendimiento; nulo si hay líneas sin costo."}
+        lines:
+          type: array
+          items:
+            type: object
+            required: [kind, qty, unit, cost, source]
+            properties:
+              kind: {type: string, enum: [item, subrecipe]}
+              itemId: {$ref: '#/components/schemas/Id'}
+              versionId: {$ref: '#/components/schemas/Id'}
+              sku: {type: string}
+              name: {type: string}
+              qty: {type: string}
+              yield: {type: string}
+              grossQty: {type: string}
+              unit: {type: string}
+              unitCost: {type: [string, 'null']}
+              revision: {type: integer}
+              mode: {type: string, enum: [stored, virtual]}
+              cost: {type: [string, 'null']}
+              source: {type: string, enum: [inventory, recipe, unknown]}
     RecipeResult:
       type: object
       required: [versionId, status]
@@ -4573,12 +4641,13 @@ components:
           type: array
           items:
             type: object
-            required: [itemId, sku, name, qty, unit]
+            required: [itemId, sku, name, qty, yield, unit]
             properties:
               itemId: {$ref: '#/components/schemas/Id'}
               sku: {type: string}
               name: {type: string}
               qty: {$ref: '#/components/schemas/StockQuantity'}
+              yield: {type: string}
               unit: {type: string}
         subrecipes:
           type: array

@@ -10,6 +10,7 @@ import {
   inventoryLedgerCheck,
   inventoryPolicy,
   inventoryRecipes,
+  inventoryRecipeCost,
   inventoryRecipeVersion,
   inventoryReconciliation,
   inventoryValuation,
@@ -637,7 +638,7 @@ test('recipe commands translate to the matching database function', () => {
   ).toBe('publish_recipe');
 });
 
-test('recipe reads keep exact decimals and expose no cost', () => {
+test('recipe reads keep exact decimals', () => {
   expect(
     inventoryRecipes.safeParse({
       recipes: [
@@ -672,7 +673,14 @@ test('recipe reads keep exact decimals and expose no cost', () => {
     publishedAt: '2026-12-11T00:00:00Z',
     versions: [{ versionId: id, revision: 1, status: 'published' }],
     lines: [
-      { itemId: id, sku: 'LEC-001', name: 'Leche', qty: '0.5', unit: 'l' },
+      {
+        itemId: id,
+        sku: 'LEC-001',
+        name: 'Leche',
+        qty: '0.5',
+        yield: '1',
+        unit: 'l',
+      },
     ],
     subrecipes: [
       {
@@ -691,6 +699,77 @@ test('recipe reads keep exact decimals and expose no cost', () => {
     inventoryRecipeVersion.safeParse({
       ...version,
       lines: [{ ...version.lines[0], qty: 0.5 }],
+    }).success,
+  ).toBe(false);
+});
+
+test('ingredient yield is a decimal in (0, 1] and optional on a line', () => {
+  const draft = inventoryCommands.setRecipeDraft.body;
+  const base = valid.setRecipeDraft as { lines: Record<string, unknown>[] };
+  const withYield = (value: unknown) => ({
+    ...base,
+    lines: [{ ...base.lines[0], yield: value }],
+  });
+  for (const ok of ['1', '0.8', '0.000001'])
+    expect(draft.safeParse(withYield(ok)).success, ok).toBe(true);
+  for (const bad of ['0', '1.1', '2', '-0.5', '0.8e0', 0.8, ''])
+    expect(draft.safeParse(withYield(bad)).success, String(bad)).toBe(false);
+  expect(draft.safeParse(base).success).toBe(true);
+});
+
+test('recipe cost keeps unknown costs null, never zero', () => {
+  const cost = {
+    versionId: id,
+    recipeId: other,
+    name: 'Masa base',
+    status: 'draft',
+    yieldQty: '10',
+    yieldUnit: 'kg',
+    total: '18.125',
+    complete: true,
+    costPerYield: '1.8125',
+    lines: [
+      {
+        kind: 'item',
+        itemId: id,
+        sku: 'HAR-001',
+        name: 'Harina',
+        qty: '100',
+        yield: '0.8',
+        grossQty: '125',
+        unit: 'g',
+        unitCost: '25',
+        cost: '3.125',
+        source: 'inventory',
+      },
+      {
+        kind: 'subrecipe',
+        versionId: other,
+        name: 'Base',
+        revision: 1,
+        mode: 'virtual',
+        qty: '500',
+        unit: 'g',
+        cost: null,
+        source: 'unknown',
+      },
+    ],
+  };
+  expect(inventoryRecipeCost.safeParse(cost).success).toBe(true);
+  expect(
+    inventoryRecipeCost.safeParse({
+      ...cost,
+      complete: false,
+      costPerYield: null,
+    }).success,
+  ).toBe(true);
+  expect(
+    inventoryRecipeCost.safeParse({ ...cost, total: 18.125 }).success,
+  ).toBe(false);
+  expect(
+    inventoryRecipeCost.safeParse({
+      ...cost,
+      lines: [{ ...cost.lines[0], source: 'guess' }],
     }).success,
   ).toBe(false);
 });
