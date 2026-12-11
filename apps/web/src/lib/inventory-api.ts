@@ -706,7 +706,7 @@ export const inventoryCommands = {
         sourceWarehouseId: string;
         outputBalanceId: string;
         batches: string;
-        actualQty?: string;
+        actualQty?: string | undefined;
       },
       key,
     ) => ({

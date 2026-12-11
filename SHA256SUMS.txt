@@ -193,7 +193,7 @@ d2716ffc2e825cfa6e0eda9b22686627d1a86ef121a0fd439b92020a8c059377 *apps/web/src/l
 7827e5a2f1aa570593b4305fcb693fa9178501dfe68baa05ec93642c1d193554 *apps/web/src/lib/env.ts
 0ad722ccd7e50e3586ce4c8ea254f065b943481adf55d36a85f39abe0c966429 *apps/web/src/lib/exchange-rate-api.ts
 b1de1bb6678675a859db6d2e3ec4a933924129060f9d2f2e8de50445bcdcc5c4 *apps/web/src/lib/exchange-rate.ts
-66fc4e771cba7b2d4dfa77d9a4e8df0b3e5dfce79bd0621b6c3b4e1af8b089c7 *apps/web/src/lib/inventory-api.ts
+d8b1040850566f8cdcdd234fe41e31976dc5197b2a391914f6a36ca3542ff705 *apps/web/src/lib/inventory-api.ts
 c1cbac1f1e027b4432e1df4c10f6221e4c25dc430e810bd35ed94141263f917d *apps/web/src/lib/kds-api.ts
 c74aa3b350b098c902f37b8a7a6898b85503059754531a3f0b4f08be4725de04 *apps/web/src/lib/operating-settings.ts
 c3901cdc23a172d203ca705163c63083280c568a4014be4450e66cc3820ced5c *apps/web/src/lib/order-confirmation.ts
