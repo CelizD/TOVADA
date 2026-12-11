@@ -214,7 +214,12 @@ BEGIN
   SELECT m.id INTO actor FROM core.memberships m
   WHERE m.tenant_id=t AND m.user_id=(current_setting('test.claims_a')::jsonb->>'sub')::uuid;
   SELECT array_agg(l.id) INTO lines FROM sales.order_lines l WHERE l.tenant_id=t AND l.order_id=pg_temp.cfg('o_bread');
+  -- The KDS consumes as the owner of that command; postgres is not a superuser on the managed platform, so it joins the role for this block.
+  EXECUTE 'GRANT tavora_kds_writer TO postgres';
+  SET LOCAL ROLE tavora_kds_writer;
   consumed := inventory.consume_reservations(t,b,actor,lines,gen_random_uuid());
+  RESET ROLE;
+  EXECUTE 'REVOKE tavora_kds_writer FROM postgres';
   IF consumed<>3 THEN RAISE EXCEPTION 'Consumed % reservations',consumed; END IF;
   SELECT jsonb_object_agg(i.sku,jsonb_build_array(sb.qty,sb.reserved)) INTO q FROM inventory.stock_balances sb
   JOIN inventory.stock_items i ON i.tenant_id=sb.tenant_id AND i.id=sb.stock_item_id WHERE sb.tenant_id=t;
@@ -229,7 +234,11 @@ BEGIN
     RAISE EXCEPTION 'Dough consumption must carry its cost (0.4 kg x 1.8125)';
   END IF;
   -- Consuming again does nothing (BRD-027).
+  EXECUTE 'GRANT tavora_kds_writer TO postgres';
+  SET LOCAL ROLE tavora_kds_writer;
   IF inventory.consume_reservations(t,b,actor,lines,gen_random_uuid())<>0 THEN RAISE EXCEPTION 'Consumed twice'; END IF;
+  RESET ROLE;
+  EXECUTE 'REVOKE tavora_kds_writer FROM postgres';
   IF (api.ledger_check(t,b)) IS NULL THEN NULL; END IF;
 END;
 $$;
