@@ -54,6 +54,8 @@ export default async function InventoryPage() {
       <h1>Inventario</h1>
       <nav aria-label="Secciones de inventario" className="flex gap-4">
         <Link href="/inventory/conteos">Conteo físico</Link>
+        <Link href="/inventory/recetas">Recetas</Link>
+        <Link href="/inventory/produccion">Producción</Link>
         <Link href="/inventory/administracion">Administración</Link>
       </nav>
       <p>
