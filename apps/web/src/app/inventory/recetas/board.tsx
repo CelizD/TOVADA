@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useCallback, useRef, useState } from 'react';
 import type { z } from 'zod';
 import type {
@@ -8,7 +9,17 @@ import type {
   inventoryRecipeVersion,
 } from '../../../lib/inventory-api';
 import { useOnline } from '../../pos/use-online';
+import {
+  isPositiveDecimal,
+  recipeUnits,
+  type RecipeUnit,
+} from '../../../lib/recipe-draft';
 import { getData, postCommand } from '../command';
+import {
+  DraftEditor,
+  type EditorItem,
+  type EditorSubrecipe,
+} from './draft-editor';
 
 type Recipe = z.infer<typeof inventoryRecipes>['recipes'][number];
 type Version = z.infer<typeof inventoryRecipeVersion>;
@@ -21,6 +32,7 @@ export function RecipeBoard({
   hasMore,
   canManage,
   canPublish,
+  items,
 }: {
   tenant: string;
   branch: string;
@@ -28,7 +40,9 @@ export function RecipeBoard({
   hasMore: boolean;
   canManage: boolean;
   canPublish: boolean;
+  items: EditorItem[];
 }) {
+  const router = useRouter();
   const online = useOnline();
   const busy = useRef(false);
   const [selected, setSelected] = useState<{
@@ -85,6 +99,47 @@ export function RecipeBoard({
   }
 
   const draftId = selected?.version.status === 'draft';
+  const subrecipeOptions: EditorSubrecipe[] = recipes.flatMap((r) =>
+    r.published && r.published.versionId !== selected?.version.versionId
+      ? [{ versionId: r.published.versionId, name: r.name }]
+      : [],
+  );
+  const [newName, setNewName] = useState('');
+  const [newOutput, setNewOutput] = useState('');
+  const [newYield, setNewYield] = useState('1');
+  const [newUnit, setNewUnit] = useState<RecipeUnit>('kg');
+  const createReady =
+    newName.trim().length >= 2 &&
+    newOutput !== '' &&
+    isPositiveDecimal(newYield);
+
+  const create = () =>
+    run(async () => {
+      const r = await postCommand('/api/v1/inventory/recipes', tenant, branch, {
+        name: newName.trim(),
+        outputItemId: newOutput,
+        yieldQty: newYield.trim(),
+        yieldUnit: newUnit,
+      });
+      if (r.ok) {
+        setNewName('');
+        setNewOutput('');
+        router.refresh();
+      }
+      return r.ok ? { ok: true } : { ok: false, message: r.message };
+    }, 'Receta creada con su primer borrador.');
+
+  const newRevision = (recipeId: string) =>
+    run(async () => {
+      const r = await postCommand(
+        `/api/v1/inventory/recipes/${recipeId}/revisions`,
+        tenant,
+        branch,
+        {},
+      );
+      if (r.ok) router.refresh();
+      return r.ok ? { ok: true } : { ok: false, message: r.message };
+    }, 'Nuevo borrador creado a partir de la versión publicada.');
   const act = (path: string, done: string) =>
     selected
       ? run(async () => {
@@ -144,6 +199,16 @@ export function RecipeBoard({
                     ) : (
                       'Sin publicar'
                     )}
+                    {r.published && !r.draft && canManage && (
+                      <button
+                        type="button"
+                        className="min-h-11"
+                        disabled={!online}
+                        onClick={() => void newRevision(r.id)}
+                      >
+                        Crear nuevo borrador de {r.name}
+                      </button>
+                    )}
                   </td>
                   <td>
                     {r.draft ? (
@@ -172,6 +237,73 @@ export function RecipeBoard({
           <p>Hay más recetas de las mostradas (primeras 100 por nombre).</p>
         )}
       </section>
+      {canManage && (
+        <section aria-labelledby="create-title" className="space-y-3">
+          <h2 id="create-title">Nueva receta</h2>
+          <form
+            className="flex flex-wrap items-end gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (createReady) void create();
+            }}
+          >
+            <label>
+              Nombre de la receta
+              <input
+                className="ml-2"
+                value={newName}
+                maxLength={120}
+                onChange={(e) => setNewName(e.target.value)}
+              />
+            </label>
+            <label>
+              Artículo que produce
+              <select
+                className="ml-2"
+                value={newOutput}
+                onChange={(e) => setNewOutput(e.target.value)}
+              >
+                <option value="">Selecciona un artículo</option>
+                {items.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.sku} — {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Rendimiento inicial
+              <input
+                className="ml-2"
+                inputMode="decimal"
+                value={newYield}
+                onChange={(e) => setNewYield(e.target.value)}
+              />
+            </label>
+            <label>
+              Unidad
+              <select
+                className="ml-2"
+                value={newUnit}
+                onChange={(e) => setNewUnit(e.target.value as RecipeUnit)}
+              >
+                {recipeUnits.map((u) => (
+                  <option key={u} value={u}>
+                    {u}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="submit"
+              className="min-h-11"
+              disabled={!online || !createReady}
+            >
+              Crear receta
+            </button>
+          </form>
+        </section>
+      )}
       {selected && (
         <section aria-labelledby="detail-title" className="space-y-3">
           <h2 id="detail-title">
@@ -246,6 +378,22 @@ export function RecipeBoard({
             )
           ) : (
             <p role="status">No se pudo calcular el costo de esta versión.</p>
+          )}
+          {draftId && canManage && (
+            <DraftEditor
+              key={`${selected.version.versionId}-${selected.version.rowVersion}`}
+              tenant={tenant}
+              branch={branch}
+              versionId={selected.version.versionId}
+              rowVersion={selected.version.rowVersion}
+              source={selected.version}
+              items={items}
+              subrecipeOptions={subrecipeOptions}
+              onSaved={() => {
+                setNotice('Borrador guardado.');
+                void open(selected.recipe, selected.version.versionId);
+              }}
+            />
           )}
           {draftId && (
             <div className="flex flex-wrap gap-3">

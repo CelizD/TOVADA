@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { activeAuth } from '../../../lib/auth';
 import { currentBranchContext } from '../../../lib/branch-context';
-import { inventoryRecipes } from '../../../lib/inventory-api';
+import { inventoryItems, inventoryRecipes } from '../../../lib/inventory-api';
 import { RecipeBoard } from './board';
 
 export const dynamic = 'force-dynamic';
@@ -23,7 +23,7 @@ export default async function RecipesPage() {
   const branch = context.branch.branch_id;
   const api = auth.client.schema('api');
   const scope = { p_tenant_id: tenant, p_branch_id: branch };
-  const [recipes, manage, publish] = await Promise.all([
+  const [recipes, manage, publish, items] = await Promise.all([
     api.rpc('list_recipes', {
       ...scope,
       p_after_name: null,
@@ -32,7 +32,14 @@ export default async function RecipesPage() {
     }),
     api.rpc('has_permission', { ...scope, p_permission: 'recipes.manage' }),
     api.rpc('has_permission', { ...scope, p_permission: 'recipes.publish' }),
+    api.rpc('list_stock_items', {
+      ...scope,
+      p_after_sku: null,
+      p_after_id: null,
+      p_limit: 100,
+    }),
   ]);
+  const parsedItems = inventoryItems.safeParse(items.data);
   const parsed = inventoryRecipes.safeParse(recipes.data);
   return (
     <main className="foundation-page space-y-6" id="main-content">
@@ -53,6 +60,13 @@ export default async function RecipesPage() {
           hasMore={parsed.data.next !== null}
           canManage={manage.data === true}
           canPublish={publish.data === true}
+          items={
+            parsedItems.success
+              ? parsedItems.data.items
+                  .filter((i) => i.status === 'active')
+                  .map((i) => ({ id: i.id, sku: i.sku, name: i.name }))
+              : []
+          }
         />
       )}
     </main>
