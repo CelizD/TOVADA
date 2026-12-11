@@ -1,0 +1,27 @@
+# Fase 11 / RD-11.07 — E2E y accesibilidad de recetas y producción
+
+- Fecha UTC: 2026-12-11
+- Rama: `ccr-f5e32433-j9qjqt`; base `830eed9`. Commit final: ver historial de la rama (sin PR todavía).
+- Estado normativo: **implementing** (fase 11 no aceptada).
+- Alcance: evidencia de interfaz para FR-12, FR-13, FR-14; AGENTS.md §10 (WCAG 2.2 AA, estados, no mostrar éxito antes de confirmación).
+
+## Qué agrega
+- `tests/e2e/inventory-recipes.spec.ts`, incluido en el paso E2E de Supabase aislado de `.github/workflows/ci.yml`. Una sola persona propietaria recorre, con datos sintéticos creados por los mismos comandos `api.*` que usan las pantallas (almacén, harina con 50 kg a 2.00, artículo de masa, saldos):
+  1. `/inventory/recetas` vacía (estado vacío) con axe.
+  2. Crear receta, abrir el borrador, ver que un ingrediente sin artículo se rechaza en cliente sin enviar nada, completar el ingrediente, guardar, ver el costo teórico (6 kg × 2.00 = 12), axe.
+  3. Publicar, recargar y comprobar que sigue publicada, axe.
+  4. `/inventory/produccion` vacía con axe, registrar una tanda (confirmación "con costo completo"), recargar, ver la fila del historial con 10 kg, axe.
+  5. Axe de nuevo en viewport móvil 375 px (producción y recetas).
+- Axe con las etiquetas WCAG 2.0/2.1/2.2 A y AA, igual que `accessibility.spec.ts`; cualquier violación falla la prueba.
+
+## Verificación
+- Local, con código de salida real: typecheck 0, lint 0, format:check 0.
+- **NO EJECUTADO**: la propia prueba. No hay daemon de Docker ni Supabase CLI en este entorno, así que nunca se ha corrido, ni contra la base ni contra el navegador. Su primer resultado real será el del CI de su PR. Puede fallar por selectores o por violaciones de axe que aún no conozco; cualquier violación se corrige en la interfaz, no se relaja la prueba.
+
+## Límites
+- No cubre permisos distintos al de propietario (lector sin `stock.move`, sin `recipes.publish`), ni conflicto de versión, ni sin conexión.
+- No cubre subrecetas ni producción con saldo con lote, ni la paginación.
+- Solo dos viewports (escritorio por defecto y 375 px).
+
+## Siguiente
+Si el CI aprueba, la fase 11 queda con interfaz verificada y le falta el vínculo con mermas (decisión contable, fase 13), decisiones pendientes de ADR y aprobación humana.
