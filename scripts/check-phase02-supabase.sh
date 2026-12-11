@@ -210,6 +210,9 @@ echo 'RD-10.04: policy, adjustments and waste with approval by another person, a
 TAVORA_TEST_DB_URL="$db_url" TAVORA_TEST_CASH_CLAIMS="$onboarding_claims" bash scripts/check-phase10-adjustments-race.sh
 psql "$db_url" -v ON_ERROR_STOP=1 -v catalog_claims_a="$onboarding_claims" -v catalog_claims_b="$catalog_claims_b" -f tests/security/phase11-recipes.sql
 psql "$db_url" -v ON_ERROR_STOP=1 -v catalog_claims_a="$onboarding_claims" -v catalog_claims_b="$catalog_claims_b" -f tests/security/phase11-recipe-cost.sql
+psql "$db_url" -v ON_ERROR_STOP=1 -v catalog_claims_a="$onboarding_claims" -v catalog_claims_b="$catalog_claims_b" -f tests/security/phase11-production.sql
+TAVORA_TEST_DB_URL="$db_url" TAVORA_TEST_CASH_CLAIMS="$onboarding_claims" bash scripts/check-phase11-production-race.sh
+echo 'RD-11.02 and RD-11.03: recipe cost, production orders, no double deduction, cost snapshot and concurrency verified'
 echo 'RD-11.01: recipe drafts, publication, sub-recipes without cycles, compatible units, immutable versions, isolation, permissions and privileges verified'
 unset onboarding_claims catalog_claims_b catalog_token_b
 echo 'RD-06.01 and RD-06.02: POS quote, draft snapshots, idempotency and tenant scope verified'

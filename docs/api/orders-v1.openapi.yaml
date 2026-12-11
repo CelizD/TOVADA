@@ -2617,6 +2617,104 @@ paths:
         '415': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
         '503': {$ref: '#/components/responses/Error'}
+  /inventory/production:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+    get:
+      operationId: listProductionOrders
+      summary: Listar órdenes de producción
+      description: "Requiere stock.read, warehouses.manage o stock.move. Más recientes primero, paginadas por (createdAt, id). Incluye el costo de la foto de cada orden."
+      parameters:
+        - {name: afterCreatedAt, in: query, schema: {type: string, format: date-time}}
+        - {name: afterId, in: query, schema: {$ref: '#/components/schemas/Id'}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 50}}
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/ProductionOrderList'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+    post:
+      operationId: produce
+      summary: Producir con una receta publicada
+      description: "Requiere stock.move; la versión debe estar publicada y su receta tener artículo terminado. En una sola transacción consume los insumos en orden FEFO, da entrada al terminado con el costo real y guarda una orden inmutable con su foto de costo. Una subreceta almacenada sale del stock de su artículo terminado; una virtual se expande en sus insumos (no se descuenta dos veces). Todo o nada. La merma normal queda dentro del costo unitario (actualQty menor que el planeado). Si algún insumo no tiene costo conocido, la orden queda incompleta (costComplete=false, sin costo) y el terminado entra sin costo."
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Idempotency'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProductionCreate'}
+      responses:
+        '201':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/ProductionResult'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /inventory/production/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Branch'
+      - $ref: '#/components/parameters/RequestId'
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+    get:
+      operationId: getProductionOrder
+      summary: Consultar una orden de producción
+      description: "Requiere stock.read, warehouses.manage o stock.move. Cantidades consumidas y costo por insumo tal como se guardaron."
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {$ref: '#/components/schemas/ProductionOrder'}
+                  meta: {$ref: '#/components/schemas/Meta'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
   /inventory/movements/fefo-issues:
     parameters:
       - $ref: '#/components/parameters/Tenant'
@@ -4309,13 +4407,13 @@ components:
               itemId: {$ref: '#/components/schemas/Id'}
               sku: {type: string}
               lotCode: {type: [string, 'null']}
-              kind: {type: string, enum: [opening, receipt, issue, consumption, adjustment, waste]}
+              kind: {type: string, enum: [opening, receipt, issue, consumption, adjustment, waste, production_out, production_in]}
               qtyDelta: {$ref: '#/components/schemas/SignedStockQuantity'}
               balanceAfter: {$ref: '#/components/schemas/StockQuantity'}
               costKnown: {type: boolean}
               unitCost: {oneOf: [{$ref: '#/components/schemas/StockQuantity'}, {type: 'null'}], description: Nulo cuando el costo es desconocido; nunca se muestra como cero.}
               costTotal: {oneOf: [{type: string, pattern: '^[0-9]+(\.[0-9]{1,8})?$'}, {type: 'null'}], description: Valor movido; nulo si no se registró.}
-              sourceType: {type: string, enum: [opening, manual, order_line, adjustment]}
+              sourceType: {type: string, enum: [opening, manual, order_line, adjustment, production]}
               sourceId: {oneOf: [{$ref: '#/components/schemas/Id'}, {type: 'null'}]}
               reason: {type: [string, 'null']}
               createdAt: {type: string, format: date-time}
@@ -4562,6 +4660,92 @@ components:
               mode: {type: string, enum: [stored, virtual]}
               cost: {type: [string, 'null']}
               source: {type: string, enum: [inventory, recipe, unknown]}
+    ProductionCreate:
+      type: object
+      additionalProperties: false
+      required: [versionId, sourceWarehouseId, outputBalanceId, batches]
+      properties:
+        versionId: {$ref: '#/components/schemas/Id'}
+        sourceWarehouseId: {$ref: '#/components/schemas/Id'}
+        outputBalanceId: {$ref: '#/components/schemas/Id'}
+        batches: {type: string, pattern: '^(0|[1-9][0-9]{0,13})(\.[0-9]{1,6})?$', description: "Número de tandas; el planeado es el rendimiento por tandas."}
+        actualQty: {type: string, pattern: '^(0|[1-9][0-9]{0,13})(\.[0-9]{1,6})?$', description: "Salida real en la unidad de rendimiento de la receta; por omisión, la planeada."}
+    ProductionResult:
+      type: object
+      required: [orderId, versionId, outputItemId, batches, plannedQty, actualQty, costComplete, totalCost, unitCost, lines]
+      properties:
+        orderId: {$ref: '#/components/schemas/Id'}
+        versionId: {$ref: '#/components/schemas/Id'}
+        outputItemId: {$ref: '#/components/schemas/Id'}
+        batches: {type: string}
+        plannedQty: {type: string, description: "En la unidad base del artículo terminado."}
+        actualQty: {type: string}
+        costComplete: {type: boolean}
+        totalCost: {type: [string, 'null'], pattern: '^(0|[1-9][0-9]{0,19})(\.[0-9]{1,8})?$'}
+        unitCost: {type: [string, 'null'], pattern: '^(0|[1-9][0-9]{0,19})(\.[0-9]{1,8})?$'}
+        lines: {type: integer}
+    ProductionOrder:
+      type: object
+      required: [orderId, versionId, recipeName, revision, outputItemId, outputSku, outputName, sourceWarehouseId, outputBalanceId, batches, plannedQty, actualQty, costComplete, totalCost, unitCost, status, createdAt, lines]
+      properties:
+        orderId: {$ref: '#/components/schemas/Id'}
+        versionId: {$ref: '#/components/schemas/Id'}
+        recipeName: {type: string}
+        revision: {type: integer}
+        outputItemId: {$ref: '#/components/schemas/Id'}
+        outputSku: {type: string}
+        outputName: {type: string}
+        sourceWarehouseId: {$ref: '#/components/schemas/Id'}
+        outputBalanceId: {$ref: '#/components/schemas/Id'}
+        batches: {type: string}
+        plannedQty: {type: string}
+        actualQty: {type: string}
+        costComplete: {type: boolean}
+        totalCost: {type: [string, 'null'], pattern: '^(0|[1-9][0-9]{0,19})(\.[0-9]{1,8})?$'}
+        unitCost: {type: [string, 'null'], pattern: '^(0|[1-9][0-9]{0,19})(\.[0-9]{1,8})?$'}
+        status: {type: string, enum: [completed]}
+        createdAt: {type: string, format: date-time}
+        lines:
+          type: array
+          items:
+            type: object
+            required: [itemId, sku, name, qty, costKnown, costTotal]
+            properties:
+              itemId: {$ref: '#/components/schemas/Id'}
+              sku: {type: string}
+              name: {type: string}
+              qty: {type: string, description: "Cantidad consumida en la unidad base del insumo."}
+              costKnown: {type: boolean}
+              costTotal: {type: [string, 'null'], pattern: '^(0|[1-9][0-9]{0,19})(\.[0-9]{1,8})?$'}
+    ProductionOrderList:
+      type: object
+      required: [orders, next]
+      properties:
+        orders:
+          type: array
+          items:
+            type: object
+            required: [orderId, versionId, outputItemId, outputSku, outputName, batches, actualQty, costComplete, totalCost, unitCost, createdAt]
+            properties:
+              orderId: {$ref: '#/components/schemas/Id'}
+              versionId: {$ref: '#/components/schemas/Id'}
+              outputItemId: {$ref: '#/components/schemas/Id'}
+              outputSku: {type: string}
+              outputName: {type: string}
+              batches: {type: string}
+              actualQty: {type: string}
+              costComplete: {type: boolean}
+              totalCost: {type: [string, 'null'], pattern: '^(0|[1-9][0-9]{0,19})(\.[0-9]{1,8})?$'}
+              unitCost: {type: [string, 'null'], pattern: '^(0|[1-9][0-9]{0,19})(\.[0-9]{1,8})?$'}
+              createdAt: {type: string, format: date-time}
+        next:
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [createdAt, id]
+              properties:
+                createdAt: {type: string, format: date-time}
+                id: {$ref: '#/components/schemas/Id'}
     RecipeResult:
       type: object
       required: [versionId, status]

@@ -46,3 +46,12 @@ Recetas versionadas e inmutables con subrecetas seguras. El POS y el KDS no usan
 - Subreceta `stored`: usa el costo del artículo producido si existe en inventario; si no, el costo teórico de la receta proporcional (`source: recipe`). `virtual`: siempre el costo de la receta proporcional al rendimiento.
 - Solo insumos y empaques (decisión 2; mano de obra e indirectos pendientes, FE-024). Es el costo **actual**, no una foto histórica: las fotos llegarán con el consumo (corte 3).
 - Sin asientos contables (fase 13).
+
+## Corte 3 (RD-11.03): órdenes de producción
+- `POST /api/v1/inventory/production` (`api.produce`): una transacción que consume los insumos en orden FEFO, da entrada al artículo terminado con el costo real y guarda una orden inmutable con su foto de costo (`production_orders`, `production_order_lines`). Todo o nada; idempotente por operación.
+- **Sin doble descuento:** una subreceta `stored` sale del stock de su artículo terminado (no de sus insumos); una `virtual` se expande en sus propios insumos en proporción a su rendimiento. El rendimiento por ingrediente se aplica una vez.
+- **Costo:** costo unitario = costo total de los insumos / salida real. La merma normal (salida real menor que la planeada) queda dentro del costo unitario; la anormal se tratará con mermas (corte 4 / fase 13). Un insumo sin costo conocido deja la orden incompleta (`costComplete=false`, sin costo) y el terminado entra sin costo: no se inventa un costo.
+- **Decisión 7 (propuesta, pendiente de aprobación):** producir usa el permiso `stock.move` existente en lugar de uno nuevo; la receta debe estar publicada. Si el propietario prefiere un permiso propio (`production.run`), es un cambio aditivo.
+- Movimientos nuevos del libro: `production_out` y `production_in` con origen `production` y `source_id` = orden.
+- **Límites:** no hay anulación (una corrección sería una orden compensatoria futura); el POS y el KDS siguen consumiendo solo las líneas directas de las recetas de la fase 06, sin subrecetas ni rendimiento (corte 4); sin asientos contables (fase 13); el costo de salida del valor se redondea por línea a 8 decimales, por lo que el valor de existencias puede diferir del total de la orden por una fracción de 10⁻⁸ × cantidad.
+- **Defecto corregido de paso:** los esquemas de salida de costos aceptaban 6 decimales aunque el libro y la valoración guardan 8 (`numeric(28,8)`); un promedio como 6.66666667 habría fallado en la API. Ahora los importes de costo aceptan hasta 8 decimales.

@@ -7,6 +7,8 @@ const uuid = z.uuid().transform((id) => id.toLowerCase());
 const version = z.number().int().positive();
 const expected = z.number().int().positive();
 const decimal = z.string().regex(/^(0|[1-9][0-9]{0,13})(\.[0-9]{1,6})?$/);
+// Costs and values keep up to 8 decimals (numeric(28,8) in the ledger and the valuation); quantities keep 6.
+const costDecimal = z.string().regex(/^(0|[1-9][0-9]{0,19})(\.[0-9]{1,8})?$/);
 const positiveDecimal = z
   .string()
   .regex(/^(0|[1-9][0-9]{0,13})(\.[0-9]{1,6})?$/)
@@ -91,7 +93,7 @@ const fefoResult = z.looseObject({
     )
     .min(1),
   costKnown: z.boolean(),
-  costTotal: decimal.nullable(),
+  costTotal: costDecimal.nullable(),
 });
 const policyVersion = z.number().int().min(0);
 const money = z.string().regex(/^(0|[1-9][0-9]{0,17})(\.[0-9]{1,2})?$/);
@@ -134,6 +136,10 @@ const recipeSubrecipe = z.strictObject({
   qty: positiveDecimal,
   unit: unitCode,
   mode: z.enum(['stored', 'virtual']),
+});
+const productionResult = z.looseObject({
+  orderId: uuid,
+  costComplete: z.boolean(),
 });
 const withVersion = z.strictObject({ expectedVersion: expected });
 
@@ -682,6 +688,39 @@ export const inventoryCommands = {
       },
     }),
   }),
+  produce: define({
+    permission: 'stock.move',
+    body: z.strictObject({
+      versionId: uuid,
+      sourceWarehouseId: uuid,
+      outputBalanceId: uuid,
+      batches: positiveDecimal,
+      actualQty: positiveDecimal.optional(),
+    }),
+    result: productionResult,
+    status: 201,
+    build: (
+      _id,
+      b: {
+        versionId: string;
+        sourceWarehouseId: string;
+        outputBalanceId: string;
+        batches: string;
+        actualQty?: string;
+      },
+      key,
+    ) => ({
+      rpc: 'produce',
+      args: {
+        p_version_id: b.versionId,
+        p_source_warehouse_id: b.sourceWarehouseId,
+        p_output_balance_id: b.outputBalanceId,
+        p_batches: b.batches,
+        p_actual_qty: b.actualQty ?? null,
+        p_operation_id: key,
+      },
+    }),
+  }),
 };
 export type InventoryCommand = keyof typeof inventoryCommands;
 
@@ -807,13 +846,21 @@ export const inventoryMovements = z.object({
         'consumption',
         'adjustment',
         'waste',
+        'production_out',
+        'production_in',
       ]),
       qtyDelta: signedDecimal,
       balanceAfter: decimal,
       costKnown: z.boolean(),
-      unitCost: decimal.nullable(),
-      costTotal: decimal.nullable(),
-      sourceType: z.enum(['opening', 'manual', 'order_line', 'adjustment']),
+      unitCost: costDecimal.nullable(),
+      costTotal: costDecimal.nullable(),
+      sourceType: z.enum([
+        'opening',
+        'manual',
+        'order_line',
+        'adjustment',
+        'production',
+      ]),
       sourceId: uuid.nullable(),
       reason: z.string().nullable(),
       createdAt: z.string(),
@@ -838,8 +885,8 @@ export const inventoryValuation = z.object({
       qty: decimal,
       costedQty: decimal,
       unknownCostQty: decimal,
-      value: decimal,
-      averageCost: decimal.nullable(),
+      value: costDecimal,
+      averageCost: costDecimal.nullable(),
     }),
   ),
   next: z.object({ warehouseId: uuid, itemId: uuid }).nullable(),
@@ -966,8 +1013,8 @@ const costLine = z.discriminatedUnion('kind', [
     yield: decimal,
     grossQty: decimal,
     unit: z.string(),
-    unitCost: decimal.nullable(),
-    cost: decimal.nullable(),
+    unitCost: costDecimal.nullable(),
+    cost: costDecimal.nullable(),
     source: z.enum(['inventory', 'unknown']),
   }),
   z.object({
@@ -978,10 +1025,57 @@ const costLine = z.discriminatedUnion('kind', [
     mode: z.enum(['stored', 'virtual']),
     qty: decimal,
     unit: z.string(),
-    cost: decimal.nullable(),
+    cost: costDecimal.nullable(),
     source: z.enum(['inventory', 'recipe', 'unknown']),
   }),
 ]);
+export const inventoryProductionOrder = z.object({
+  orderId: uuid,
+  versionId: uuid,
+  recipeName: z.string(),
+  revision: z.number().int().positive(),
+  outputItemId: uuid,
+  outputSku: z.string(),
+  outputName: z.string(),
+  sourceWarehouseId: uuid,
+  outputBalanceId: uuid,
+  batches: decimal,
+  plannedQty: decimal,
+  actualQty: decimal,
+  costComplete: z.boolean(),
+  totalCost: costDecimal.nullable(),
+  unitCost: costDecimal.nullable(),
+  status: z.literal('completed'),
+  createdAt: z.string(),
+  lines: z.array(
+    z.object({
+      itemId: uuid,
+      sku: z.string(),
+      name: z.string(),
+      qty: decimal,
+      costKnown: z.boolean(),
+      costTotal: costDecimal.nullable(),
+    }),
+  ),
+});
+export const inventoryProductionOrders = z.object({
+  orders: z.array(
+    z.object({
+      orderId: uuid,
+      versionId: uuid,
+      outputItemId: uuid,
+      outputSku: z.string(),
+      outputName: z.string(),
+      batches: decimal,
+      actualQty: decimal,
+      costComplete: z.boolean(),
+      totalCost: costDecimal.nullable(),
+      unitCost: costDecimal.nullable(),
+      createdAt: z.string(),
+    }),
+  ),
+  next: z.object({ createdAt: z.string(), id: uuid }).nullable(),
+});
 export const inventoryRecipeCost = z.object({
   versionId: uuid,
   recipeId: uuid,
@@ -989,9 +1083,9 @@ export const inventoryRecipeCost = z.object({
   status: z.enum(['draft', 'published']),
   yieldQty: decimal,
   yieldUnit: z.string().nullable(),
-  total: decimal,
+  total: costDecimal,
   complete: z.boolean(),
-  costPerYield: decimal.nullable(),
+  costPerYield: costDecimal.nullable(),
   lines: z.array(costLine),
 });
 export const inventoryRecipeVersion = z.object({
@@ -1266,5 +1360,42 @@ export function recipeCostRoute(request: Request, rawId: string) {
     () => ({}),
     rawId,
     'p_version_id',
+  );
+}
+export function productionOrdersRoute(request: Request) {
+  return read(
+    request,
+    'list_production_orders',
+    inventoryProductionOrders,
+    (q) => {
+      const parsed = z
+        .strictObject({
+          afterCreatedAt: z.iso.datetime({ offset: true }).optional(),
+          afterId: uuid.optional(),
+          limit,
+        })
+        .safeParse(Object.fromEntries(q));
+      if (!parsed.success) return null;
+      if (
+        (parsed.data.afterCreatedAt === undefined) !==
+        (parsed.data.afterId === undefined)
+      )
+        return null;
+      return {
+        p_after_created: parsed.data.afterCreatedAt ?? null,
+        p_after_id: parsed.data.afterId ?? null,
+        p_limit: parsed.data.limit,
+      };
+    },
+  );
+}
+export function productionOrderRoute(request: Request, rawId: string) {
+  return read(
+    request,
+    'get_production_order',
+    inventoryProductionOrder,
+    () => ({}),
+    rawId,
+    'p_order_id',
   );
 }
