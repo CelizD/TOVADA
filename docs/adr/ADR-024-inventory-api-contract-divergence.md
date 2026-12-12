@@ -48,5 +48,5 @@ Las fases 10 y 11 implementaron, sin registrar la divergencia:
 - La decisión 4 fija un modelo de producción sin estados; si el propietario quiere FR-16 completo habrá que ampliar el contrato (expand) y registrarlo en otro ADR.
 - La divergencia afecta también a otras áreas de inventario de la fase 10 (por ejemplo `/inventory/warehouses` frente a `/warehouses`); esta propuesta las cubre solo por la decisión 1 y requiere confirmarlas en la revisión.
 
-## Pendiente de verificación
-Antes de editar la especificación hay que contrastar cada ruta de inventario de la OpenAPI generada con la API Specification (no se hizo ese cotejo exhaustivo aquí; la tabla anterior sale de las rutas de recetas y producción y de la revisión de cierre).
+## Resultado del cotejo (2026-12-12)
+El cotejo de método y ruta está en [api-contract-comparison.md](../progress/api-contract-comparison.md). Resultado: de 217 operaciones de la especificación, 11 coinciden exactamente y 5 más al quitar `/inventory`; 81 de las 97 operaciones implementadas no tienen equivalente. La divergencia incluye 34 operaciones de inventario, 22 de mesas y reservaciones, 11 de KDS y 14 de caja, devoluciones y pedidos/pagos, no solo recetas y producción. Por eso se propone **ampliar el alcance de este ADR a todos los módulos implementados** (decisión pendiente del propietario y del técnico); las decisiones 1 a 7 de arriba describen solo el caso de inventario, recetas y producción. Siguen sin cotejarse cuerpos, errores, paginación y permisos por operación.

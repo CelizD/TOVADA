@@ -26,3 +26,4 @@ Migraciones versionadas, Supabase Auth, Data API, AT-X01, constraints, RLS, rest
 Consultar `phase-02-closure.md` para el alcance y evidencias de fase 02. Las pruebas de fase 03 usan servicios desechables.
 
 - 2026-12-12: [ADR-024](../adr/ADR-024-inventory-api-contract-divergence.md) propuesto (contrato de API de inventario, recetas y producción frente a la API Specification); sin aprobar, la especificación no se editó.
+- 2026-12-12: cotejo de la OpenAPI contra la API Specification en [api-contract-comparison.md](api-contract-comparison.md): 11 coincidencias exactas de 217, 81 operaciones implementadas sin equivalente (también mesas, KDS, caja y devoluciones); amplía el alcance propuesto del ADR-024. Solo se comparó método y ruta.
