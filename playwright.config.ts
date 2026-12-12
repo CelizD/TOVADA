@@ -4,7 +4,7 @@ const externalServer = process.env.TAVORA_E2E_DOCKER === '1';
 
 export default defineConfig({
   testDir: 'tests/e2e',
-  use: { baseURL: 'http://127.0.0.1:3000' },
+  use: { baseURL: 'http://127.0.0.1:3000', screenshot: 'only-on-failure' },
   ...(externalServer
     ? {
         outputDir: 'test-results/docker',

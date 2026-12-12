@@ -156,11 +156,22 @@ jobs:
           export TAVORA_AUTH_ORIGIN=http://127.0.0.1:3000
           export TAVORA_E2E_DB_URL="$(jq -er '.DB_URL' <<< "$status")"
           export TAVORA_ORDER_CURSOR_SECRET="$(openssl rand -hex 32)"
-          pnpm test:smoke auth.spec.ts onboarding.spec.ts branch-context.spec.ts catalog-drafts.spec.ts pos-cart.spec.ts
+          pnpm test:smoke auth.spec.ts onboarding.spec.ts branch-context.spec.ts catalog-drafts.spec.ts pos-cart.spec.ts inventory-recipes.spec.ts
 
       - name: Stop isolated Supabase stack
         if: always()
         run: supabase stop --no-backup
+
+      - name: Upload failed E2E evidence
+        if: failure()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        with:
+          name: e2e-failures-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            test-results/**/error-context.md
+            test-results/**/*.png
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Build hardened container
         id: container_build
