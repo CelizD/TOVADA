@@ -10,7 +10,7 @@
   1. `/inventory/recetas` vacía (estado vacío) con axe.
   2. Crear receta, abrir el borrador, ver que un ingrediente sin artículo se rechaza en cliente sin enviar nada, completar el ingrediente, guardar, ver el costo teórico (6 kg × 2.00 = 12), axe.
   3. Publicar, recargar y comprobar que sigue publicada, axe.
-  4. `/inventory/produccion` vacía con axe, registrar una tanda (confirmación "con costo completo"), recargar, ver la fila del historial con 10 kg, axe.
+  4. `/inventory/produccion` vacía con axe, registrar una tanda (confirmación "con costo completo"), recargar, ver la fila del historial con 10 (el servidor devuelve la cantidad sin ceros sobrantes), axe.
   5. Axe de nuevo en viewport móvil 375 px (producción y recetas).
 - Axe con las etiquetas WCAG 2.0/2.1/2.2 A y AA, igual que `accessibility.spec.ts`; cualquier violación falla la prueba.
 
@@ -25,3 +25,7 @@
 
 ## Siguiente
 Si el CI aprueba, la fase 11 queda con interfaz verificada y le falta el vínculo con mermas (decisión contable, fase 13), decisiones pendientes de ADR y aprobación humana.
+
+## Historial de ejecución del CI (PR #34)
+- `d68f2b8`: falló al abrir `/inventory/recetas` (se navegaba antes de confirmar la sucursal).
+- `b567a80`: pasó la creación, el borrador, el costo, la publicación y la producción, con axe en cada paso; falló al comprobar la cantidad del historial porque esperaba `10.000000` y el servidor devuelve `10` (`trim_scale`). Defecto de la expectativa de la prueba, no del producto. Corregido a la celda exacta `10`.

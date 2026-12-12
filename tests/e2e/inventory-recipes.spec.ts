@@ -200,7 +200,9 @@ test('creates, edits, publishes and produces a recipe from the screens', async (
   await page.reload();
   const history = page.getByRole('table', { name: 'Historial de producción' });
   await expect(history.getByText('Masa E2E (MAS-E2E)')).toBeVisible();
-  await expect(history.getByText('10.000000')).toBeVisible();
+  await expect(
+    history.getByRole('cell', { name: '10', exact: true }),
+  ).toBeVisible();
   await audit(page);
 
   await page.setViewportSize({ width: 375, height: 812 });
