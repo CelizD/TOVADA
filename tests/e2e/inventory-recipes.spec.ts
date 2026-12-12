@@ -125,6 +125,9 @@ test('creates, edits, publishes and produces a recipe from the screens', async (
     .getByRole('combobox', { name: 'Sucursal', exact: true })
     .selectOption(company.branchId);
   await page.getByRole('button', { name: 'Usar esta sucursal' }).click();
+  await expect(page.getByRole('main').getByRole('status')).toContainText(
+    'Cocina de recetas',
+  );
 
   // Recipes: empty state, then create, edit the draft, see the cost and publish.
   await page.goto('/inventory/recetas');

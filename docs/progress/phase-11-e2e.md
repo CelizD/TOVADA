@@ -16,7 +16,7 @@
 
 ## Verificación
 - Local, con código de salida real: typecheck 0, lint 0, format:check 0.
-- **NO EJECUTADO**: la propia prueba. No hay daemon de Docker ni Supabase CLI en este entorno, así que nunca se ha corrido, ni contra la base ni contra el navegador. Su primer resultado real será el del CI de su PR. Puede fallar por selectores o por violaciones de axe que aún no conozco; cualquier violación se corrige en la interfaz, no se relaja la prueba.
+- **NO EJECUTADO**: la propia prueba. No hay daemon de Docker ni Supabase CLI en este entorno, así que nunca se ha corrido, ni contra la base ni contra el navegador. Su primer resultado real fue el CI del PR #34 en `d68f2b8`: falló en el primer encabezado de `/inventory/recetas` (no apareció) porque la prueba navegaba antes de que se confirmara la sucursal elegida; los otros 7 E2E pasaron. Se corrigió esperando la confirmación, como hace el E2E del POS. Esa corrección tampoco se ha ejecutado todavía. Puede fallar por selectores o por violaciones de axe que aún no conozco; cualquier violación se corrige en la interfaz, no se relaja la prueba.
 
 ## Límites
 - No cubre permisos distintos al de propietario (lector sin `stock.move`, sin `recipes.publish`), ni conflicto de versión, ni sin conexión.
