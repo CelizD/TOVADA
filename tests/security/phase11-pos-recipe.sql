@@ -1,4 +1,4 @@
--- RD-11.04 (FR-12, FR-13, FR-14, BRD-027, FE-023, AT-11): the POS reserves what a recipe really needs.
+-- RD-11.04 (FR-12, FR-13, FR-14, BRD-027, FE-023, AT-12, AT-X08): the POS reserves what a recipe really needs.
 -- Ingredient yield (gross = net / yield), stored sub-recipes from the stock of their finished item, virtual ones
 -- expanded in proportion, nothing counted twice, all or nothing, consumption of the reservations by the kitchen with
 -- real cost, a cashier without stock permissions, isolation and privileges. One transaction, rolled back.
@@ -79,7 +79,9 @@ DECLARE
   v uuid;
   r jsonb;
 BEGIN
-  v := (api.create_recipe(t,b,'Masa base',NULL,pg_temp.cfg('dough_item'),'10','kg',gen_random_uuid())->>'versionId')::uuid;
+  r := api.create_recipe(t,b,'Masa base',NULL,pg_temp.cfg('dough_item'),'10','kg',gen_random_uuid());
+  v := (r->>'versionId')::uuid;
+  PERFORM set_config('test.dough_recipe',r->>'recipeId',true);
   r := api.set_recipe_draft(t,b,v,1,'10','kg',NULL,jsonb_build_array(
     jsonb_build_object('itemId',pg_temp.cfg('flour'),'qty','100','unit','g','yield','0.8'),
     jsonb_build_object('itemId',pg_temp.cfg('sugar'),'qty','500','unit','g')),'[]',gen_random_uuid());
@@ -87,9 +89,13 @@ BEGIN
   PERFORM set_config('test.dough_v',v::text,true);
   r := api.produce(t,b,v,pg_temp.cfg('wh'),pg_temp.cfg('b_dough'),'2',NULL,gen_random_uuid());
   IF r->>'unitCost'<>'1.8125' THEN RAISE EXCEPTION 'Dough: %',r; END IF;
+  PERFORM set_config('test.po_before',api.get_production_order(t,b,(r->>'orderId')::uuid)::text,true);
+  PERFORM set_config('test.po',r->>'orderId',true);
 
   -- Bread (1 EA): flour 0.1 kg net at 80 %, sugar 0.05 kg and 0.2 kg of dough from stock.
-  v := (api.create_recipe(t,b,'Pan chico',pg_temp.cfg('v_bread'),NULL,'1','EA',gen_random_uuid())->>'versionId')::uuid;
+  r := api.create_recipe(t,b,'Pan chico',pg_temp.cfg('v_bread'),NULL,'1','EA',gen_random_uuid());
+  v := (r->>'versionId')::uuid;
+  PERFORM set_config('test.bread_recipe',r->>'recipeId',true);
   r := api.set_recipe_draft(t,b,v,1,'1','EA',NULL,jsonb_build_array(
     jsonb_build_object('itemId',pg_temp.cfg('flour'),'qty','0.1','unit','kg','yield','0.8'),
     jsonb_build_object('itemId',pg_temp.cfg('sugar'),'qty','0.05','unit','kg')),
@@ -200,6 +206,67 @@ END;
 $$;
 RESET ROLE;
 
+-- AT-12 / AT-X08: new revisions of the bread and of the dough are published AFTER the sale was confirmed and before the
+-- kitchen consumes it. The sale keeps the revision it was confirmed with, its reservations do not move, and the history
+-- of the production (version, lines, cost) is exactly what it was.
+SELECT pg_temp.act('a');
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+  t uuid := pg_temp.tb();
+  b uuid := pg_temp.br();
+  rev jsonb;
+  r jsonb;
+  v1_total text;
+  v2_total text;
+BEGIN
+  v1_total := api.get_recipe_cost(t,b,pg_temp.cfg('dough_v'))->>'total';
+  rev := api.new_recipe_revision(t,b,pg_temp.cfg('bread_recipe'),gen_random_uuid());
+  r := api.set_recipe_draft(t,b,(rev->>'versionId')::uuid,1,'1','EA',NULL,jsonb_build_array(
+    jsonb_build_object('itemId',pg_temp.cfg('flour'),'qty','0.5','unit','kg','yield','0.8'),
+    jsonb_build_object('itemId',pg_temp.cfg('sugar'),'qty','0.05','unit','kg')),
+    jsonb_build_array(jsonb_build_object('versionId',pg_temp.cfg('dough_v'),'qty','0.2','unit','kg','mode','stored')),gen_random_uuid());
+  PERFORM api.publish_recipe(t,b,(rev->>'versionId')::uuid,(r->>'rowVersion')::bigint,gen_random_uuid());
+  PERFORM set_config('test.bread_v2',rev->>'versionId',true);
+  rev := api.new_recipe_revision(t,b,pg_temp.cfg('dough_recipe'),gen_random_uuid());
+  r := api.set_recipe_draft(t,b,(rev->>'versionId')::uuid,1,'10','kg',NULL,jsonb_build_array(
+    jsonb_build_object('itemId',pg_temp.cfg('flour'),'qty','200','unit','g','yield','0.8'),
+    jsonb_build_object('itemId',pg_temp.cfg('sugar'),'qty','500','unit','g')),'[]',gen_random_uuid());
+  PERFORM api.publish_recipe(t,b,(rev->>'versionId')::uuid,(r->>'rowVersion')::bigint,gen_random_uuid());
+  v2_total := api.get_recipe_cost(t,b,(rev->>'versionId')::uuid)->>'total';
+  IF v1_total IS NULL OR v2_total IS NULL OR v1_total=v2_total THEN
+    RAISE EXCEPTION 'The new dough revision must cost differently (% vs %)',v1_total,v2_total;
+  END IF;
+  IF api.get_recipe_cost(t,b,pg_temp.cfg('dough_v'))->>'total' IS DISTINCT FROM v1_total THEN
+    RAISE EXCEPTION 'Revision 1 of the dough changed its cost';
+  END IF;
+  -- The finished production keeps its version, its lines and its cost.
+  IF api.get_production_order(t,b,pg_temp.cfg('po')) IS DISTINCT FROM current_setting('test.po_before')::jsonb THEN
+    RAISE EXCEPTION 'A later revision changed the production history';
+  END IF;
+END;
+$$;
+RESET ROLE;
+DO $$
+DECLARE
+  t uuid := pg_temp.tb();
+  actual jsonb;
+BEGIN
+  SELECT jsonb_object_agg(i.sku,r.qty) INTO actual FROM inventory.stock_reservations r
+  JOIN inventory.stock_balances sb ON sb.tenant_id=r.tenant_id AND sb.branch_id=r.branch_id AND sb.id=r.balance_id
+  JOIN inventory.stock_items i ON i.tenant_id=sb.tenant_id AND i.id=sb.stock_item_id
+  JOIN sales.order_lines l ON l.tenant_id=r.tenant_id AND l.id=r.order_line_id
+  WHERE r.tenant_id=t AND l.order_id=pg_temp.cfg('o_bread');
+  IF actual IS DISTINCT FROM '{"AZU-001":0.100000,"HAR-001":0.250000,"MAS-001":0.400000}'::jsonb THEN
+    RAISE EXCEPTION 'A later revision moved the reservations of a confirmed sale: %',actual;
+  END IF;
+  IF EXISTS (SELECT FROM sales.order_lines l WHERE l.tenant_id=t AND l.order_id=pg_temp.cfg('o_bread')
+    AND l.recipe_version_id IS DISTINCT FROM pg_temp.cfg('bread_v')) THEN
+    RAISE EXCEPTION 'The confirmed line must keep the revision it was confirmed with';
+  END IF;
+END;
+$$;
+
 -- The kitchen consumes the reservations of the bread: ingredients and dough leave once, the dough at its real cost.
 DO $$
 DECLARE
@@ -299,6 +366,57 @@ BEGIN
     OR NOT has_function_privilege('tavora_order_writer','inventory.recipe_sub_plan(uuid,uuid)','EXECUTE')
     OR has_function_privilege('tavora_kds_writer','inventory.recipe_sub_plan(uuid,uuid)','EXECUTE') THEN
     RAISE EXCEPTION 'recipe_sub_plan has wrong privileges';
+  END IF;
+END;
+$$;
+-- The owner repoints the product to revision 2: a sale confirmed before keeps revision 1, a sale confirmed after uses 2.
+SELECT pg_temp.act('a');
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+  t uuid := pg_temp.tb();
+  b uuid := pg_temp.br();
+BEGIN
+  PERFORM set_config('test.o_old',api.save_order_draft(t,b,gen_random_uuid(),jsonb_build_array(
+    jsonb_build_object('id',gen_random_uuid(),'variantId',pg_temp.cfg('v_bread'),'quantity','1','modifierIds','[]'::jsonb)))::text,true);
+  PERFORM set_config('test.o_new',api.save_order_draft(t,b,gen_random_uuid(),jsonb_build_array(
+    jsonb_build_object('id',gen_random_uuid(),'variantId',pg_temp.cfg('v_bread'),'quantity','1','modifierIds','[]'::jsonb)))::text,true);
+  PERFORM api.confirm_pos_order(t,b,pg_temp.cfg('o_old'),1,gen_random_uuid());
+END;
+$$;
+RESET ROLE;
+UPDATE inventory.pos_recipe_sources SET recipe_version_id=current_setting('test.bread_v2')::uuid
+WHERE tenant_id=current_setting('test.tenant')::uuid AND variant_id=current_setting('test.v_bread')::uuid;
+SELECT pg_temp.act('a');
+SET LOCAL ROLE authenticated;
+SELECT api.confirm_pos_order(pg_temp.tb(),pg_temp.br(),pg_temp.cfg('o_new'),1,gen_random_uuid())->>'status' AS status \gset
+RESET ROLE;
+DO $$
+DECLARE
+  t uuid := pg_temp.tb();
+  old_res jsonb;
+  new_res jsonb;
+BEGIN
+  SELECT jsonb_object_agg(i.sku,r.qty) INTO old_res FROM inventory.stock_reservations r
+  JOIN inventory.stock_balances sb ON sb.tenant_id=r.tenant_id AND sb.branch_id=r.branch_id AND sb.id=r.balance_id
+  JOIN inventory.stock_items i ON i.tenant_id=sb.tenant_id AND i.id=sb.stock_item_id
+  JOIN sales.order_lines l ON l.tenant_id=r.tenant_id AND l.id=r.order_line_id
+  WHERE r.tenant_id=t AND l.order_id=pg_temp.cfg('o_old');
+  SELECT jsonb_object_agg(i.sku,r.qty) INTO new_res FROM inventory.stock_reservations r
+  JOIN inventory.stock_balances sb ON sb.tenant_id=r.tenant_id AND sb.branch_id=r.branch_id AND sb.id=r.balance_id
+  JOIN inventory.stock_items i ON i.tenant_id=sb.tenant_id AND i.id=sb.stock_item_id
+  JOIN sales.order_lines l ON l.tenant_id=r.tenant_id AND l.id=r.order_line_id
+  WHERE r.tenant_id=t AND l.order_id=pg_temp.cfg('o_new');
+  -- Revision 1: flour 0.1 / 0.8 = 0.125. Revision 2: flour 0.5 / 0.8 = 0.625.
+  IF old_res IS DISTINCT FROM '{"AZU-001":0.050000,"HAR-001":0.125000,"MAS-001":0.200000}'::jsonb THEN
+    RAISE EXCEPTION 'Sale confirmed before the change: %',old_res;
+  END IF;
+  IF new_res IS DISTINCT FROM '{"AZU-001":0.050000,"HAR-001":0.625000,"MAS-001":0.200000}'::jsonb THEN
+    RAISE EXCEPTION 'Sale confirmed after the change: %',new_res;
+  END IF;
+  IF NOT EXISTS (SELECT FROM sales.order_lines l WHERE l.tenant_id=t AND l.order_id=pg_temp.cfg('o_old') AND l.recipe_version_id=pg_temp.cfg('bread_v'))
+    OR NOT EXISTS (SELECT FROM sales.order_lines l WHERE l.tenant_id=t AND l.order_id=pg_temp.cfg('o_new') AND l.recipe_version_id=current_setting('test.bread_v2')::uuid) THEN
+    RAISE EXCEPTION 'Each line must keep the revision it was confirmed with';
   END IF;
 END;
 $$;
