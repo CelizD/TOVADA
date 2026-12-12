@@ -262,9 +262,9 @@ BEGIN
     OR (SELECT count(*) FROM ops.audit_events WHERE tenant_id=pg_temp.tb() AND action='dining.transfer')<>1 THEN
     RAISE EXCEPTION 'Dining audit trail is incomplete';
   END IF;
-  -- Events carry no contact data.
+  -- Events carry no contact data. The phone is matched with its separators: a bare '664' also appears by chance inside random UUIDs.
   IF EXISTS (SELECT FROM ops.outbox_events WHERE tenant_id=pg_temp.tb() AND aggregate_type='reservation'
-    AND (payload::text ILIKE '%Ana%' OR payload::text ILIKE '%664%')) THEN
+    AND (payload::text ILIKE '%Ana%' OR payload::text LIKE '%664 555%' OR payload::text LIKE '%555 01%')) THEN
     RAISE EXCEPTION 'Reservation events leak contact data';
   END IF;
 END;
