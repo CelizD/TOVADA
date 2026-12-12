@@ -24,3 +24,5 @@ Validación de fase 02 en `main` por [CI #50](https://github.com/CelizD/TOVADA/a
 Migraciones versionadas, Supabase Auth, Data API, AT-X01, constraints, RLS, restauración y todas las puertas heredadas aprobaron en un stack local desechable, sin conexión a producción.
 
 Consultar `phase-02-closure.md` para el alcance y evidencias de fase 02. Las pruebas de fase 03 usan servicios desechables.
+
+- 2026-12-12: [ADR-024](../adr/ADR-024-inventory-api-contract-divergence.md) propuesto (contrato de API de inventario, recetas y producción frente a la API Specification); sin aprobar, la especificación no se editó.
