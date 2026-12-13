@@ -15,3 +15,17 @@ const serverOnline = () => true;
 export function useOnline() {
   return useSyncExternalStore(subscribe, browserOnline, serverOnline);
 }
+
+const noSubscription = () => () => {};
+
+/**
+ * False in the server render and until React has hydrated the page, so a button
+ * rendered by the server is not clickable before its handler is attached.
+ */
+export function useHydrated() {
+  return useSyncExternalStore(
+    noSubscription,
+    () => true,
+    () => false,
+  );
+}

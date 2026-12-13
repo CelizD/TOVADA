@@ -149,7 +149,7 @@ e547ee54cfb5192b35f47c9c6edd363d7051d20a60bbfb8b8e8701f4e7143107 *apps/web/src/a
 6dba631df7fc5ec08629b21a89654880e4c1dfe7c14ef56990a95e2af8912798 *apps/web/src/app/pos/cash-control-panel.tsx
 acc7db10ddb7b4109db8de7c5a6453a4828c3c9e1b131c4f36795397b8fbe314 *apps/web/src/app/pos/cash-shift-panel.tsx
 f8e2b1ab13791f91cda3080a99780d85d1fc7132f0de906325cafe242db7c3e8 *apps/web/src/app/pos/cash-shift-section.tsx
-c693bd6ed7847255d0725377982cb7e0e8edf64f3dbb8dbfa833e7ea1e65071e *apps/web/src/app/pos/confirm-order.tsx
+c81c8ff3d84f959036d2b75fe26cef64209c6a4c123359f8d115b6d0a50e7abe *apps/web/src/app/pos/confirm-order.tsx
 209e9898ad7f200f7d3349375258f28f525585ee64b49f0465170c14be800d5b *apps/web/src/app/pos/dining-panel.tsx
 6dced69f9a00847792f0112f9fc31f4686e6c6ae803e508ee3a6bc7c71557d6b *apps/web/src/app/pos/dining-section.tsx
 6fb5019f8dfbaaa2a92cc74af972953a9dc47405382b31ff76bd5fd7734088dd *apps/web/src/app/pos/exchange-rate-panel.tsx
@@ -157,7 +157,7 @@ af696ef54cf85e423486fb498f3877f676f2e6be7bd6fe8c4ed86d34753e5a96 *apps/web/src/a
 90fd6f60eda868cf0e6b2e7168edb9c326d7b0f92a9eaf8590a658cc8e7779a0 *apps/web/src/app/pos/page.tsx
 4c91a282f9520a3720583809016a1a94e38081d94e37ce5865d258f28582c4bc *apps/web/src/app/pos/refund-panel.tsx
 8114a82614b121b30a2acc1da4aaca5e2cd50454aef595151ae76060a20fd843 *apps/web/src/app/pos/refund-section.tsx
-70d628e364f70b9a0e38aadeedbcf2d85655cb78adc4f618cfd13eeda76ce5b4 *apps/web/src/app/pos/use-online.ts
+4f5a13e0f3a8ca1fcdf0c01c5429d94c6b943669276a10b0de49a1c16d3b09ea *apps/web/src/app/pos/use-online.ts
 32128372e117338511ae17da1b1e30306310645382ac00bd28d196a25993e27f *apps/web/src/app/providers.tsx
 122bfc1425c14abf9c0575dad13faa1e84e75ba66d4cf43472bb57ed85ed6171 *apps/web/src/app/settings/branches/actions.ts
 ce9c93a366631a29a2fa9291c95f60d6a2b6fc0c0064799a3e19c9501752e5aa *apps/web/src/app/settings/branches/form.tsx
@@ -231,7 +231,7 @@ be34ad50f2194703dabadd2fcbc9aba0fc36fe2c24f8cad9bd11d39101dc3c65 *docs/adr/REGIS
 1b4b8a6bb48f190d496ef4da02390aec81dd4ea9807c964fca5674456f4c85f4 *docs/progress/AUDIT_v1.0.md
 6cab79cfc222609b6d75afbbbef6f3d3218f3b5810f848d7f43acb6ca71541c3 *docs/progress/DOCUMENTATION_v1.1_SHA256SUMS.historical.txt
 b9c4e272e528e0bc5da85539110205b33ed2f448ce5f2978e4f37429f9a424ca *docs/progress/SHA256SUMS.previous.txt
-3c9fdb5130278015e29405ba5a158878b1dfd2cc1d9fadc45ff9e934c114f434 *docs/progress/STATUS.md
+53cfcc65aaa59f8b68ad02eb3245381e3f7168ca3e2048d03600a65f3cb702b3 *docs/progress/STATUS.md
 70aedd06eec444fad74ac3632f17f35032b5f766af0327bb852d7e3154e34399 *docs/progress/TAVORA_PHASE_01_CHANGELOG.md
 2f757d87b13da2bd3b289b45b419ea1683572e270963f56b9e9ff11056243592 *docs/progress/TAVORA_PHASE_01_FINAL_AUDIT.md
 e4ea57a75542c12dc56f9bf70cbd03547e93ddd03c935ea7dcb6276c01212c67 *docs/progress/TAVORA_PHASE_01_RISK_REGISTER.md
@@ -485,5 +485,6 @@ ff56b2f546d8d6cad4a38bc2f25e8257258d9289fd146ad2412e94534a055b0f *tests/unit/exc
 7e735d431ef83f3abed901acb8e13fd96cee1a7709f7afc6e69f9569fd1998ce *tests/unit/refund-adapter.test.ts
 b55b53594f511b5d5b6d58fecfde383f0e711f11020b25d79be8d12be5284488 *tests/unit/refund-overview.test.ts
 be14586afc36ececbc53430194402e702640a90aede8c6dbe2f02506a2b43806 *tests/unit/refund-policy.test.ts
+1a8b089e1b2de86ffe3297d78ac155d44c8c85787aa57537e2e84be875a782fa *tests/unit/use-hydrated.test.ts
 62dc80bdc796c89975279eeefd2612b0e8207c8205964bea89d8d8764366325f *tsconfig.base.json
 d19fa1478f630235034b71af5e4ce8498b4efc2f58a891d471ed3f26f1473121 *vitest.config.ts
