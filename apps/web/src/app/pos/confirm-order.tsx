@@ -3,7 +3,7 @@
 import { startTransition, useActionState, useRef } from 'react';
 import type { PosDraftEdit } from '../../lib/pos-order';
 import { confirmPosOrder } from './actions';
-import { useOnline } from './use-online';
+import { useHydrated, useOnline } from './use-online';
 
 export function ConfirmOrder({
   tenant,
@@ -20,6 +20,7 @@ export function ConfirmOrder({
   );
   const attempt = useRef<string | null>(null);
   const online = useOnline();
+  const hydrated = useHydrated();
 
   function submitConfirmation() {
     if (!navigator.onLine) return;
@@ -55,7 +56,7 @@ export function ConfirmOrder({
       <button
         type="button"
         className="min-h-11 underline disabled:opacity-50"
-        disabled={!online || pending}
+        disabled={!hydrated || !online || pending}
         onClick={submitConfirmation}
       >
         {pending ? 'Confirmando…' : 'Confirmar y reservar'}
