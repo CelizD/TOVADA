@@ -2,8 +2,8 @@
 
 - ID: ADR-023
 - Fecha: 2026-12-11
-- Estado: **approved (provisional)** para el corte RD-11.01: el propietario aprobó el plan y las seis decisiones de abajo el 2026-12-11 («Si hazlo el RD-11.01», respuesta a la pregunta de aprobarlas). Las decisiones se concretan corte a corte; la aprobación definitiva está pendiente.
-- Aprobador: propietario (provisional, 2026-12-11)
+- Estado: **approved (provisional)** para el corte RD-11.01: el propietario aprobó el plan y las seis decisiones de abajo el 2026-12-11 («Si hazlo el RD-11.01», respuesta a la pregunta de aprobarlas). Las decisiones se concretan corte a corte; la aprobación definitiva está pendiente (D3 del paquete de decisiones: se mantiene provisional hasta la validación operativa; el propietario no la modificó).
+- Aprobador: propietario (provisional, 2026-12-11; decisión 8, 2026-12-14)
 - Relacionados: MS FR-12, FR-13, FR-16, FR-18, AT-12, AT-13, AT-16, AT-18, AT-X08; BRD-002, BRD-020, BRD-021, BRD-055, BRD-058, BRD-064; FE-023, FE-024; SECX-019; Roadmap fase 11 (RD-11.01 a RD-11.04); ADR-022
 - Implementación del corte 1: [phase-11-recipes.md](../progress/phase-11-recipes.md).
 
@@ -59,6 +59,6 @@ Recetas versionadas e inmutables con subrecetas seguras. El POS y el KDS no usan
 ## Corte 4 (RD-11.04): el POS reserva lo que la receta realmente necesita
 - La reserva de un producto preparado (`prepared_pos_demands`) ahora aplica el **rendimiento por ingrediente** (bruta = neta / rendimiento, redondeada **hacia arriba** a 6 decimales para no reservar de menos) y expande las **subrecetas**: la almacenada sale del stock de su artículo terminado (producido antes con una orden); la virtual se expande en sus propios insumos en proporción. Nada se cuenta dos veces.
 - El KDS consume las reservas de la línea del pedido, así que sigue sin cambios y el costo del consumo sale de la valoración (la masa a su costo real).
-- **Decisión 8 (propuesta, pendiente de aprobación):** un modificador que fija su propia cantidad reemplaza la línea **y su rendimiento** (la cantidad indicada ya es la que se usa); si solo cambia el artículo, conserva el rendimiento de la línea.
+- **Decisión 8 (approved, provisional, 2026-12-14; el propietario respondió «Apruebo D1, D2 y D4, D5 diferido» al paquete D2):** un modificador que fija su propia cantidad reemplaza la línea **y su rendimiento** (la cantidad indicada ya es la que se usa); si solo cambia el artículo, conserva el rendimiento de la línea.
 - Vender un producto con subreceta almacenada exige stock del terminado en el almacén de origen del producto; si no hay, la confirmación se rechaza completa (`order_confirm_insufficient_stock`) sin reservas parciales.
 - **Límites:** no se vincularon las mermas (la merma anormal necesita una decisión contable de la fase 13); las líneas directas del POS siguen exigiendo la unidad base del artículo; sin pantalla de recetas ni de producción; sin eventos en el outbox para recetas.
