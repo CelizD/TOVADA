@@ -82,3 +82,6 @@ CI remoto: verde en el PR #28 a #34 antes de cada fusión (en #34, en `5ba59d8`,
 
 - Estado del trabajo: todo lo de la fase está en `main`. Con este documento no queda código de la fase 11 pendiente en la rama de trabajo.
 - Próxima tarea sugerida, sin ejecutarla: la prueba de AT-X08 (§5.3) y la decisión de contrato de API (§4.1) antes de pedir la aceptación; después, la fase 12 (compras y transferencias) solo si el propietario decide avanzar sin cerrar los puntos anteriores.
+
+## Actualización 2026-12-14: decisiones del propietario
+Ver [phase-11-decisions.md](phase-11-decisions.md). Aprobadas de forma provisional: ADR-022 (decisiones 1 a 4), ADR-023 (decisión 8) y ADR-024 (opción A, falta el técnico). **FR-16 queda `deferred`** con revisión al terminar la fase 12 (motivo y fecha propuestos por mí, a confirmar). La fase 11 sigue **sin aceptarse**: faltan el cotejo de cuerpos y permisos de la API, la edición de la especificación, las migraciones en staging, la evidencia de un piloto y el seguimiento de la prueba intermitente.

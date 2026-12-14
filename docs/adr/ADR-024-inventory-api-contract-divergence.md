@@ -2,8 +2,8 @@
 
 - ID: ADR-024
 - Fecha: 2026-12-12
-- Estado: **proposed**. Nadie lo ha aprobado; hasta que el propietario y el técnico decidan, la API Specification v1.1 sigue siendo el contrato normativo y la implementación se considera divergente.
-- Aprobador: propietario y técnico (pendientes)
+- Estado: **approved (provisional)** por el propietario el 2026-12-14 («Apruebo D1, D2 y D4, D5 diferido», paquete D4), con la opción A recomendada: actualizar la API Specification a lo implementado, sin alias, para todos los módulos ya implementados (alcance ampliado por el cotejo). **Falta la aprobación del técnico.** La especificación aún no se ha editado y la decisión no certifica conformidad de cuerpos ni permisos.
+- Aprobador: propietario (provisional, 2026-12-14); técnico (pendiente)
 - Relacionados: API Specification §FR-12, FR-13, FR-16 (recetas, subrecetas, órdenes de producción) y la sección de inventario y almacenes; MS FR-12, FR-13, FR-16; ADR-022; ADR-023; ADR-018 (precedente de ampliación de contrato); [phase-11-closure.md](../progress/phase-11-closure.md) §4.1
 
 ## Contexto
