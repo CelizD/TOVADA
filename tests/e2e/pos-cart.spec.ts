@@ -736,14 +736,19 @@ test('quotes a published variant and retrieves a saved POS draft', async ({
   await page.getByRole('button', { name: 'Confirmar y reservar' }).click();
   // The confirmation runs a server action (reservations, redirect and render); give it room under load and, if the
   // server rejects it, fail with the message the screen shows instead of a bare timeout.
-  const confirmed = page.getByRole('heading', { name: 'Pedido confirmado' });
-  const rejected = page.getByRole('main').getByRole('alert');
-  await expect(confirmed.or(rejected).first()).toBeVisible({ timeout: 20_000 });
-  if (!(await confirmed.isVisible()) && (await rejected.count()) > 0)
+  const orderConfirmed = page.getByRole('heading', {
+    name: 'Pedido confirmado',
+  });
+  const orderRejected = page.getByRole('main').getByRole('alert');
+  await expect(orderConfirmed.or(orderRejected).first()).toBeVisible({
+    timeout: 20_000,
+  });
+  if (!(await orderConfirmed.isVisible()) && (await orderRejected.count()) > 0)
     throw new Error(
-      'Confirmation rejected: ' + (await rejected.first().innerText()),
+      'Confirmation orderRejected: ' +
+        (await orderRejected.first().innerText()),
     );
-  await expect(confirmed).toBeVisible();
+  await expect(orderConfirmed).toBeVisible();
   await expect(page.getByText('Folio POS-2', { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByText('Folio POS-2', { exact: true })).toBeVisible();
