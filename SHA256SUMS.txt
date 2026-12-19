@@ -141,7 +141,7 @@ bd02363a0549a2f690fa0627b66bad4e3efe4a4410e34e416fd66bc46c160cd7 *apps/web/src/a
 eaaf874c42e8e7b41376485b65e2cea58dbaaed02298a55d94a503d7cd94a4a4 *apps/web/src/app/onboarding/actions.ts
 444c2f028b269ddca8bfe4ea82075cfbce97df3d78e4f5ff684cd6cd34565493 *apps/web/src/app/onboarding/form.tsx
 25410a4715917acab920339b6769b670da5675ea4ae2520333722d25a98f8868 *apps/web/src/app/onboarding/page.tsx
-872ecc7992690ab913dd1c532f3b52e2ad0c4947ab6fa5e91fd06293c07b2d1b *apps/web/src/app/page.tsx
+eac78fdde3a9d6d55d305c7fb650ee42354b652bc73419131b714a8322455c39 *apps/web/src/app/page.tsx
 a9348210b74d99783fa585ea3366e5a723f316194cadb3c12d94c5934a528805 *apps/web/src/app/pos/actions.ts
 9cb973a1f25c10cca2764f912c4bfadf3d35e869f09e45e89161c83efd145c83 *apps/web/src/app/pos/cart.tsx
 39139a37c8630eecd01c67ecad7b5f4764872bf3a1888a04ab295f7d4e526f9c *apps/web/src/app/pos/cash-checkout-section.tsx
@@ -162,7 +162,7 @@ af696ef54cf85e423486fb498f3877f676f2e6be7bd6fe8c4ed86d34753e5a96 *apps/web/src/a
 122bfc1425c14abf9c0575dad13faa1e84e75ba66d4cf43472bb57ed85ed6171 *apps/web/src/app/settings/branches/actions.ts
 ce9c93a366631a29a2fa9291c95f60d6a2b6fc0c0064799a3e19c9501752e5aa *apps/web/src/app/settings/branches/form.tsx
 5a8919e8f2b44658c4890c92b03543884fa3ad7de555b0dc7941687d32dd417d *apps/web/src/app/settings/branches/page.tsx
-bf07b8aa4020d2bcb418d5cdd888edf461b478e48af378e02267e922b9e231a8 *apps/web/src/components/environment-panel.tsx
+ef737056c0f62c5219c5d861a6f918788837b1e50041fc5a31cd153b068f3c8d *apps/web/src/components/environment-panel.tsx
 ab9c0ddabbb2d6476abcb42e69988cbaa0ebb11489b24cfa32129eb139e3a334 *apps/web/src/components/ui/alert-dialog.tsx
 5930936a62b15e1196902e583e5e772f8123e5f237c1958c5c61c9faa3c79864 *apps/web/src/components/ui/alert.tsx
 ca211a33f82591931a85e7a6d83ca02115c7e2c04f097bd49bec8df3afc23923 *apps/web/src/components/ui/badge.tsx
