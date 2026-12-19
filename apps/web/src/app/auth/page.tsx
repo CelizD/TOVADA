@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { activeAuth } from '../../lib/auth';
+import { signupEnabled } from '../../lib/auth-config';
 import { safeReturnPath } from '../../lib/refund-overview';
 import { login, logout, requestRecovery, revokeAllSessions } from './actions';
 import { MfaCodeForm, MfaEnrollment } from './mfa-form';
@@ -15,6 +16,7 @@ const messages: Record<string, string> = {
   'changed-revocation-error':
     'Contraseña actualizada. La revocación de sesiones no pudo confirmarse.',
   'logout-error': 'No se pudo cerrar la sesión. Intenta de nuevo.',
+  confirmed: 'Correo confirmado. Inicia sesión con tu contraseña.',
   revoked: 'Se cerraron todas tus sesiones.',
   'mfa-verified': 'Segundo factor verificado.',
 };
@@ -107,6 +109,14 @@ export default async function AuthPage({
             />
             <button className="justify-self-start underline">Entrar</button>
           </form>
+          {signupEnabled() && (
+            <p>
+              ¿No tienes cuenta?{' '}
+              <Link className="underline" href="/auth/registro">
+                Crear cuenta
+              </Link>
+            </p>
+          )}
           <h2>Recuperar contraseña</h2>
           <form action={requestRecovery} className="grid max-w-sm gap-3">
             <label htmlFor="recovery-email">Correo de recuperación</label>

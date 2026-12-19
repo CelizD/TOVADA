@@ -37,3 +37,5 @@ Aprobado de forma provisional el 2026-12-11: [ADR-023](ADR-023-recipes-and-produ
 Propuesto el 2026-12-12, pendiente de aprobación del propietario y del técnico: [ADR-024](ADR-024-inventory-api-contract-divergence.md) (contrato de API de inventario, recetas y producción frente a la API Specification). Hasta decidirlo, la especificación sigue siendo la norma y la implementación diverge; no se ha editado la especificación.
 
 Actualización 2026-12-14, respuesta del propietario al paquete de decisiones de la fase 11 («Apruebo D1, D2 y D4, D5 diferido»): ADR-022 decisiones 1 a 4 y ADR-023 decisión 8 quedan **approved (provisional)**; [ADR-024](ADR-024-inventory-api-contract-divergence.md) queda **approved (provisional)** con la opción A para todos los módulos, pendiente del técnico y sin editar aún la API Specification; FR-16 queda diferido (`deferred`) con revisión propuesta al terminar la fase 12. No equivale a aceptación de la fase 11.
+
+Propuesto el 2026-12-19, pendiente de aprobación del propietario y del técnico: [ADR-025](ADR-025-self-service-signup.md) (registro de cuentas con confirmación por correo, cerrado por defecto con `TAVORA_SIGNUP_ENABLED`).

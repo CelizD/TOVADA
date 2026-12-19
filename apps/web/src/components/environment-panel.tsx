@@ -44,10 +44,10 @@ export function EnvironmentPanel() {
 
   return (
     <section aria-labelledby="status" className="space-y-4">
-      <h2 id="status">Estado del entorno</h2>
+      <h2 id="status">Estado del servicio</h2>
 
       <p className="text-muted-foreground">
-        Los módulos comerciales todavía no están habilitados.
+        Comprueba que el servicio web responde y cambia el tema de la pantalla.
       </p>
 
       <div className="flex flex-wrap gap-3">

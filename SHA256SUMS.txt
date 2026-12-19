@@ -1,7 +1,7 @@
 d439f13ac0f361c0647d283825f30aa95c2e97cc07d957b9bee2e158fd8407f2 *.dockerignore
-e4dd4b4b9684e3f1fd2f2d489df4b555279f6d537f19f272511b8961a91e60d5 *.env.example
+462bd47ae42d1ae95635df498a7e6f33e7acd43bac94e240a98e59b114018d4f *.env.example
 520c93666a43c4eae2faadea1cdf22e6f7dcace2ed3d8b9f461bcb6404583a92 *.gitattributes
-bd1ddf56875a1844bd5daf865f904ff5a755abff78073b56910aaf2ed0f1b121 *.github/workflows/ci.yml
+63b9c7b998361a771c8456cb769d0644b6e4c02268d81355ebfa7195caa76b3d *.github/workflows/ci.yml
 aa6678238e3bad035c5c98d9f176402bb33dc042beb94f65181f07381a946663 *.gitignore
 b719573e36c9ba20578ecd41f4ea07e6ff5ea427e390b9c5b498b2254381e961 *.prettierignore
 e51419e8206a0a5493e85ef1f4dea080982dc9187992bb253220a93d0784f6b2 *.prettierrc
@@ -97,11 +97,12 @@ ca5f6dccf115c1f9e619dbc35986a2c1d47ca5951c967f9680ec48b59ab99d9d *apps/web/src/a
 0b3de59a8cf7962811e6e88fdce42455f28b7dc8a66aa63581f03649fb06f49e *apps/web/src/app/api/v1/refunds/[id]/decision/route.ts
 9d1bed7de22c197e38659d0c1a31eab23cb588fc6060d28914fb5eb247acb206 *apps/web/src/app/api/v1/refunds/[id]/execute/route.ts
 26890ef4e52b8a9897c46a36acb6c380515d269ac800d709e8308ba628835e7f *apps/web/src/app/api/v1/refunds/[id]/route.ts
-8544d0468c6def5f72509332abd0c74e8bbf84e4fcebe373b30450f168de5cb2 *apps/web/src/app/auth/actions.ts
-2fdf6cf87e3ebf999f5e07d9b863bf6af22e9f1792917000c736cbbacdb857e5 *apps/web/src/app/auth/callback/route.ts
+f0050e7ba575ccf00c56a85890f859c89549e0fce95f9fc1a602d2edd2a7ddc2 *apps/web/src/app/auth/actions.ts
+e4bce433c70ad927c20b8250a85844fa2ce274d43baa40d87185e80c0601d607 *apps/web/src/app/auth/callback/route.ts
 eba37901250c2171ef16426e81a4f3290fefee72a6eb13e8b6931687e3084160 *apps/web/src/app/auth/mfa-actions.ts
 55054abbb7138ee5786535dfe5c46f1ba384732f1702669cc05faf7e60c06305 *apps/web/src/app/auth/mfa-form.tsx
-84d6ae3786d0a625c9861541d2bba163ef152a25c5a607a04446b590e6d931b1 *apps/web/src/app/auth/page.tsx
+3a0b3241da83d91a6691fbe5895c7b4c92465a35733f1fa2c25d269f0f4a020e *apps/web/src/app/auth/page.tsx
+a92795846208f56aedf86eb34ad7d5ba90fa968b88213fd50da467c7aed33e44 *apps/web/src/app/auth/registro/page.tsx
 cab0d248aaf4a16ee4fbe82205ddbfb7fc777fa04676968d1ca8bf3682d619e8 *apps/web/src/app/auth/reset/page.tsx
 9579f5924a0748a4d0303f1000c3a28a021d64bc73c249db4405ccc4d42bc79e *apps/web/src/app/catalog/[kind]/actions.ts
 c5f5e59de45dcb7894145eb5435daeed0e869b88df92b7515254a809c6cca425 *apps/web/src/app/catalog/[kind]/form.tsx
@@ -141,7 +142,7 @@ bd02363a0549a2f690fa0627b66bad4e3efe4a4410e34e416fd66bc46c160cd7 *apps/web/src/a
 eaaf874c42e8e7b41376485b65e2cea58dbaaed02298a55d94a503d7cd94a4a4 *apps/web/src/app/onboarding/actions.ts
 444c2f028b269ddca8bfe4ea82075cfbce97df3d78e4f5ff684cd6cd34565493 *apps/web/src/app/onboarding/form.tsx
 25410a4715917acab920339b6769b670da5675ea4ae2520333722d25a98f8868 *apps/web/src/app/onboarding/page.tsx
-872ecc7992690ab913dd1c532f3b52e2ad0c4947ab6fa5e91fd06293c07b2d1b *apps/web/src/app/page.tsx
+d3173139fa9a0e8e2ef108f920c8ca09f24f3817eda5572b238f39670480de37 *apps/web/src/app/page.tsx
 a9348210b74d99783fa585ea3366e5a723f316194cadb3c12d94c5934a528805 *apps/web/src/app/pos/actions.ts
 9cb973a1f25c10cca2764f912c4bfadf3d35e869f09e45e89161c83efd145c83 *apps/web/src/app/pos/cart.tsx
 39139a37c8630eecd01c67ecad7b5f4764872bf3a1888a04ab295f7d4e526f9c *apps/web/src/app/pos/cash-checkout-section.tsx
@@ -162,7 +163,7 @@ af696ef54cf85e423486fb498f3877f676f2e6be7bd6fe8c4ed86d34753e5a96 *apps/web/src/a
 122bfc1425c14abf9c0575dad13faa1e84e75ba66d4cf43472bb57ed85ed6171 *apps/web/src/app/settings/branches/actions.ts
 ce9c93a366631a29a2fa9291c95f60d6a2b6fc0c0064799a3e19c9501752e5aa *apps/web/src/app/settings/branches/form.tsx
 5a8919e8f2b44658c4890c92b03543884fa3ad7de555b0dc7941687d32dd417d *apps/web/src/app/settings/branches/page.tsx
-bf07b8aa4020d2bcb418d5cdd888edf461b478e48af378e02267e922b9e231a8 *apps/web/src/components/environment-panel.tsx
+ef737056c0f62c5219c5d861a6f918788837b1e50041fc5a31cd153b068f3c8d *apps/web/src/components/environment-panel.tsx
 ab9c0ddabbb2d6476abcb42e69988cbaa0ebb11489b24cfa32129eb139e3a334 *apps/web/src/components/ui/alert-dialog.tsx
 5930936a62b15e1196902e583e5e772f8123e5f237c1958c5c61c9faa3c79864 *apps/web/src/components/ui/alert.tsx
 ca211a33f82591931a85e7a6d83ca02115c7e2c04f097bd49bec8df3afc23923 *apps/web/src/components/ui/badge.tsx
@@ -185,8 +186,8 @@ f07a937f1086d19dbe040ba7101d428aa4400ac38e68e1ff215b1871b54fa207 *apps/web/src/c
 6b478597ff061a9b0b77c8516d41f09f1a052ba3b78bace91c17c277b7574db1 *apps/web/src/components/ui/textarea.tsx
 e157acb56110eccb105b497459b0bdfdbef7712d2e599cdee564e0def4f069ca *apps/web/src/components/ui/tooltip.tsx
 0e6ddca4b31f53da6f847d4f0aab0668a9323686a78c16518ada7eeef934a1b8 *apps/web/src/lib/api-error.ts
-a00c4882d9b0f791095b50e8778b8a7028966f2cc32bb7b4895d04ec28eb9088 *apps/web/src/lib/auth-config.ts
-ee51a8f1951d64450476495533db96168ab6392c3fd3ed52ef1c46b37d2ec6e8 *apps/web/src/lib/auth.ts
+89a934c95384ab7d0b2174c88524047e514ab00840d96f26964276f592a1afc6 *apps/web/src/lib/auth-config.ts
+0268b99b0ff9636c95d26a2e4eb7a3dd2c3e52430dee83f6d0b9a6548402ede4 *apps/web/src/lib/auth.ts
 eed1c612677336158d09ad6dea5b36a5f1aa8cf4395a228503158490e5a0001e *apps/web/src/lib/branch-context.ts
 a590f240ef8252097f6eaf328cf119002749839e3c7c7b3acaa1de8d49c0bdcd *apps/web/src/lib/cash-reconciliation-api.ts
 44a92e60c9df11f0ea2d4d61ea8cbb51621bd4f0ffa2781ac41c1a820a6dac39 *apps/web/src/lib/cash-reconciliation.ts
@@ -226,7 +227,8 @@ ddb785e61c43250690f3fb2f23b1ccc7724418c433eede57a6bc65c7a6ca533d *docs/adr/ADR-0
 a32c2f2de05c93177bb5cd26dce58fac4d27d12897e5ae66a30da839d2cf82ff *docs/adr/ADR-022-inventory-administration-and-ledger.md
 920d479b61a503ccab5402c61ab5d02fc31d396b3e109f8122434cb8a85f93f3 *docs/adr/ADR-023-recipes-and-production.md
 03cecb9bac31233b23870f556d8591bfeeb6b716cba01c65798c285d680205f7 *docs/adr/ADR-024-inventory-api-contract-divergence.md
-a802b2d731e55fde0733219ca3fa2213099dae199e0f0ceccb1f5f420e8c9f2e *docs/adr/REGISTER.md
+f5db47eaceffc2e28050202bae1fb3039ecb0263d386ec290bc732744db95faf *docs/adr/ADR-025-self-service-signup.md
+9da5df91f8763bff6344ea5ca9dd9f2f75c74e628496acecebc1accb5fda5d60 *docs/adr/REGISTER.md
 69ba612e85778a1dd93388552b55b44cd68dc164b9e59781d1eabc5d087f8e19 *docs/api/orders-v1.openapi.yaml
 1b4b8a6bb48f190d496ef4da02390aec81dd4ea9807c964fca5674456f4c85f4 *docs/progress/AUDIT_v1.0.md
 6cab79cfc222609b6d75afbbbef6f3d3218f3b5810f848d7f43acb6ca71541c3 *docs/progress/DOCUMENTATION_v1.1_SHA256SUMS.historical.txt
@@ -425,6 +427,7 @@ d68f2f31d1a5aa6dc9215b673bad8bbea2b4279470adc1743558830286d4a1c0 *tests/e2e/cata
 03681ab0a7aab372de9173d1eb0c48b05f5701a86b8c9d8c044db95cf8d76570 *tests/e2e/inventory-recipes.spec.ts
 f956605ea669dc952d95930ec1cd85cc9ae0b661625764b9074ec3cb74725f30 *tests/e2e/onboarding.spec.ts
 362e78d76db0b4263c31a961030347213e6262059e3b10011fc5cdb109a4d964 *tests/e2e/pos-cart.spec.ts
+d428f3449bbe0da262c3cde4d2c29b12fd92093746fcc17ffba442392f9f1799 *tests/e2e/signup.spec.ts
 b6624dcb97c301b3dbc7bc581250925a30d36813db8ce6a3ec557778b0277e9a *tests/e2e/smoke.spec.ts
 1ceff04e774c5d5317d642e515e28a3f46c290a704fa5922b648578fec174146 *tests/integration/README.md
 536323ca158f9c48bc94d7ce4baa2c0b2f99f562b124fedaa1531f8ead055de6 *tests/integration/auth-fixture.sql

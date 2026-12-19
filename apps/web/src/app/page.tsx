@@ -5,15 +5,22 @@ export default function Home() {
   return (
     <main className="foundation-page" id="main-content">
       <header>
-        <p className="eyebrow">TAVORA / DESARROLLO</p>
+        <p className="eyebrow">TAVORA</p>
 
         <h1>Gestión gastronómica integral</h1>
 
-        <p>Repositorio y arquitectura base · Fase 01</p>
+        <p>
+          Punto de venta, cocina, inventario y catálogo para tu restaurante.
+        </p>
       </header>
 
       <EnvironmentPanel />
-      <Link href="/auth">Iniciar sesión</Link>
+
+      <nav aria-label="Acceso">
+        <Link className="underline" href="/auth">
+          Iniciar sesión
+        </Link>
+      </nav>
     </main>
   );
 }
