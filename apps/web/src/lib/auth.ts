@@ -28,6 +28,14 @@ export function recoveryRedirect() {
   return origin ? new URL('/auth/callback', origin).href : null;
 }
 
+export function signupRedirect() {
+  const origin = applicationOrigin();
+  if (!origin) return null;
+  const url = new URL('/auth/callback', origin);
+  url.searchParams.set('flow', 'signup');
+  return url.href;
+}
+
 export async function activeAuth(
   flow: 'session' | 'recovery' = 'session',
   writable = true,

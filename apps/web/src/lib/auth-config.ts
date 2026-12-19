@@ -27,3 +27,7 @@ export function authConfig(flow: 'session' | 'recovery') {
     },
   };
 }
+
+export function signupEnabled() {
+  return process.env.TAVORA_SIGNUP_ENABLED === 'true';
+}

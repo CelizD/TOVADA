@@ -2,7 +2,13 @@
 
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { activeAuth, authClient, recoveryRedirect } from '../../lib/auth';
+import {
+  activeAuth,
+  authClient,
+  recoveryRedirect,
+  signupRedirect,
+} from '../../lib/auth';
+import { signupEnabled } from '../../lib/auth-config';
 import { clearBranchContext } from '../../lib/branch-context';
 
 const emailSchema = z.string().trim().max(254).email();
@@ -29,6 +35,32 @@ export async function login(form: FormData) {
   }
   await clearBranchContext();
   redirect('/auth');
+}
+
+export async function register(form: FormData) {
+  if (!signupEnabled()) redirect('/auth/registro?status=closed');
+  const email = emailSchema.safeParse(form.get('email'));
+  const password = newPassword.safeParse(form.get('password'));
+  if (
+    !email.success ||
+    !password.success ||
+    password.data !== form.get('confirmation')
+  ) {
+    redirect('/auth/registro?status=invalid');
+  }
+  const redirectTo = signupRedirect();
+  const client = await authClient('recovery');
+  if (!client || !redirectTo) redirect('/auth/registro?status=unavailable');
+  const { data } = await client.auth.signUp({
+    email: email.data,
+    password: password.data,
+    options: { emailRedirectTo: redirectTo },
+  });
+  // Nunca se conserva una sesión creada por el registro: el acceso solo se
+  // obtiene iniciando sesión con un correo ya confirmado.
+  if (data?.session) await client.auth.signOut({ scope: 'local' });
+  // Misma respuesta exista o no la cuenta, para no revelar correos.
+  redirect('/auth/registro?status=requested');
 }
 
 export async function logout() {
