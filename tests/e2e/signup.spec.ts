@@ -29,6 +29,10 @@ test('signup validates input, answers the same for any email and never opens a s
   async function register(address: string, secret: string, again: string) {
     await page.goto('/auth');
     await page.getByRole('link', { name: 'Crear cuenta' }).click();
+    await expect(page).toHaveURL(/\/auth\/registro$/);
+    await expect(
+      page.getByRole('heading', { name: 'Crear cuenta' }),
+    ).toBeVisible();
     await page.getByLabel('Correo', { exact: true }).fill(address);
     await page.getByLabel('Contraseña (mínimo 12 caracteres)').fill(secret);
     await page.getByLabel('Confirmar contraseña').fill(again);
@@ -41,9 +45,10 @@ test('signup validates input, answers the same for any email and never opens a s
   await register(email, password, password);
   const requested = 'Si el correo es válido, recibirás un enlace';
   await expect(page.getByRole('status')).toContainText(requested);
+  // El verificador PKCE del enlace de confirmación sí se guarda; una sesión no.
   expect(
     (await page.context().cookies()).some(({ name }) =>
-      name.startsWith('tavora-'),
+      /^tavora-(session|recovery)(\.\d+)?$/.test(name),
     ),
   ).toBe(false);
 
