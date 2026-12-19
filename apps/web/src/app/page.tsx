@@ -14,13 +14,13 @@ export default function Home() {
         </p>
       </header>
 
+      <EnvironmentPanel />
+
       <nav aria-label="Acceso">
         <Link className="underline" href="/auth">
           Iniciar sesión
         </Link>
       </nav>
-
-      <EnvironmentPanel />
     </main>
   );
 }
